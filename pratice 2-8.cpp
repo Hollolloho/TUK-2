@@ -4,37 +4,68 @@ HINSTANCE g_hInst;
 LPCTSTR lpszClass = L"My Window Class";
 LPCTSTR lpszWindowName = L"Window";
 
-
-LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-const int maxLine = 5;
+const int maxLine = 10;
 const int maxLength = 10;
 const int baseX = 0;
 const int baseY = 0;
+const int lineHeight = 15;
 
+struct NotePad {
+	TCHAR pad[maxLine][maxLength];
+	int line;
+	int length;
+};
+struct CaretPos {
+	int caretX;
+	int caretY;
+};
 
-void backSpace(TCHAR str[][maxLength], int& line, int& length, int& posX, int& posY) {
-	if (line >= 0 && line < maxLine) {
-		if (length > 0 && length <= maxLength - 1) {
-			int strLen = lstrlen(str[line]);
-			str[line][length] = '\0';
-			for (int i = posX - 1; i < strLen; ++i) {
-				str[line][i] = str[line][i + 1];
-			}
-			str[line][strLen - 1] = '\0';
-			--length;
-			--posX;
-		}
-		if (posX == 0 && length == 0) {
-			--line;
-			length = lstrlen(str[line]);
-			posX = lstrlen(str[line]);
-			posY = baseY + line * 15;
-			
-		}
-	}
+void EnterwParam(TCHAR str[][maxLength], WPARAM wParam, int line, int& length) {
+	if (wParam < 32) return;
+	str[line][length] = wParam;
+	++length;
+	str[line][length] = '\0';
 }
 
+void LengthReach(int& line, int& length, int& posX, int& posY) {
+	++line;
+	length = 0;
+	posX = 0;
+	posY = baseY + line * lineHeight;
+}
+
+void LineReach(int& line, int& length, int& posX, int& posY) {
+	line = 0;
+	length = 0;
+	posX = baseX;
+	posY = baseY + line * lineHeight;
+}
+
+void KeyEnter(int& line, int& length, int& posX, int& posY ) {
+	++line;
+	length = 0;
+	posX = length;
+	posY = baseY + line * lineHeight;
+}
+
+void KeyBack(TCHAR str[][maxLength], int& line, int& length, int& posX, int& posY) {
+
+}
+
+void KeyEscape(TCHAR str[][maxLength], int& line, int& length,
+	int& posX, int& posY) {
+	for (int i = 0; i < maxLine; ++i) {
+		for (int k = 0; k < maxLength; ++k) {
+			str[i][k] = '\0';
+		}
+	}
+	posX = baseX;
+	posY = baseY;
+}
+
+
+
+LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow) {
@@ -80,22 +111,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 	HDC hDC;
 	PAINTSTRUCT ps;
+	NotePad note;
+	CaretPos caret;
 
-	static TCHAR input[maxLine][maxLength]{};
-	static int currentLength;
-	static int currentLine;
-	static int currentX;
-	static int currentY;
-	static int len;
 
 	switch (msg) {
 	case WM_CREATE: {
-		currentLength = 0;
-		currentLine = 0;
-		len = 0;
-
-		currentX = baseX;
-		currentY = baseY;
 
 		CreateCaret(hWnd, NULL, 2, 15);
 		SetCaretPos(baseX, baseY);
@@ -104,106 +125,37 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	}
 	case WM_CHAR: {
 		if (wParam >= 32) {
-			if (currentX < maxLength - 1) {
-				input[currentLine][currentX] = (TCHAR)wParam;
 
-				if (currentX == currentLength) {
-					++currentLength;
-				}
-				if (currentLength > maxLength - 1) {
-					input[currentLine][currentLength] = '\0';
-				}
-				++currentX;
-				InvalidateRect(hWnd, NULL, TRUE);
-				break;
-			}
-			else if (currentLine < maxLine - 1) {
-				++currentLine;
-				currentLength = 0;
-				currentX = 0;
-				currentY = baseY + currentLine * 15;
-				InvalidateRect(hWnd, NULL, TRUE);
-				break;
-			}
-			else if (currentLine >= maxLine - 1) {
-				currentLine = 0;
-				currentLength = 0;
-				currentY = 0;
-				currentX = 0;
-
-				SetCaretPos(baseX, baseY);
-				InvalidateRect(hWnd, NULL, TRUE);
-				break;
-			}
+			break;
 		}
-		break;
 	}
 	case WM_KEYDOWN: {
 		if (wParam == VK_RETURN) {
-			if (currentLine < maxLine - 1) {
-				++currentLine;
-				currentLength = 0;
-				currentX = 0;
-				currentY = baseY + currentLine * 15;
-				InvalidateRect(hWnd, NULL, TRUE);
-				break;
-			}
+			
 		}
 		if (wParam == VK_LEFT) {
-			if (currentX > 0) {
-				--currentX;
-			}
-			if (currentX == 0) {
-				if (currentLine > 0) {
-					--currentLine;
-					currentX = lstrlen(input[currentLine]);
-					currentY = baseY + currentLine * 15;
-				}
-			}
+		
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
 		if (wParam == VK_RIGHT) {
-			if (currentX < maxLength) {
-				if (input[currentLine][currentX] >= 32 && currentX < maxLength ) {
-					++currentX;
-				}
-			}
-			if (currentX == maxLength) {
-				if (currentLine < maxLine - 1) {
-					++currentLine;
-					currentX = baseX;
-					currentY = baseY + currentLine * 15;
-				}
-			}
+		
+			
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
 		if (wParam == VK_BACK) {
-			backSpace(input, currentLine, currentLength, currentX, currentY);
+
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
 		if (wParam == VK_ESCAPE) {
-			HideCaret(hWnd);
-			PostQuitMessage(0);
-			break;
+		
 		}
 		break;
 	}
 	case WM_PAINT: {
 		hDC = BeginPaint(hWnd, &ps);
-		SIZE size{};
-
-		for (int i = 0; i < maxLine; ++i) {
-			TextOut(hDC, baseX, baseY + i * 15, input[i], lstrlen(input[i]));
-		}
-		if (currentX > 0) {
-			GetTextExtentPoint32W(hDC, input[currentLine], currentX, &size);
-		}
-		SetCaretPos(size.cx, currentY);
-		EndPaint(hWnd, &ps);
-		break;
 	}
 	case WM_DESTROY: {
 		HideCaret(hWnd);
