@@ -17,7 +17,7 @@ void backSpace(TCHAR str[][maxLength], int& line, int& length, int& posX, int& p
 	if (line >= 0 && line < maxLine) {
 		if (length > 0 && length <= maxLength - 1) {
 			int strLen = lstrlen(str[line]);	// 현재 문자열의 길이를 저장
-			str[line][length] = '\0';	// ??
+			//str[line][length] = '\0';	// ??
 			for (int i = length; i < strLen; ++i) {	// 문자 덮어쓰기
 				str[line][i] = str[line][i + 1];
 			}
@@ -34,6 +34,7 @@ void backSpace(TCHAR str[][maxLength], int& line, int& length, int& posX, int& p
 					for (int i = 0; i < curLen; ++i) {
 						str[line - 1][prevLen + i] = str[line][i];
 					}
+					str[line][curLen + prevLen] = '\0';
 				}
 				else {
 					--line;
@@ -44,16 +45,16 @@ void backSpace(TCHAR str[][maxLength], int& line, int& length, int& posX, int& p
 				}
 				for (int i = line; i < maxLine - 1; ++i) {
 					lstrcpy(str[i], str[i + 1]);
-				}
-				for (int j = 0; j < maxLength; ++j) {
-					str[maxLine - 1][j] = '\0';
+					for (int j = 0; j < maxLength; ++j) {
+						str[i+1][j] = '\0';
+					}
 				}
 				--line;
 				length = prevLen;
 				posX = length;
 				posY = baseY + line * lineHeight;
 			}
-			else {
+			/*else {
 				int nextLen = lstrlen(str[line + 1]);
 				int curLen = lstrlen(str[line]);
 				if(nextLen > 0){	// 다음줄의 길이가 0보다 클때
@@ -85,12 +86,11 @@ void backSpace(TCHAR str[][maxLength], int& line, int& length, int& posX, int& p
 				length = curLen;	// 길이는 당겨진 현재 길이
 				posX = length;		// x의 위치도 당겨진 현재의 길이ㅣ
 				posY = baseY + line * lineHeight;	// 어차피 길이가 0일떄라 y축 위치는 계속 첫번째 줄로 세팅
-			}
+				
+			}*/
 		}
 	}
 }
-
-
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow) {
 
