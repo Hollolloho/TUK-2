@@ -11,45 +11,77 @@ const int baseY = 0;
 const int lineHeight = 15;
 
 struct NotePad {
-	TCHAR pad[maxLine][maxLength];
-	int line;
-	int length;
+	TCHAR pad[maxLine][maxLength]{};
+	int line{};
+	int length{};
 };
 struct CaretPos {
-	int caretX;
-	int caretY;
+	int X = baseX;
+	int Y = baseY;
 };
 
-void EnterwParam(TCHAR str[][maxLength], WPARAM wParam, int line, int& length) {
+void EnterWParam(TCHAR str[][maxLength], WPARAM wParam, int& line, int& length, 
+	int& posX, int& posY) {
 	if (wParam < 32) return;
-	str[line][length] = wParam;
-	++length;
-	str[line][length] = '\0';
+	int len = lstrlen(str[line]);
+	if (length < maxLength - 1) {
+		str[line][length] = wParam;
+		++length;
+		++posX;
+		if (len < length) {
+			str[line][length] = '\0';
+		}
+	}
+	else {
+		if (line < maxLine - 1) {
+			++line;
+			length = 0;
+			posX = 0;
+			posY = baseY + line * lineHeight;
+		}
+		else {
+			line = 0;
+			length = 0;
+			posX = baseX;
+			posY = baseY + line * lineHeight;
+		}
+	}
 }
 
-void LengthReach(int& line, int& length, int& posX, int& posY) {
-	++line;
-	length = 0;
-	posX = 0;
-	posY = baseY + line * lineHeight;
-}
-
-void LineReach(int& line, int& length, int& posX, int& posY) {
-	line = 0;
-	length = 0;
-	posX = baseX;
-	posY = baseY + line * lineHeight;
-}
-
-void KeyEnter(int& line, int& length, int& posX, int& posY ) {
-	++line;
-	length = 0;
-	posX = length;
-	posY = baseY + line * lineHeight;
+void KeyEnter(int& line, int& length, int& posX, int& posY) {
+	if (line < maxLine - 1) {
+		++line;
+		length = 0;
+		posX = length;
+		posY = baseY + line * lineHeight;
+	}
 }
 
 void KeyBack(TCHAR str[][maxLength], int& line, int& length, int& posX, int& posY) {
+	if (line > 0 && line < maxLine - 1) {
+		int prevStr = lstrlen(str[line - 1]); // 이전줄 길이
+		int curStr = lstrlen(str[line]);	// 현재 줄 길이
+		int nextStr = lstrlen(str[line + 1]);	// 다음 줄 길이
 
+		if (curStr == maxLength) {	// 최대 길이일때
+			str[line][length] = str[line + 1][baseX];
+			for (int i = 0; i < nextStr - 1; ++i) {
+				str[line + 1][i] = str[line + 1][i + 1];
+			}
+			str[line + 1][nextStr] = '\0';
+		}
+		else if (prevStr + curStr <= maxLength) {	// 이전줄과 현재줄을 더해도 
+			for (int i = 0; i < curStr - 1; ++i) {		// 최대길이 이하일때
+				str[line][prevStr + i] = str[line + 1][i];
+			}
+			str[line + 1][curStr] = '\0';
+		}
+		else {
+			for (int i = length; i < curStr - 1; ++i) {
+				str[line][i] = str[line][i + 1];
+			}
+		}
+	}
 }
 
 void KeyEscape(TCHAR str[][maxLength], int& line, int& length,
@@ -105,19 +137,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdPa
 		TranslateMessage(&Message);
 		DispatchMessage(&Message);
 	}
+	return (int)Message.wParam;
 }
+
+
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 	HDC hDC;
 	PAINTSTRUCT ps;
-	NotePad note;
-	CaretPos caret;
+	static NotePad note;
+	static CaretPos caret;
+	static int len = 0;
 
 
 	switch (msg) {
 	case WM_CREATE: {
-
 		CreateCaret(hWnd, NULL, 2, 15);
 		SetCaretPos(baseX, baseY);
 		ShowCaret(hWnd);
@@ -125,37 +160,55 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	}
 	case WM_CHAR: {
 		if (wParam >= 32) {
-
-			break;
+			EnterWParam(note.pad, wParam, note.line, note.length, caret.X, caret.Y);
 		}
+		InvalidateRect(hWnd, NULL, TRUE);
+		break;
 	}
 	case WM_KEYDOWN: {
 		if (wParam == VK_RETURN) {
-			
+			KeyEnter(note.line, note.length, caret.X, caret.Y);
 		}
 		if (wParam == VK_LEFT) {
-		
+
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
 		if (wParam == VK_RIGHT) {
-		
-			
-			InvalidateRect(hWnd, NULL, TRUE);
-			break;
-		}
-		if (wParam == VK_BACK) {
+
 
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
+		if (wParam == VK_BACK) {
+			KeyBack(note.pad, note.line, note.length,
+				caret.X, caret.Y);
+			InvalidateRect(hWnd, NULL, TRUE);
+			break;
+		}
 		if (wParam == VK_ESCAPE) {
-		
+			KeyEscape(note.pad, note.line, note.length,
+				caret.X, caret.Y);
+			InvalidateRect(hWnd, NULL, TRUE);
+			break;
 		}
 		break;
 	}
 	case WM_PAINT: {
 		hDC = BeginPaint(hWnd, &ps);
+
+		SIZE size{};
+
+		for (int i = 0; i < maxLine; ++i) {
+			TextOut(hDC, baseX, baseY + i * 15, note.pad[i], lstrlen(note.pad[i]));
+		}
+		if (caret.X > 0) {
+			GetTextExtentPoint32W(hDC, note.pad[note.line], caret.X, &size);
+		}
+		SetCaretPos(size.cx, caret.Y);
+
+		EndPaint(hWnd, &ps);
+		break;
 	}
 	case WM_DESTROY: {
 		HideCaret(hWnd);
