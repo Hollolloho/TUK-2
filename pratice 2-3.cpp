@@ -69,7 +69,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 	switch (msg) {
 	case WM_CREATE: {
-		rndNum = uid(gen);
+		
 
 		// 짝수일 때 사용할 단별 색 미리 저장
 		for (int i = 2; i <= 16; ++i) {
@@ -79,6 +79,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	}
 
 	case WM_PAINT: {
+		rndNum = uid(gen);
 		hDC = BeginPaint(hWnd, &ps);
 		int highX = 20;
 		int lowX = 20;

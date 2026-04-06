@@ -3,7 +3,7 @@
 
 std::random_device rd;
 std::mt19937 gen(rd());
-std::uniform_int_distribution uid(2, 20);
+std::uniform_int_distribution uid(2, 16);
 std::uniform_int_distribution ucd(0, 255);
 
 HINSTANCE g_hInst;
@@ -69,8 +69,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 	switch (msg) {
 	case WM_CREATE: {
-	
-
 		for (int i = 2; i <= 16; ++i) {
 			danColor[i] = makeRandomColor();
 		}
