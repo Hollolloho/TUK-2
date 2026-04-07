@@ -117,8 +117,8 @@ int MakeRandomSize(int cellSize, int padding) {
 	int maxSize = cellSize - padding * 2;
 
 	// 너무 작으면 distribution 범위가 이상해질 수 있으니 보정
-	if (maxSize < 6) {
-		maxSize = 6;
+	if (maxSize < 10) {
+		maxSize = 10;
 	}
 
 	std::uniform_int_distribution<int> uSize(6, maxSize);
@@ -207,15 +207,69 @@ void InitStone(Stone& s, int row, int col, const Board& board) {
 	s.size = MakeRandomSize(board.cellSize, padding);
 	UpdateStoneCenter(s, board);
 }
-
-void InitObstacleStone(Stone& s, int row, int col, const Board& b) {
+// 장애물
+void InitObstacleStone(Stone& s, int row, int col, Board& b) {
 	s.row = row;
 	s.col = col;
 	s.shape = RECTANGLE_SHAPE;
-	s.color = RGB(255, 0, 0);
+	s.color = RGB(255, 0, 0);	//빨간색
 	s.size = b.cellSize;
+	b.cells[row][col].type = OBSTACLE;
 	UpdateStoneCenter(s, b);
 }
+
+// 색상 변경
+void InitColorStone(Stone& s, int row, int col, Board& b) {
+	s.row = row;
+	s.col = col;
+	s.shape = RECTANGLE_SHAPE;
+	s.color = makeRandomColor();	
+	s.size = b.cellSize;
+	b.cells[row][col].type = CHANGECOLOR;
+	UpdateStoneCenter(s, b);
+}
+
+
+
+// 사이즈 축소
+void InitDownStone(Stone& s, int row, int col, Board& b, int num) {
+	COLORREF makeColor[3]{ RGB(1,0,255), RGB(95, 0, 255), RGB(255,0,221) };	// 파란색은 10%축소, 보라색은 20% 축소, 핑크색은 30% 축소
+	s.row = row;
+	s.col = col;
+	s.shape = RECTANGLE_SHAPE;
+	if (num > 3) {
+		num = 2;
+	}
+	s.color = makeColor[num];
+	s.size = b.cellSize;
+	b.cells[row][col].type = CHANGECOLOR;
+	UpdateStoneCenter(s, b);
+}
+//확대
+void InitUpStone(Stone& s, int row, int col, Board& b, int num) {
+	COLORREF makeColor[3]{ RGB(255,94,0), RGB(134, 229, 127), RGB(92,209,229) };	// 주황색 10% 확대, 연두색 20% 확대, 하늘색 30%확대
+	s.row = row;
+	s.col = col;
+	s.shape = RECTANGLE_SHAPE;
+	if (num > 3) {
+		num = 2;
+	}
+	s.color = makeColor[num];
+	s.size = b.cellSize;
+	b.cells[row][col].type = CHANGECOLOR;
+	UpdateStoneCenter(s, b);
+}
+// 모양 변경
+void InitShapeStone(Stone& s, int row, int col, Board& b) {
+	s.row = row;
+	s.col = col;
+	s.shape = RECTANGLE_SHAPE;
+	s.color = RGB(3,0,102);	// 네이비
+	s.size = b.cellSize;
+	b.cells[row][col].type = CHANGECOLOR;
+	UpdateStoneCenter(s, b);
+}
+
 
 // =========================
 // [추가] 칸 색을 실제로 화면에 그림
@@ -308,6 +362,14 @@ void DrawStone(HDC hDC, const Stone& s) {
 	DeleteObject(hBrush);
 }
 
+//기능 구현
+void CrashObstacle(Board& b, int col, int row) {
+	if (b.cells[row][col].type == OBSTACLE) {
+		b.cells[row][col].passable = false;
+	}
+}
+
+
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 // =========================
@@ -368,7 +430,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	// 0번 돌 = 좌상단 시작
 	// 1번 돌 = 우상단 시작
 	static Stone stone[2]{};
+	// 여기부터는 특수칸
 	static Stone obstacle[4];
+	static Stone changeColor[4];
+	static Stone sizeDown[4];
+	static Stone sizeUp[4];
+	static Stone changeShape[4];
 
 	// 목표 돌
 	static Stone goal{};
@@ -399,12 +466,127 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		// 장애물
 		for (int i = 0; i < 4; ++i) {
 			MakeRandomPos(board, obstacle[i].row, obstacle[i].col);
+			MakeRandomPos(board, changeColor[i].row, changeColor[i].col);
+			MakeRandomPos(board, sizeDown[i].row, sizeDown[i].col);
+			MakeRandomPos(board, sizeUp[i].row, sizeUp[i].col);
+			MakeRandomPos(board, changeShape[i].row, changeShape[i].col);
+
 			InitObstacleStone(obstacle[i], obstacle[i].row, obstacle[i].col, board);
+			InitColorStone(changeColor[i], changeColor[i].row, changeColor[i].col, board);
+			InitDownStone(sizeDown[i], sizeDown[i].row, sizeDown[i].col, board, i);
+			InitUpStone(sizeUp[i], sizeUp[i].row, sizeUp[i].col, board, i);
+			InitShapeStone(changeShape[i], changeShape[i].row, changeShape[i].col, board);
 		}
 
 		// 목표 칸 표시
 		MarkTargetCell(board, maxRow - 1, maxCol / 2);
 
+		break;
+	}
+
+	case WM_KEYDOWN:
+	{
+		int key = tolower((unsigned char)wParam);
+
+		if (turn) {   // player 1 차례
+			switch (key) {
+			case 'w':
+				if (stone[0].row > 0) {
+					CrashObstacle(board, stone[0].col, stone[0].row - 1);
+					if (board.cells[stone[0].row-1][stone[0].col].passable == false) {
+						turn = true;
+					}
+					else {
+						--stone[0].row;
+						UpdateStoneCenter(stone[0], board);
+						turn = false;
+					}
+					InvalidateRect(hWnd, NULL, TRUE);
+				}
+				break;
+
+			case 'a':
+				if (stone[0].col > 0) {
+					CrashObstacle(board, stone[0].col - 1, stone[0].row);
+					if (board.cells[stone[0].row][stone[0].col - 1].passable == false) {
+						turn = true;
+					}
+					else {
+						--stone[0].col;
+						UpdateStoneCenter(stone[0], board);
+						turn = false;
+					}
+					InvalidateRect(hWnd, NULL, TRUE);
+				}
+				break;
+
+			case 's':
+				if (stone[0].row < maxRow - 1) {
+					CrashObstacle(board, stone[0].col, stone[0].row + 1);
+					if (board.cells[stone[0].row + 1][stone[0].col].passable == false) {
+						turn = true;
+					}
+					else {
+						++stone[0].row;
+						UpdateStoneCenter(stone[0], board);
+						turn = false;
+					}
+					InvalidateRect(hWnd, NULL, TRUE);
+				}
+				break;
+
+			case 'd':
+				CrashObstacle(board, stone[0].col +1, stone[0].row);
+				if (board.cells[stone[0].row][stone[0].col + 1].passable == false) {
+					turn = true;
+				}
+				else {
+					++stone[0].col;
+					UpdateStoneCenter(stone[0], board);
+					turn = false;
+				}
+				InvalidateRect(hWnd, NULL, TRUE);
+			}
+		}
+		else {        // player 2 차례
+			switch (key) {
+			case 'i':
+				if (stone[1].row > 0) {
+					--stone[1].row;
+					UpdateStoneCenter(stone[1], board);
+					turn = true;
+					InvalidateRect(hWnd, NULL, TRUE);
+				}
+				break;
+
+			case 'j':
+				if (stone[1].col > 0) {
+					--stone[1].col;
+					UpdateStoneCenter(stone[1], board);
+					turn = true;
+					InvalidateRect(hWnd, NULL, TRUE);
+				}
+				break;
+
+			case 'k':
+				if (stone[1].row < maxRow - 1) {
+					++stone[1].row;
+					UpdateStoneCenter(stone[1], board);
+					turn = true;
+					InvalidateRect(hWnd, NULL, TRUE);
+				}
+				break;
+
+			case 'l':
+				if (stone[1].col < maxCol - 1) {
+					++stone[1].col;
+					UpdateStoneCenter(stone[1], board);
+					turn = true;
+					InvalidateRect(hWnd, NULL, TRUE);
+				}
+				break;
+			}
+		}
 		break;
 	}
 
@@ -424,6 +606,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		
 		for (int i = 0; i < 4; ++i) {
 			DrawStone(hDC, obstacle[i]);
+			DrawStone(hDC, changeColor[i]);
+			DrawStone(hDC, sizeDown[i]);
+			DrawStone(hDC, sizeUp[i]);
+			DrawStone(hDC, changeShape[i]);
 		}
 
 		EndPaint(hWnd, &ps);
