@@ -171,7 +171,7 @@ void InitColorStone(Stone& s, int row, int col, Board& b) {
 
 // 사이즈 축소
 void InitDownStone(Stone& s, int row, int col, Board& b, int num) {
-	COLORREF makeColor[3]{ RGB(1,0,255), RGB(95, 0, 255), RGB(255,0,221) };	// 파란색은 10%축소, 보라색은 20% 축소, 핑크색은 30% 축소
+	COLORREF makeColor[3]{ RGB(0,0,255), RGB(95, 0, 255), RGB(255,0,221) };	// 파란색은 10%축소, 보라색은 20% 축소, 핑크색은 30% 축소
 	s.row = row;
 	s.col = col;
 	s.shape = RECTANGLE_SHAPE;
@@ -288,15 +288,14 @@ void DrawStone(HDC hDC, const Stone& s) {
 }
 
 //기능 구현
-
-// 장애물
-bool SetObstacle(const Board& b, int row, int col) {	// Board를 const로 읽기
-														// const &로 읽지 않으면 매 시행시 25600 바이트를 넘겨 스택 오버플로우가 일어남.
+// 칸 체크
+bool checkCell(const Board& b, int row, int col, CellType type) {	// Board를 const로 읽기
+																	// const &로 읽지 않으면 매 시행시 25600 바이트를 넘겨 스택 오버플로우가 일어남.
 	if (row < 0 || row >= b.rows || col < 0 || col >= b.cols) {
 		return false;
 	}
 
-	if (b.cells[row][col].type == OBSTACLE) {
+	if (b.cells[row][col].type == type) {
 		return true;
 	}
 
@@ -308,10 +307,47 @@ bool SetObstacle(const Board& b, int row, int col) {	// Board를 const로 읽기
 // 색상 변경 칸
 // 다음 위치에 도달할 셀이 CHANGECOLOR인지
 
-bool checkCell(const Board& b, int row, int col) {
-	if (row >= b.rows || col >= b.cols || row < 0 || col < 0) return false;
+void change(Stone& s) {
+	s.color = makeRandomColor();
+}
 
-	if (b.cells[row][col].type == CHANGECOLOR) {
+// 크기 변경 칸 ver 축소
+void TosizeDown(Stone& s, const Stone target[], int row, int col, int num) {
+	if (s.row == target[num].row && s.col == target[num].col) {
+		if (target[num].color == RGB(0, 0, 255)) {
+			s.size = s.size * 0.9;
+		}
+		else if (target[num].color == RGB(95, 0, 255)) {
+			s.size = s.size * 0.8;
+		}
+		else if (target[num].color == RGB(255, 0, 221)) {
+			s.size = s.size * 0.7;
+		}
+	}
+}
+
+// 크키 변경 칸 ver 확대
+void TosizeUp(Stone& s, const Stone target[], int row, int col, int num) {
+	if (s.row == target[num].row && s.col == target[num].col) {
+		if (target[num].color == RGB(255, 94, 0)) {
+			s.size = s.size * 1.1;
+		}
+		else if (target[num].color == RGB(134, 229, 127)) {
+			s.size = s.size * 1.2;
+		}
+		else if (target[num].color == RGB(92, 209, 229)) {
+			s.size = s.size * 1.3;
+		}
+	}
+}
+
+// 모양변경칸
+void TochangeShape(Stone& s) {
+	s.shape = MakeRandomShape();
+}
+
+bool checkCnt(int& num) {
+	if (num < 4) {
 		return true;
 	}
 	else {
@@ -319,9 +355,6 @@ bool checkCell(const Board& b, int row, int col) {
 	}
 }
 
-void change(Stone& s) {
-	s.color = makeRandomColor();
-}
 
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -376,6 +409,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	// 1번 돌 = 우상단 시작
 	static Stone stone[2]{};
 
+	//원래 모양 저장용
+	static Stone save{};
+
 	// 여기부터는 특수칸
 	static Stone obstacle[4];
 	static Stone changeColor[4];
@@ -388,6 +424,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 	// 턴 정보
 	static bool turn = true;
+	static int firstTurnCnt{};
+	static int secondTurnCnt{};
 
 	switch (msg) {
 	case WM_CREATE: {
@@ -437,17 +475,34 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 			switch (key) {
 			case 'w':
 				if (stone[0].row > 0) {
-					if (SetObstacle(board, stone[0].row -1, stone[0].col) == true) {
+					if (checkCell(board, stone[0].row -1, stone[0].col, OBSTACLE)) {
 						turn = true;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						--stone[0].row;
-						if (checkCell(board, stone[0].row, stone[0].col)) {
+						if (checkCell(board, stone[0].row, stone[0].col, CHANGECOLOR)) {
 							change(stone[0]);
 						}
+						if (checkCell(board, stone[0].row, stone[0].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[0], sizeDown, stone[0].row, stone[0].col, i);
+							}
+						}
+						if (checkCell(board, stone[0].row, stone[0].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[0], sizeUp, stone[0].row, stone[0].col, i);
+							}
+						}
+						if (checkCell(board, stone[0].row, stone[0].col, CHANGESHAPE)) {
+							if (checkCnt(firstTurnCnt)) {
+
+								TochangeShape(stone[0]);
+							}
+						}
 						UpdateStoneCenter(stone[0], board);
+						++firstTurnCnt;
 						turn = false;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
@@ -458,17 +513,28 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 			case 'a':
 				if (stone[0].col > 0) {
-					if (SetObstacle(board, stone[0].row, stone[0].col -1)) {
+					if (checkCell(board, stone[0].row, stone[0].col - 1, OBSTACLE)) {
 						turn = true;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						--stone[0].col;
-						if (checkCell(board, stone[0].row, stone[0].col)) {
+						if (checkCell(board, stone[0].row, stone[0].col, CHANGECOLOR)) {
 							change(stone[0]);
 						}
+						if (checkCell(board, stone[0].row, stone[0].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[0], sizeDown, stone[0].row, stone[0].col, i);
+							}
+						}
+						if (checkCell(board, stone[0].row, stone[0].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[0], sizeUp, stone[0].row, stone[0].col, i);
+							}
+						}
 						UpdateStoneCenter(stone[0], board);
+						++firstTurnCnt;
 						turn = false;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
@@ -479,17 +545,28 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 			case 's':
 				if (stone[0].row < maxRow - 1) {
 
-					if (SetObstacle(board, stone[0].row + 1, stone[0].col)) {
+					if (checkCell(board, stone[0].row + 1, stone[0].col, OBSTACLE)) {
 						turn = true;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						++stone[0].row;
-						if (checkCell(board, stone[0].row, stone[0].col)) {
+						if (checkCell(board, stone[0].row, stone[0].col, CHANGECOLOR)) {
 							change(stone[0]);
 						}
+						if (checkCell(board, stone[0].row, stone[0].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[0], sizeDown, stone[0].row, stone[0].col, i);
+							}
+						}
+						if (checkCell(board, stone[0].row, stone[0].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[0], sizeUp, stone[0].row, stone[0].col, i);
+							}
+						}
 						UpdateStoneCenter(stone[0], board);
+						++firstTurnCnt;
 						turn = false;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
@@ -500,38 +577,60 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 			case 'd':
 				if (stone[0].col < maxCol - 1) {
-					if (SetObstacle(board, stone[0].row, stone[0].col + 1)) {
+					if (checkCell(board, stone[0].row, stone[0].col + 1, OBSTACLE)) {
 						turn = true;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						++stone[0].col;
-						if (checkCell(board, stone[0].row, stone[0].col)) {
+						if (checkCell(board, stone[0].row, stone[0].col, CHANGECOLOR)) {
 							change(stone[0]);
 						}
+						if (checkCell(board, stone[0].row, stone[0].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[0], sizeDown, stone[0].row, stone[0].col, i);
+							}
+						}
+						if (checkCell(board, stone[0].row, stone[0].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[0], sizeUp, stone[0].row, stone[0].col, i);
+							}
+						}
 						UpdateStoneCenter(stone[0], board);
+						++firstTurnCnt;
 						turn = false;
+						InvalidateRect(hWnd, NULL, TRUE);
+						break;
 					}
-					InvalidateRect(hWnd, NULL, TRUE);
-					break;
 				}
 				break;
 			}
+			break;
 		}
 		else {   // player 2 차례
 			switch (key) {
 			case 'i':
 				if (stone[1].row > 0) {
-					if (SetObstacle(board, stone[1].row - 1, stone[1].col)) {
+					if (checkCell(board, stone[1].row - 1, stone[1].col, OBSTACLE)) {
 						turn = false;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						--stone[1].row;
-						if (checkCell(board, stone[1].row, stone[1].col)) {
+						if (checkCell(board, stone[1].row, stone[1].col, CHANGECOLOR)) {
 							change(stone[1]);
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[1], sizeDown, stone[1].row, stone[1].col, i);
+							}
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[1], sizeUp, stone[1].row, stone[1].col, i);
+							}
 						}
 						UpdateStoneCenter(stone[1], board);
 						turn = true;
@@ -543,15 +642,25 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 			case 'j':
 				if (stone[1].col > 0) {
-					if (SetObstacle(board, stone[1].row, stone[1].col -1)) {
+					if (checkCell(board, stone[1].row, stone[1].col - 1, OBSTACLE)) {
 						turn = false;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						--stone[1].col;
-						if (checkCell(board, stone[1].row, stone[1].col)) {
+						if (checkCell(board, stone[1].row, stone[1].col, CHANGECOLOR)) {
 							change(stone[1]);
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[1], sizeDown, stone[1].row, stone[1].col, i);
+							}
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[1], sizeUp, stone[1].row, stone[1].col, i);
+							}
 						}
 						UpdateStoneCenter(stone[1], board);
 						turn = true;
@@ -563,15 +672,25 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 			case 'k':
 				if (stone[1].row < maxRow - 1) {
-					if (SetObstacle(board, stone[1].row+1, stone[1].col)) {
+					if (checkCell(board, stone[1].row + 1, stone[1].col, OBSTACLE)) {
 						turn = false;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						++stone[1].row;
-						if (checkCell(board, stone[1].row, stone[1].col)) {
+						if (checkCell(board, stone[1].row, stone[1].col, CHANGECOLOR)) {
 							change(stone[1]);
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[1], sizeDown, stone[1].row, stone[1].col, i);
+							}
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[1], sizeUp, stone[1].row, stone[1].col, i);
+							}
 						}
 						UpdateStoneCenter(stone[1], board);
 						turn = true;
@@ -583,15 +702,25 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 			case 'l':
 				if (stone[1].col < maxCol - 1) {
-					if (SetObstacle(board, stone[1].row, stone[1].col+1)) {
+					if (checkCell(board, stone[1].row, stone[1].col + 1, OBSTACLE)) {
 						turn = false;
 						InvalidateRect(hWnd, NULL, TRUE);
 						break;
 					}
 					else {
 						++stone[1].col;
-						if (checkCell(board, stone[1].row, stone[1].col)) {
+						if (checkCell(board, stone[1].row, stone[1].col, CHANGECOLOR)) {
 							change(stone[1]);
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, DOWNSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeDown(stone[1], sizeDown, stone[1].row, stone[1].col, i);
+							}
+						}
+						if (checkCell(board, stone[1].row, stone[1].col, UPSIZE)) {
+							for (int i = 0; i < 4; ++i) {
+								TosizeUp(stone[1], sizeUp, stone[1].row, stone[1].col, i);
+							}
 						}
 						UpdateStoneCenter(stone[1], board);
 						turn = true;
