@@ -38,8 +38,6 @@ enum ShapeType {
 struct Cell {
 	CellType type{ EMPTY };
 	COLORREF color{ RGB(255, 255, 255) };
-	int value{ 0 };           // 확대/축소 단계 같은 값 저장용
-	bool passable{ true };    // 통과 가능한지 여부
 };
 
 struct Board {
@@ -121,8 +119,7 @@ void InitCells(Board& board) {
 		for (int c = 0; c < board.cols; ++c) {
 			board.cells[r][c].type = EMPTY;
 			board.cells[r][c].color = RGB(255, 255, 255);
-			board.cells[r][c].value = 0;
-			board.cells[r][c].passable = true;
+
 		}
 	}
 }
@@ -131,7 +128,6 @@ void InitCells(Board& board) {
 void MarkTargetCell(Board& board, int row, int col) {
 	board.cells[row][col].type = TARGETCELL;
 	board.cells[row][col].color = RGB(255, 220, 255);
-	board.cells[row][col].passable = true;
 }
 
 void UpdateStoneCenter(Stone& s, const Board& board) {
@@ -971,7 +967,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 	case WM_DESTROY: {
 		PostQuitMessage(0);
-		HideCaret(hWnd);
 		break;
 	}
 	}
