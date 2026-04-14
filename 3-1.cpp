@@ -1,14 +1,9 @@
 #include <windows.h>
-#include <random>
 
 using namespace std;
 
 const int sizeB = 30;
 const int step = 40;
-
-std::random_device rd;
-std::mt19937 gen(rd());
-std::uniform_int_distribution uid(2, 16);
 
 HINSTANCE g_hInst;
 LPCTSTR lpszClass = L"My Window Class";
@@ -94,18 +89,27 @@ void Down_Move(Diagram& diagram, const RECT& rect, int sizeX, int sizeY, bool& d
 	}
 }
 
-void Cross_Move(Diagram& diagram, const RECT& rect, int sizeX, int sizeY) {
-	
-	if (sizeX + step < rect.right - sizeB) {
-		diagram.center_x += step;
-	}
-	else {
-		if (sizeY + step <= rect.bottom - sizeB) {
-			diagram.center_y += step;
-		}
+void Cross_Move(Diagram& diagram, const RECT& rect) {
+	static int dx = step;   // +면 오른쪽, -면 왼쪽
+	static int dy = step;   // +면 아래, -면 위
+
+	// 다음 위치를 먼저 계산
+	int nextX = diagram.center_x + dx;
+	int nextY = diagram.center_y + dy;
+
+	// 좌우 벽 검사
+	if (nextX + sizeB > rect.right || nextX - sizeB < rect.left) {
+		dx = -dx;
 	}
 
+	// 상하 벽 검사
+	if (nextY + sizeB > rect.bottom || nextY - sizeB < rect.top) {
+		dy = -dy;
+	}
 
+	// 방향 반영 후 실제 이동
+	diagram.center_x += dx;
+	diagram.center_y += dy;
 }
 
 	int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow) {
@@ -172,12 +176,20 @@ void Cross_Move(Diagram& diagram, const RECT& rect, int sizeX, int sizeY) {
 			{
 			case VK_OEM_PLUS:
 			{
-				speed -= 10;
+				speed -= 20;
+				if (speed < 10) {
+					speed = 10;
+				}
+				SetTimer(hWnd, 1, speed, NULL);
 				break;
 			}
 			case VK_OEM_MINUS:
 			{
-				speed += 1000;
+				speed += 100;
+				if (speed > 800) {
+					speed = 800;
+				}
+				SetTimer(hWnd, 1, speed, NULL);
 				break;
 			}
 			}
@@ -278,7 +290,7 @@ void Cross_Move(Diagram& diagram, const RECT& rect, int sizeX, int sizeY) {
 				Down_Move(diagram, rect, DiagramXSize, DiagramYSize, down_move);
 			}
 			else if (diagram.cross_move) {
-				Cross_Move(diagram, rect, DiagramXSize, DiagramYSize);
+				Cross_Move(diagram, rect);
 			}
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
