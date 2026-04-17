@@ -56,6 +56,14 @@ void InitOrbit(Orbit& orbit, const Diagram& backGround) {
 		orbit.direct.down = true;   // [num] 제거
 	}
 }
+void ResetOrbit(Orbit& orbit, const Diagram& backGround) {
+	orbit.orbitCenterX = (backGround.left + backGround.right) / 2;
+	orbit.orbitCenterY = (backGround.top + backGround.bottom) / 2;
+	orbit.radius = (backGround.right - backGround.left) / 2;
+	orbit.shape = 1;
+	orbit.centerX = orbit.orbitCenterX + orbit.radius;
+	orbit.centerY = orbit.orbitCenterY;
+}
 
 void SpinOrbit(Orbit& orbit, const Diagram& backDiagram) {
 	int moveX;
@@ -161,10 +169,6 @@ void TriangleSpin(Orbit& orbit, const Diagram back) {
 	int center = (back.left + back.right) / 2;
 	int halfWidth = (back.right - back.left) / 2;
 	int height = back.bottom - back.top;
-
-	orbit.direct.crossDown = true;
-	orbit.direct.
-
 
 	if (orbit.spinOrbit == 0) {	// 반시계
 		// 1. 꼭대기 -> 왼쪽 아래
@@ -433,18 +437,137 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		}
 		case 'c':
 		{
-			// push_c 로직 동일, direct[i] → direct 로만 변경
+			
 			for (int i = 0; i < diagramNum; ++i) {
 				if (backDiagram[i].selectShape) {
+					// 시계방향으로 돌 때 
 					if (orbit[i].spinOrbit == 0) {
 						orbit[i].spinOrbit = 1;
-						orbit[i].direct.down = true;   // [i] 제거
-						orbit[i].direct.right = false;
+						if (backDiagram[i].shape == 2) {	//사각형일때 판정
+							if (orbit[i].centerX == backDiagram[i].left && orbit[i].centerY < backDiagram[i].bottom) {
+								orbit[i].direct.up = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+
+							}
+							else if (orbit[i].centerX < backDiagram[i].right && orbit[i].centerY == backDiagram[i].top) {
+								orbit[i].direct.right = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.up = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+							}
+							else if(orbit[i].centerX == backDiagram[i].right && orbit[i].centerY < backDiagram[i].bottom){
+								orbit[i].direct.down = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.up = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.left = false;
+							}
+							else if (orbit[i].centerX >= backDiagram[i].left && orbit[i].centerY >= backDiagram[i].bottom) {
+								orbit[i].direct.left = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+								orbit[i].direct.right = false;
+							}
+						}
+						else if (backDiagram[i].shape == 3) {	// 삼각형일떄의 판정
+							if (orbit[i].direct.crossDown) {
+								orbit[i].direct.crossUp = true;
+								orbit[i].direct.right = false;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+							}
+							else if (orbit[i].direct.crossUp) {
+								orbit[i].direct.crossDown = true;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+							}
+							else {
+								orbit[i].direct.left = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+							}
+						}
 					}
 					else {
 						orbit[i].spinOrbit = 0;
-						orbit[i].direct.right = true;  // [i] 제거
-						orbit[i].direct.down = false;
+						if (backDiagram[i].shape == 2) {
+							if (orbit[i].centerX == backDiagram[i].left && orbit[i].centerY < backDiagram[i].bottom) {
+								orbit[i].direct.up = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+
+							}
+							else if (orbit[i].centerX < backDiagram[i].right && orbit[i].centerY == backDiagram[i].top) {
+								orbit[i].direct.right = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.up = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+							}
+							else if (orbit[i].centerX == backDiagram[i].right && orbit[i].centerY < backDiagram[i].bottom) {
+								orbit[i].direct.down = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.up = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.left = false;
+							}
+							else if (orbit[i].centerX >= backDiagram[i].left && orbit[i].centerY >= backDiagram[i].bottom) {
+								orbit[i].direct.left = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+								orbit[i].direct.right = false;
+							}
+						}
+						else if (backDiagram[i].shape == 3) {
+							if (orbit[i].direct.crossDown) {
+								orbit[i].direct.crossUp = true;
+								orbit[i].direct.right = false;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+							}
+							else if (orbit[i].direct.crossUp) {
+								orbit[i].direct.crossDown = true;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.left = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+							}
+							else {
+								orbit[i].direct.left = true;
+								orbit[i].direct.crossDown = false;
+								orbit[i].direct.crossUp = false;
+								orbit[i].direct.right = false;
+								orbit[i].direct.down = false;
+								orbit[i].direct.up = false;
+							}
+						}
 					}
 					push_c = !push_c;
 					break;
@@ -459,6 +582,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 				if (backDiagram[i].selectShape) {
 					backDiagram[i].shape = 2;
 					// 반시계: 우상단에서 시작해서 위쪽(left방향)으로
+
 					orbit[i].centerX = backDiagram[i].left;
 					orbit[i].centerY = backDiagram[i].top;
 					if (orbit[i].spinOrbit == 0) {  // 반시계
@@ -561,7 +685,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 					save = backDiagram[i];
 					swap = true;
 					MoveDiagram(backDiagram[i], mx, my, diagramSize, backDiagram[i].shape);
-					InitOrbit(orbit[i], backDiagram[i]);
+					ResetOrbit(orbit[i], backDiagram[i]);
 					SetSelectDiagram(selectDia[i], backDiagram[i], 20, 2);
 					break;
 				}
@@ -571,7 +695,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 			for (int i = 0; i < diagramNum; ++i) {
 				if (backDiagram[i].selectShape) {
 					backDiagram[i] = save;
-					InitOrbit(orbit[i], backDiagram[i]);
+					ResetOrbit(orbit[i], backDiagram[i]);
 					SetSelectDiagram(selectDia[i], backDiagram[i], 20, 2);
 					swap = false;
 					break;
@@ -588,9 +712,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 				reversalKey[i] = !reversalKey[i];
 			}
 		}
-
-		currentROP2 = R2_NOTXORPEN;
-
+		
 		InvalidateRect(hWnd, NULL, TRUE);
 		break;
 	}
@@ -659,6 +781,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 					SpinOrbit(orbit[1], backDiagram[1]);
 				}
 			}
+			else if (checkNum[1] == 3) {
+				if (orbit[1].spinOrbit == 0) {	// 1이면 시계 , 0이면 반시계
+					TriangleSpin(orbit[1], backDiagram[1]);
+				}
+				else if (orbit[0].spinOrbit == 1) {	// 1이면 시계 , 0이면 반시계
+					TriangleSpin(orbit[1], backDiagram[1]);
+				}
+			}
 
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
@@ -690,6 +820,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 					SpinOrbit(orbit[2], backDiagram[2]);
 				}
 			}
+			else if (checkNum[2] == 3) {
+				if (orbit[2].spinOrbit == 0) {	// 1이면 시계 , 0이면 반시계
+					TriangleSpin(orbit[2], backDiagram[2]);
+				}
+				else if (orbit[0].spinOrbit == 1) {	// 1이면 시계 , 0이면 반시계
+					TriangleSpin(orbit[2], backDiagram[2]);
+				}
+			}
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
@@ -719,7 +857,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 					SpinOrbit(orbit[3], backDiagram[3]);
 				}
 			}
-
+			else if (checkNum[3] == 3) {
+				if (orbit[3].spinOrbit == 0) {	// 1이면 시계 , 0이면 반시계
+					TriangleSpin(orbit[3], backDiagram[3]);
+				}
+				else if (orbit[3].spinOrbit == 1) {	// 1이면 시계 , 0이면 반시계
+					TriangleSpin(orbit[3], backDiagram[3]);
+				}
+			}
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
@@ -733,15 +878,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		// 선택했을 때 먼저 그려지게 함
 		for (int i = 0; i < diagramNum; ++i) {
 			if (reversalKey[i]) {
-				int oldRop = SetROP2(hDC, currentROP2);
-
-				// 검정 펜 + NOTXORPEN 조합
-				hPen = CreatePen(PS_SOLID, 3, RGB(150, 150, 150));
+				hPen = CreatePen(PS_SOLID, 3, RGB(235, 235, 235));
 				oldPen = (HPEN)SelectObject(hDC, hPen);
 
 				// 큰 배경 도형
-				HBRUSH hollowBrush = (HBRUSH)GetStockObject(HOLLOW_BRUSH);
-				oldBrush = (HBRUSH)SelectObject(hDC, hollowBrush);
 				if (backDiagram[i].selectShape) {
 					Rectangle(hDC, selectDia[i].left, selectDia[i].top,
 						selectDia[i].right, selectDia[i].bottom);
@@ -770,10 +910,18 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 				// 내부 작은 원
 				int centerX = (right + left) / 2;
 				int centerY = (bottom + top) / 2;
+				HBRUSH centerBrush = CreateSolidBrush(RGB(178, 204, 255));
+				HBRUSH oldBrush1 = (HBRUSH)SelectObject(hDC, centerBrush);
+
 				Ellipse(hDC, centerX - orbitSize, centerY - orbitSize,
 					centerX + orbitSize, centerY + orbitSize);
+				SelectObject(hDC, oldBrush1);
+				DeleteObject(centerBrush);
 
 				// 공전 도형도 같이 반전
+				HBRUSH orbitBrush = CreateSolidBrush(RGB(255, 0, 0));
+				HBRUSH oldBrush3 = (HBRUSH)SelectObject(hDC, orbitBrush);
+
 				if (orbit[i].shape == 2) {
 					Rectangle(hDC, orbit[i].centerX - orbitSize, orbit[i].centerY - orbitSize,
 						orbit[i].centerX + orbitSize, orbit[i].centerY + orbitSize);
@@ -783,11 +931,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 						orbit[i].centerX + orbitSize, orbit[i].centerY + orbitSize);
 				}
 
-				SelectObject(hDC, oldBrush);
+				SelectObject(hDC, oldBrush3);
+				DeleteObject(orbitBrush);
+
 				SelectObject(hDC, oldPen);
 				DeleteObject(hPen);
-				SetROP2(hDC, oldRop);
 			}
+
 			else if (!reversalKey[i]) {
 				hPen = CreatePen(PS_SOLID, 3, RGB(0, 0, 0));
 				oldPen = (HPEN)SelectObject(hDC, hPen);
@@ -830,26 +980,21 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 				SelectObject(hDC, oldBrush);
 				DeleteObject(hBrush);
 
+				// 공전하는 원
+				hBrush = CreateSolidBrush(RGB(178, 204, 255));
+				oldBrush = (HBRUSH)SelectObject(hDC, hBrush);
+				if (orbit[i].shape == 2) {
+					Rectangle(hDC, orbit[i].centerX - orbitSize, orbit[i].centerY - orbitSize,
+						orbit[i].centerX + orbitSize, orbit[i].centerY + orbitSize);
+				}
+				else {
+					Ellipse(hDC, orbit[i].centerX - orbitSize, orbit[i].centerY - orbitSize,
+						orbit[i].centerX + orbitSize, orbit[i].centerY + orbitSize);
+				}
+
+				SelectObject(hDC, oldBrush);
+				DeleteObject(hBrush);
 			}
-
-			// 공전하는 원
-
-
-			hBrush = CreateSolidBrush(RGB(178, 204, 255));
-			oldBrush = (HBRUSH)SelectObject(hDC, hBrush);
-			if (orbit[i].shape == 2) {
-				Rectangle(hDC, orbit[i].centerX - orbitSize, orbit[i].centerY - orbitSize,
-					orbit[i].centerX + orbitSize, orbit[i].centerY + orbitSize);
-			}
-			else {
-				Ellipse(hDC, orbit[i].centerX - orbitSize, orbit[i].centerY - orbitSize,
-					orbit[i].centerX + orbitSize, orbit[i].centerY + orbitSize);
-			}
-
-			SelectObject(hDC, oldBrush);
-			DeleteObject(hBrush);
-
-
 		}
 		EndPaint(hWnd, &ps);
 		break;
