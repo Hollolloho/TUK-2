@@ -107,8 +107,8 @@ int main() {
 		if (file.is_open()) {
 			saveCnt = 0;
 			tokCnt = 0;
-			memset(saveStr, 0, sizeof(saveStr));
-			for (int i = 0; i < line.size(); ++i) {
+			memset(saveStr, 0, bSizeof(saveStr));
+			for (int i = 0; i < line.bSize(); ++i) {
 				if (!isspace(line[i])) {
 					saveStr[saveCnt] = line[i];
 					++saveCnt;
@@ -117,7 +117,7 @@ int main() {
 					token[tokCnt] = saveStr;
 					++tokCnt;
 					saveCnt = 0;
-					memset(saveStr, 0, sizeof(saveStr));
+					memset(saveStr, 0, bSizeof(saveStr));
 				}
 			}
 			if (saveCnt > 0) {

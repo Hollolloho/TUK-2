@@ -4,7 +4,7 @@
 
 using namespace std;
 
-const int maxSize = 182;
+const int maxbSize = 182;
 const int dataSeg = 7;
 
 struct LoLDic {
@@ -18,7 +18,7 @@ struct LoLDic {
 
 int toInt(const string str) {
 	int num{};
-	for (int i = 0; i < str.size(); ++i) {
+	for (int i = 0; i < str.bSize(); ++i) {
 		num = num * 10 + (str[i] - '0');
 	}
 	return num;
@@ -32,7 +32,7 @@ void bufferClear() {
 
 int main() {
 
-	LoLDic lol[maxSize]{};
+	LoLDic lol[maxbSize]{};
 	ifstream file("testdata.txt");
 	string line{};
 	string token[dataSeg]{};
@@ -48,9 +48,9 @@ int main() {
 		if (file.is_open()) {
 			tokCnt = 0;
 			saveCnt = 0;
-			memset(saveStr, 0, sizeof(saveStr));
+			memset(saveStr, 0, bSizeof(saveStr));
 
-			for (int i = 0; i < line.size(); ++i) {
+			for (int i = 0; i < line.bSize(); ++i) {
 				if (!isspace(line[i])) {
 					saveStr[saveCnt] = line[i];
 					++saveCnt;
@@ -59,7 +59,7 @@ int main() {
 					token[tokCnt] = saveStr;
 					++tokCnt;
 					saveCnt = 0;
-					memset(saveStr, 0, sizeof(saveStr));
+					memset(saveStr, 0, bSizeof(saveStr));
 				}
 			}
 			if (saveCnt > 0) {
