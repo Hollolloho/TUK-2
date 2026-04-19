@@ -1,12 +1,6 @@
-#include <windows.h>
-#include <vector>
-#include <random>
+#include "3-3.h"
 
 using namespace std;
-const int bSize = 40;
-const int itemCnt = 20;
-const int max_row = 40;
-const int max_col = 40;
 
 HINSTANCE g_hInst;
 LPCTSTR lpszClass = L"My Window Class";
@@ -17,60 +11,13 @@ mt19937 gen(rd());
 uniform_int_distribution <int> uip(0, 39);  // 좌표 설정
 uniform_int_distribution <int> uipm(0, 3);  // player_move를 정해줌
 
-enum Board_Status {
-	CLEAR,  // 빈칸
-	PLAYER, // 주인공 칸
-	ITEM,   // 아이템
-	TAIL,   // 꼬리
-	OBSTACLE    // 장애물
-};
-
-enum Player_status {
-	SEPARATE_TAIL,  // 꼬리가 분리된 상태
-	ADD_TAIL    // 꼬리와 합쳐진 상태
-};
-
-enum Direct {   // 방향
-	RIGHT,
-	UP,
-	LEFT,
-	DOWN
-};
-
-struct Board {
-	char plate[bSize][bSize]{};   //보드판
-	int start_x{};  // x 시작 위치
-	int start_y{};  // y 시작 위치
-	int cellSize{}; // 한칸의 크기
-	Board_Status status[bSize][bSize]{};   // 현재 칸의 상태
-};
-
-struct Player {
-	int pos_X{};
-	int pos_Y{};
-	int center_x{};
-	int center_y{};
-	int radius{};   // 원이므로 반지름을 구함
-	int speed{};
-	Direct player_direct;
-	COLORREF color{};
-	Player_status status;
-};
-
-struct Item {
-	int pos_X{};
-	int pos_Y{};
-	int move_num{};  // 1번부터 5번까지 어떤 방식을 따를지.
-	COLORREF color{};
-	Direct item_move;
-	bool active = false;  // 부딫히면 true로 바꿈
-};
-
 COLORREF MakeRandomColor() {
 	uniform_int_distribution <int> uic(0, 255);
 	return RGB(uic(gen), uic(gen), uic(gen));
 }
 
+
+// 초기 세팅
 void Player_Set(Player& p, const Board& b) {
 	// 플레이어 좌표 설정
 	p.pos_X = uip(gen);
@@ -83,12 +30,7 @@ void Player_Set(Player& p, const Board& b) {
 	p.player_direct = (Direct)uipm(gen);
 }
 
-//bool checkPos(const Player& p, const int x, const int y) {
-//    if (p.pos_Y == y && p.pos_X == x) return true;  // 같으면 true
-//    else return false;
-//}
-
-void Item_Set(Item& it, const Player& p) {
+void Item_Set(Item& it, const Player& p, const Board& b) {
 	uniform_int_distribution<int> uIn(1, 5);
 
 	int set_x = p.pos_X;
@@ -101,9 +43,25 @@ void Item_Set(Item& it, const Player& p) {
 
 	it.pos_X = set_x;
 	it.pos_Y = set_y;
+	it.item_size = b.cellSize;
 	it.color = MakeRandomColor();
+	it.grow = true;
 	it.move_num = uIn(gen);
-	it.item_move = (Direct)uipm(gen);
+	if (it.move_num == 1) {
+		it.move = RIGHT;
+	}
+	else if (it.move_num == 2) {
+		it.move = UP;
+	}
+	else if (it.move_num == 3) {
+		it.move = UP;
+	}
+	else if (it.move_num == 4) {
+		it.move = PAUSE;
+	}
+	else if (it.move_num == 5) {
+		it.move = ITEMSIZE;
+	}
 }
 
 void Init_cells(Board& b, const Player& p, const Item& it) {
@@ -142,72 +100,345 @@ void Init_Board(Board& b, const std::vector<Player>& players, const Item item[])
 		}
 	}
 }
+// 장애물
+void Init_Obstacle(Board& b,Item& ob, const int mx, const int my) {
+	int posX = mx / b.cellSize;
+	int posY = my / b.cellSize;
+	if (b.status[posY][posX] == CLEAR)
+	{
+		b.status[posY][posX] = OBSTACLE;
+		ob.pos_X = posX;
+		ob.pos_Y = posY;
+		ob.color = RGB(0, 0, 0);	// 장애물은 검은색
+	}
+	else return;
+}
+
+// 아이템 먹기
+void Item_Left(Item& it) {
+	int next_X = it.pos_X - 1;
+	if (next_X < 0) {
+		it.move = RIGHT;
+	}
+	else {
+		it.pos_X = next_X;
+	}
+}
+
+void Item_Right(Item& it) {
+	int next_X = it.pos_X + 1;
+	if (next_X >= bSize) {
+		it.move = LEFT;
+	}
+	else {
+		it.pos_X = next_X;
+	}
+}
+
+void Item_Up(Item& it) {
+	int next_Y = it.pos_Y - 1;
+	if (next_Y < 0) {
+		it.move = DOWN;
+	}
+	else {
+		it.pos_Y = next_Y;
+	}
+}
+
+void Item_Down(Item& it) {
+	int next_Y = it.pos_Y + 1;
+	if (next_Y >= bSize) {
+		it.move = UP;
+	}
+	else {
+		it.pos_Y = next_Y;
+	}
+}
+// 아이템 판정
+void Check_Item(Item it[], vector<Player>& p, Board& b) {
+	if (p.empty()) return;
+	bool flag = true;
+	int set_x{};
+	int set_y{};
+	for (int i = 0; i < itemCnt; ++i) {
+		if (!it[i].active && it[i].attached) continue;
+
+		if (it[i].pos_X == p[0].pos_X &&
+			it[i].pos_Y == p[0].pos_Y) 
+		{
+			int it_x = it[i].pos_X;
+			int it_y = it[i].pos_Y;
+			if (it[i].active) continue;
+			else {it[i].active = true;}
+
+			while (flag) {
+				set_x = uip(gen);
+				set_y = uip(gen);
+				if (b.status[set_y][set_x] == CLEAR) { 
+					b.status[set_y][set_x] = ITEM;
+					b.status[it_y][it_x] = CLEAR;
+					flag = false; 
+				}
+			}
+			it[i].pos_X = set_x;
+			it[i].pos_Y = set_y;
+		}
+	}
+}
+
+void Eat_Item(Item it[], vector<Player>& p, const Board& b) {
+	for (int i = 0; i < itemCnt; ++i) {
+		if (it[i].active) {
+
+			if (it[i].move == RIGHT) {
+				Item_Right(it[i]);
+			}
+			else if (it[i].move == LEFT) {
+				Item_Left(it[i]);
+			}
+			else if (it[i].move == UP) {
+				Item_Up(it[i]);
+			}
+			else if (it[i].move == DOWN) {
+				Item_Down(it[i]);
+			}
+			else if (it[i].move == PAUSE) {
+				return;
+			}
+			else if (it[i].move == ITEMSIZE) {
+				int minSize = b.cellSize / 2;
+				int maxSize = b.cellSize + 15;
+				int step = 2;
+
+				if (it[i].grow) {
+					it[i].item_size += step;
+					if (it[i].item_size >= maxSize) {
+						it[i].item_size = maxSize;
+						it[i].grow = false;
+					}
+				}
+				else {
+					it[i].item_size -= step;
+					if (it[i].item_size <= minSize) {
+						it[i].item_size = minSize;
+						it[i].grow = true;
+					}
+				}
+			}
+		}
+	}
+}
+
+// 꼬리추가
+void Set_Tail(vector<Player>& p) {
+	p.push_back(Player{});
+	p.back().pos_X = p[0].pos_X;
+	p.back().pos_Y = p[0].pos_Y;
+	p.back().radius = p[0].radius - 1;
+	p.back().color = p[0].color;
+}
+
+void Add_Tail(Item it[], vector<Player>& p) {
+	vector<int> oldX(p.size());
+	vector<int> oldY(p.size());
+
+	for (size_t i = 0; i < p.size(); ++i) {
+		oldX[i] = p[i].pos_X;
+		oldY[i] = p[i].pos_Y;
+	}
+
+	for (int i = 0; i < itemCnt; ++i) {
+		if (it[i].active && !it[i].attached) {
+			if (it[i].pos_X == p[0].pos_X && it[i].pos_Y == p[0].pos_Y) {
+				it[i].attached = true;
+				it[i].active = false;
+				p[0].color = it[i].color;
+				Set_Tail(p);
+				Follow_Body(p, oldX, oldY);
+			}
+		}
+	}
+}
 
 // 움직임 구현
-bool Can_Move(int nextX, int nextY) {
-	if (nextX > bSize - 1 || nextY > bSize - 1) return false;
-	else if (nextX < 0 || nextY < 0) return false;
-	else return true;
+void Update_Pos(vector<Player>& p, const Board& b) {
+	for (size_t i = 0; i < p.size(); ++i) {
+		p[i].center_x = b.start_x + p[i].pos_X * b.cellSize + p[i].radius;
+		p[i].center_y = b.start_y + p[i].pos_Y * b.cellSize + p[i].radius;
+	}
 }
 
-void Update_Pos(Player& p, const Board& b) {
-	p.center_x = p.pos_X * b.cellSize + p.radius;
-	p.center_y = p.pos_Y * b.cellSize + p.radius;
+void Follow_Body(vector<Player>& p, const vector<int>& oldX, const vector<int>& oldY) {
+	for (size_t i = 1; i < p.size(); ++i) {
+		p[i].pos_X = oldX[i - 1];
+		p[i].pos_Y = oldY[i - 1];
+	}
+	for (size_t i = p.size() - 1; i >= 1; --i) {
+		p[i].color = p[i - 1].color;
+	}
 }
 
-void Move_Up(Player& p) {
-	int next_y = p.pos_Y - 1;
-	int next_x = p.pos_Y + 1;
-	if (next_y <= 0 && next_x < bSize - 1) {
-		p.pos_X = next_x;
-		p.player_direct = DOWN;
+void Move_Up(vector<Player>& p, const Board& b) {
+	if (p.empty()) return;
+
+	vector<int> oldX(p.size());
+	vector<int> oldY(p.size());
+
+	for (size_t i = 0; i < p.size(); ++i) {
+		oldX[i] = p[i].pos_X;
+		oldY[i] = p[i].pos_Y;
+	}
+
+	Player& head = p[0];
+
+	int next_y = head.pos_Y - 1;
+	int next_x = head.pos_X + 1;
+
+	if (next_y < 0) {
+		if (next_x < bSize) {
+			head.pos_X = next_x;
+			head.player_direct = DOWN;
+		}
+		else {
+			head.pos_X = 0;
+			head.pos_Y = 0;
+		}
+	}
+	else if (b.status[next_y][head.pos_X] == OBSTACLE) {
+		head.player_direct = DOWN;
 	}
 	else {
-		p.pos_Y = next_y;
+		head.pos_Y = next_y;
 	}
 
+	Follow_Body(p, oldX, oldY);
+	Update_Pos(p, b);
 }
-void Move_RIGHT(Player& p) {
 
-	int next_y = p.pos_Y + 1;
-	int next_x = p.pos_Y + 1;
-	if (next_y < bSize - 1 && next_x < bSize - 1) {
-		p.pos_X = next_x;
-		p.player_direct = LEFT;
+void Move_Right(vector<Player>& p, const Board& b) {
+	if (p.empty()) return;
+
+	vector<int> oldX(p.size());
+	vector<int> oldY(p.size());
+
+	for (size_t i = 0; i < p.size(); ++i) {
+		oldX[i] = p[i].pos_X;
+		oldY[i] = p[i].pos_Y;
+	}
+
+	Player& head = p[0];
+
+	int next_x = head.pos_X + 1;
+	int next_y = head.pos_Y + 1;
+
+	if (next_x >= bSize) {
+		if (next_y < bSize) {
+			head.pos_Y = next_y;
+			head.player_direct = LEFT;
+		}
+		else {
+			head.pos_X = 0;
+			head.pos_Y = 0;
+		}
+	}
+	else if (b.status[head.pos_Y][next_x] == OBSTACLE) {
+		head.player_direct = LEFT;
 	}
 	else {
-		p.pos_Y = next_y;
+		head.pos_X = next_x;
 	}
+
+	Follow_Body(p, oldX, oldY);
+	Update_Pos(p, b);
 }
 
-void Move_DOWN(Player& p) {
+void Move_Down(vector<Player>& p, const Board& b) {
+	if (p.empty()) return;
 
-	int next_y = p.pos_Y + 1;
-	int next_x = p.pos_Y + 1;
-	if (next_y >= bSize - 1  && next_x < bSize - 1) {
-		p.pos_X = next_x;
-		p.player_direct = UP;
+	vector<int> oldX(p.size());
+	vector<int> oldY(p.size());
+
+	for (size_t i = 0; i < p.size(); ++i) {
+		oldX[i] = p[i].pos_X;
+		oldY[i] = p[i].pos_Y;
+	}
+
+	Player& head = p[0];
+
+	int next_y = head.pos_Y + 1;
+	int next_x = head.pos_X + 1;
+
+	if (next_y >= bSize) {
+		if (next_x < bSize) {
+			head.pos_X = next_x;
+			head.player_direct = UP;
+		}
+		else {
+			head.pos_X = 0;
+			head.pos_Y = 0;
+		}
+	}
+	else if (b.status[next_y][head.pos_X] == OBSTACLE) {
+		head.player_direct = UP;
 	}
 	else {
-		p.pos_Y = next_y;
+		head.pos_Y = next_y;
 	}
+
+	Follow_Body(p, oldX, oldY);
+	Update_Pos(p, b);
 }
 
-void Move_LEFT(Player& p) {
+void Move_Left(vector<Player>& p, const Board& b) {
+	if (p.empty()) return;
 
-	int next_y = p.pos_Y + 1;
-	int next_x = p.pos_Y + 1;
-	if (next_y >= bSize - 1  && next_x <= 0) {
-		p.pos_Y = next_y;
-		p.player_direct = RIGHT;
+	vector<int> oldX(p.size());
+	vector<int> oldY(p.size());
+
+	for (size_t i = 0; i < p.size(); ++i) {
+		oldX[i] = p[i].pos_X;
+		oldY[i] = p[i].pos_Y;
+	}
+
+	Player& head = p[0];
+
+	int next_x = head.pos_X - 1;
+	int next_y = head.pos_Y + 1;
+
+	if (next_x < 0) {
+		if (next_y < bSize) {
+			head.pos_Y = next_y;
+			head.player_direct = RIGHT;
+		}
+		else {
+			head.pos_X = 0;
+			head.pos_Y = 0;
+		}
+	}
+	else if (b.status[head.pos_Y][next_x] == OBSTACLE) {
+		head.player_direct = RIGHT;
 	}
 	else {
-		p.pos_X = next_x;
+		head.pos_X = next_x;
 	}
+
+	Follow_Body(p, oldX, oldY);
+	Update_Pos(p, b);
 }
 
-
-
+// 화살표 이동
+void Right_Arrow(Player& p) {
+	p.player_direct = RIGHT;
+}
+void Up_Arrow(Player& p) {
+	p.player_direct = UP;
+}
+void Left_Arrow(Player& p) {
+	p.player_direct = LEFT;
+}
+void Down_Arrow(Player& p) {
+	p.player_direct = DOWN;
+}
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	HDC hDC;
@@ -217,13 +448,21 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	static Board board{};
 	static std::vector<Player> players;   // 이름도 복수형으로 바꾸는 게 덜 헷갈림
 	static Item item[itemCnt];
+	static Item obstacle[itemCnt];
+	static int mx{};
+	static int my{};
+	static int rx{};
+	static int ry{};
+	static int obsNum{};
+	static int speed = 100;
+	static bool start = false;
 
 	switch (msg) {
 	case WM_CREATE: {
 		RECT rt{};
 		GetClientRect(hWnd, &rt);
 		board.cellSize = min((rt.right - rt.left), (rt.bottom - rt.top)) / bSize;
-		SetTimer(hWnd, 1, 100, NULL);
+		SetTimer(hWnd, 1, speed, NULL);
 		break;
 	}
 
@@ -236,10 +475,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 			Player_Set(players[0], board);     // vector 전체가 아니라 첫 번째 원소
 			for (int i = 0; i < itemCnt; ++i) {
-				Item_Set(item[i], players[0]);
+				Item_Set(item[i], players[0], board);
 			}
 			Init_Board(board, players, item);  // vector 버전으로 바꿔야 함
-
+			start = true;
 			InvalidateRect(hWnd, NULL, TRUE);
 			break;
 		}
@@ -251,11 +490,127 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		}
 		break;
 	}
+	case WM_KEYDOWN: {
+		switch (wParam) {
+		case VK_RIGHT:
+		{
+			Right_Arrow(players[0]);
+			Update_Pos(players, board);
+			InvalidateRect(hWnd, NULL, TRUE);
+			break;
+		}
+		case VK_LEFT:
+		{
+			Left_Arrow(players[0]);
+			Update_Pos(players, board);
+			InvalidateRect(hWnd, NULL, TRUE);
+			break;
+		}
+		case VK_DOWN:
+		{
+			Down_Arrow(players[0]);
+			Update_Pos(players, board);
+			InvalidateRect(hWnd, NULL, TRUE);
+			break;
+		}
+		case VK_UP:
+		{
+			Up_Arrow(players[0]);
+			Update_Pos(players, board);
+			InvalidateRect(hWnd, NULL, TRUE);
+			break;
+		}
+		case VK_OEM_PLUS:
+		{
+			int next_s = speed - 10;
+			if (next_s > 10) 
+			{
+				speed = next_s;
+				SetTimer(hWnd, 1, speed, NULL);
+			}
+			else 
+			{
+				speed = 100;
+				SetTimer(hWnd, 1, speed, NULL);
+			}
+			break;
+		}
+		case VK_OEM_MINUS:
+		{
+			int next_s = speed + 100;
+			if (next_s < 500) 
+			{
+				speed = next_s;
+				SetTimer(hWnd, 1, speed, NULL);
+			}
+			else
+			{
+				speed = 100;
+				SetTimer(hWnd, 1, speed, NULL);
+			}
+		}
+		}
+		break;
+	}
+	case WM_LBUTTONDOWN:
+	{
+		mx = LOWORD(lParam);
+		my = HIWORD(lParam);
+
+		// start_x, start_y 오프셋 빼고 cellSize로 나누기
+		int cellX = mx / board.cellSize;
+		int cellY = my / board.cellSize;
+
+		players[0].pos_X = max(0, min(cellX, bSize - 1));
+		players[0].pos_Y = max(0, min(cellY, bSize - 1));
+
+		Update_Pos(players, board);
+		InvalidateRect(hWnd, NULL, TRUE);
+		break;
+	}
+	case WM_RBUTTONDOWN:
+	{
+		rx = LOWORD(lParam);
+		ry = HIWORD(lParam);
+		Init_Obstacle(board, obstacle[obsNum], rx, ry);
+		if (obsNum + 1 < 20) { ++obsNum; }
+		else { break; }
+
+		InvalidateRect(hWnd, NULL, TRUE);
+		break;
+	}
 	case WM_TIMER:
 	{
-
-	}
-	case WM_KEYDOWN: {
+		if (start) {
+			switch (players[0].player_direct) {
+			case UP:
+			{
+				Move_Up(players, board);
+				break;
+			}
+			case DOWN:
+			{
+				Move_Down(players, board);
+				break;
+			}
+			case RIGHT:
+			{
+				Move_Right(players, board);
+				break;
+			}
+			case LEFT:
+			{
+				Move_Left(players, board);
+				break;
+			}
+			}
+			Check_Item(item, players, board);
+			Eat_Item(item, players ,board);
+			Add_Tail(item, players);
+			Update_Pos(players, board);
+			InvalidateRect(hWnd, NULL, TRUE);
+			break;
+		}
 		break;
 	}
 	case WM_PAINT: {
@@ -294,21 +649,58 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
 		// 3. 아이템 출력
 		for (int i = 0; i < itemCnt; ++i) {
+			if (!item[i].attached) {
+				hBrush = CreateSolidBrush(item[i].color);
+				oldBrush = (HBRUSH)SelectObject(hDC, hBrush);
 
-			hBrush = CreateSolidBrush(item[i].color);
-			oldBrush = (HBRUSH)SelectObject(hDC, hBrush);
+				// 칸의 실제 위치는 항상 board.cellSize 기준
+				int cellLeft = board.start_x + item[i].pos_X * board.cellSize;
+				int cellTop = board.start_y + item[i].pos_Y * board.cellSize;
 
-			int left = board.start_x + item[i].pos_X * board.cellSize;
-			int top = board.start_y + item[i].pos_Y * board.cellSize;
-			int right = left + board.cellSize;
-			int bottom = top + board.cellSize;
+				// 칸 중심
+				int centerX = cellLeft + board.cellSize / 2;
+				int centerY = cellTop + board.cellSize / 2;
+
+				// item_size는 크기만 담당
+				int half = item[i].item_size / 2;
+
+				int left = centerX - half;
+				int top = centerY - half;
+				int right = centerX + half;
+				int bottom = centerY + half;
+
+				Rectangle(hDC, left, top, right, bottom);
+
+				SelectObject(hDC, oldBrush);
+				DeleteObject(hBrush);
+			}
+		}
+		// 4. 장애물 출력
+		for (int i = 0; i < itemCnt; ++i) 
+		{
+			HBRUSH obsBrush = CreateSolidBrush(obstacle[i].color);
+			HBRUSH oldObsBrush = (HBRUSH)SelectObject(hDC, obsBrush);
+			// 칸의 실제 위치는 항상 board.cellSize 기준
+			int cellLeft = board.start_x + obstacle[i].pos_X * board.cellSize;
+			int cellTop = board.start_y + obstacle[i].pos_Y * board.cellSize;
+
+			// 칸 중심
+			int centerX = cellLeft + board.cellSize / 2;
+			int centerY = cellTop + board.cellSize / 2;
+
+			// item_size는 크기만 담당
+			int half = board.cellSize / 2;
+
+			int left = centerX - half;
+			int top = centerY - half;
+			int right = centerX + half;
+			int bottom = centerY + half;
 
 			Rectangle(hDC, left, top, right, bottom);
 
-			SelectObject(hDC, oldBrush);
-			DeleteObject(hBrush);
+			SelectObject(hDC, oldObsBrush);
+			DeleteObject(obsBrush);
 		}
-
 		EndPaint(hWnd, &ps);
 		break;
 	}
