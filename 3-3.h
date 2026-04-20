@@ -16,6 +16,11 @@ enum Board_Status {
 	OBSTACLE    // 장애물
 };
 
+enum Player_Shape {
+	CIRCLE,
+	TRIANGLE
+};
+
 enum Player_status {
 	SEPARATE_TAIL,  // 꼬리가 분리된 상태
 	ADD_TAIL    // 꼬리와 합쳐진 상태
@@ -48,6 +53,7 @@ struct Player {
 	Direct player_direct;
 	COLORREF color{};
 	Player_status status;
+	Player_Shape shape;
 };
 
 struct Item {
@@ -87,7 +93,7 @@ void Add_Tail(Item it[], std::vector<Player>& p);
 
 void Update_Pos(std::vector<Player>& p, const Board& b);
 void Follow_Body(std::vector<Player>& p, const std::vector<int>& oldX, const std::vector<int>& oldY);
-
+void Player_Jump(std::vector<Player>& p, const Board& b);
 void Move_Up(std::vector<Player>& p, const Board& b);
 void Move_Right(std::vector<Player>& p, const Board& b);
 void Move_Down(std::vector<Player>& p, const Board& b);
