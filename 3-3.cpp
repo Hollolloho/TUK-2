@@ -41,7 +41,6 @@ void Item_Set(Item& it, const Player& p, const Board& b) {
 		set_x = uip(gen);
 		set_y = uip(gen);
 	}
-
 	it.pos_X = set_x;
 	it.pos_Y = set_y;
 	it.item_size = b.cellSize;
@@ -162,7 +161,25 @@ void Item_Down(Item& it) {
 		it.pos_Y = next_Y;
 	}
 }
-
+void Rect_Move(Item& it) {
+	if (it.move == UP)
+	{
+		it.pos_Y -= 1;
+		it.move = RIGHT;
+	}
+	else if (it.move == RIGHT) {
+		it.pos_X += 1;
+		it.move = DOWN;
+	}
+	else if (it.move == DOWN) {
+		it.pos_Y += 1;
+		it.move = LEFT;
+	}
+	else if (it.move == LEFT) {
+		it.pos_X -= 1;
+		it.move = UP;
+	}
+}
 // 아이템 판정
 void Check_Item(Item it[], vector<Player>& p, Board& b) {
 	if (p.empty()) return;
@@ -202,10 +219,21 @@ void Eat_Item(Item it[], vector<Player>& p, const Board& b) {
 	for (int i = 0; i < itemCnt; ++i) {
 		if (it[i].active) {
 
-			if (it[i].move == RIGHT) {Item_Right(it[i]);}
-			else if (it[i].move == LEFT) {Item_Left(it[i]);}
-			else if (it[i].move == UP) {Item_Up(it[i]);}
-			else if (it[i].move == DOWN) {Item_Down(it[i]);}
+			if (it[i].move_num == 1)
+			{ 
+				if (it[i].move == RIGHT) { Item_Right(it[i]); }
+				else if (it[i].move == LEFT) { Item_Left(it[i]); }
+				
+			}
+			else if(it[i].move_num == 2)
+			{
+				if (it[i].move == UP) { Item_Up(it[i]); }
+				else if (it[i].move == DOWN) { Item_Down(it[i]); }
+			}
+			else if (it[i].move_num == 3) 
+			{
+				Rect_Move(it[i]); 
+			}
 			else if (it[i].move == PAUSE) {}
 			else if (it[i].move == ITEMSIZE) {
 				int minSize = b.cellSize / 2;
@@ -295,16 +323,21 @@ void Player_Jump(vector<Player>& p, const Board& b) {
 		oldY[i] = p[i].pos_Y;
 	}
 
-	if (head.player_direct == RIGHT || head.player_direct == LEFT)
+	if (head.player_direct == RIGHT)
 	{
 		int next_y = p[0].pos_Y - 1;	//위로 수직방향. -1 해줌
 		// 위치 판정
 		if (next_y >= 0 && b.status[next_y][head.pos_X] != OBSTACLE) {
 			head.pos_Y = next_y;
+			Move_Right(p, b);
 			Follow_Body(p, oldX, oldY);
 		}
 		// 아니면 아무일도 안일어남
 		else {}
+	}
+	else if (head.player_direct == LEFT)
+	{
+
 	}
 	else if (head.player_direct == UP || head.player_direct == DOWN) 
 	{
@@ -611,7 +644,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	static int rx{};
 	static int ry{};
 	static int obsNum{};
-	static int speed = 500;
+	static int speed = 100;
 	static bool start = false;
 	static bool push_a = false;
 

@@ -31,6 +31,7 @@ enum Direct {   // 방향
 	UP,
 	LEFT,
 	DOWN,
+	RECTANGLE,
 	PAUSE,
 	ITEMSIZE
 };
