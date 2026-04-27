@@ -30,17 +30,48 @@ void Player_Set(Player& p, const Board& b) {
 	p.player_direct = (Direct)uipm(gen);
 	p.shape = CIRCLE;
 }
+bool CanSetItemPos(const Item item[], int curIdx, const Player& p, const Board& b, int x, int y) {
+	if (x < 0 || x >= bSize || y < 0 || y >= bSize) {
+		return false;
+	}
 
-void Item_Set(Item& it, const Player& p, const Board& b) {
+	if (x == p.pos_X && y == p.pos_Y) {
+		return false;
+	}
+
+	if (b.status[y][x] == OBSTACLE) {
+		return false;
+	}
+
+	for (int i = 0; i < curIdx; ++i) {
+		if (item[i].pos_X == x && item[i].pos_Y == y) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+void Item_Set(Item& it, const Player& p, const Board& b, const Item item[], int curIdx) {
 	uniform_int_distribution<int> uIn(1, 5);
 
-	int set_x = p.pos_X;
-	int set_y = p.pos_Y;
+	int set_x{};
+	int set_y{};
 
-	while (set_x == p.pos_X && set_y == p.pos_Y) {
+	int tryCount = 0;
+	int maxTry = 1000;
+
+	while (tryCount < maxTry) {
 		set_x = uip(gen);
 		set_y = uip(gen);
+
+		if (CanSetItemPos(item, curIdx, p, b, set_x, set_y)) {
+			break;
+		}
+
+		++tryCount;
 	}
+
 	it.pos_X = set_x;
 	it.pos_Y = set_y;
 	it.item_size = b.cellSize;
@@ -129,7 +160,7 @@ void Item_Left(Item& it, const Board& b) {
 	if (next_X < 0) {
 		it.move = RIGHT;
 	}
-	
+
 	else if (b.status[y][next_X] == OBSTACLE)
 	{
 		it.move = RIGHT;
@@ -210,7 +241,7 @@ void Rect_Move(Item& it, const Board& b) {
 				it.move = DOWN;
 			}
 		}
-		
+
 	}
 	else if (it.move == DOWN) {
 		int next_y = it.pos_Y + 1;
@@ -219,7 +250,7 @@ void Rect_Move(Item& it, const Board& b) {
 		{
 			if (b.status[next_y][x] == OBSTACLE)
 			{
-			it.move = RIGHT;
+				it.move = RIGHT;
 			}
 			else
 			{
@@ -279,25 +310,25 @@ void Check_Item(Item it[], vector<Player>& p, Board& b) {
 		}
 	}
 }
-								
+
 void Eat_Item(Item it[], vector<Player>& p, const Board& b) {
 	for (int i = 0; i < itemCnt; ++i) {
 		if (it[i].active) {
 
 			if (it[i].move_num == 1)
-			{ 
+			{
 				if (it[i].move == RIGHT) { Item_Right(it[i], b); }
 				else if (it[i].move == LEFT) { Item_Left(it[i], b); }
-				
+
 			}
-			else if(it[i].move_num == 2)
+			else if (it[i].move_num == 2)
 			{
 				if (it[i].move == UP) { Item_Up(it[i], b); }
-				else if (it[i].move == DOWN) { Item_Down(it[i],b); }
+				else if (it[i].move == DOWN) { Item_Down(it[i], b); }
 			}
-			else if (it[i].move_num == 3) 
+			else if (it[i].move_num == 3)
 			{
-				Rect_Move(it[i], b); 
+				Rect_Move(it[i], b);
 			}
 			else if (it[i].move == PAUSE) {}
 			else if (it[i].move == ITEMSIZE) {
@@ -968,7 +999,7 @@ void DrawGameScene(HDC hdc, const RECT& rt, const Board& board,
 				DeleteObject(hBrush);
 			}
 		}
-		else if(players[0].shape == TRIANGLE)
+		else if (players[0].shape == TRIANGLE)
 		{
 			POINT pt[3]{};
 			hBrush = CreateSolidBrush(players[0].color);
@@ -1074,11 +1105,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		SetTimer(hWnd, 1, speed, NULL);
 		break;
 	}
-
-	// 더블버퍼링 사용할 때 배경을 시스템이 따로 지우지 않게 막음
-	case WM_ERASEBKGND:
-		return 1;
-
 	case WM_CHAR: {
 		switch (wParam) {
 		case 's': {
@@ -1092,7 +1118,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 				Item_Set(item[i], players[0], board);
 			}
 
-			memset(obstacle, -1 ,sizeof(obstacle));
+			memset(obstacle, -1, sizeof(obstacle));
 			obsNum = 0;
 
 			Init_Board(board, players, item);
@@ -1112,13 +1138,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		case 'a':
 		{
 			push_a = !push_a;
-			if (push_a == true) 
+			if (push_a == true)
 			{
 				saveX = players[0].pos_X;
 				saveY = players[0].pos_Y;
 				SetTimer(hWnd, 1, 10, NULL);
 			}
-			else if(push_a == false)
+			else if (push_a == false)
 			{
 				SetTimer(hWnd, 1, speed, NULL);
 			}
@@ -1126,8 +1152,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 			break;
 		}
 		case 'q': {
-			PostQuitMessage(0);
-			return 0;
+			DestroyWindow(hWnd);
+			break;
 		}
 		}
 		break;
@@ -1258,7 +1284,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 				InvalidateRect(hWnd, NULL, TRUE);
 			}
 		}
-		
 
 		else if (board.status[cellY][cellX] == CLEAR) {
 			players[0].pos_X = max(0, min(cellX, bSize - 1));
@@ -1286,11 +1311,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	}
 
 	case WM_TIMER:
-	{	
+	{
 		if (players.empty()) break;
 
-		if(saveX == players[0].pos_X + 1 && saveY == players[0].pos_Y + 1) { 
-			push_a = false; 
+		if (saveX == players[0].pos_X + 1 && saveY == players[0].pos_Y + 1) {
+			push_a = false;
 			SetTimer(hWnd, 1, speed, NULL);
 		}
 
@@ -1298,7 +1323,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 		if (players[0].isJumping) {
 			Player_Jump(players, board);
 		}
-		if(push_a == false){
+		if (push_a == false) {
 			if (start && !players.empty()) {
 				switch (players[0].player_direct) {
 				case UP:
@@ -1330,7 +1355,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 			InvalidateRect(hWnd, NULL, FALSE);
 			break;
 		}
-		else if (push_a == true) 
+		else if (push_a == true)
 		{
 			Press_A(players, board);
 			Check_Item_A(item, players);
@@ -1377,8 +1402,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	}
 
 	case WM_DESTROY: {
-		KillTimer(hWnd, 1);
 		PostQuitMessage(0);
+		KillTimer(hWnd, 1);
 		return 0;
 	}
 	}
@@ -1422,6 +1447,5 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdPa
 		TranslateMessage(&Message);
 		DispatchMessage(&Message);
 	}
-
-	return 0;
+	return Message.wParam;
 }
