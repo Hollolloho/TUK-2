@@ -7,6 +7,7 @@ const int bSize = 40;
 const int itemCnt = 20;
 const int max_row = 40;
 const int max_col = 40;
+const int jumpHeight = 2;
 
 enum Board_Status {
 	CLEAR,  // 빈칸
@@ -55,15 +56,19 @@ struct Player {
 	COLORREF color{};
 	Player_status status;
 	Player_Shape shape;
+
+	bool isJumping = false;   // 점프 중인지
+	bool jumpUp = true;       // 상승 중인지, 하강 중인지
+	int jumpCount = 0;        // 현재 점프 단계
 };
 
 struct Item {
-	int pos_X{};
-	int pos_Y{};
-	int move_num{};  // 1번부터 5번까지 어떤 방식을 따를지
-	int item_size{};
+	int pos_X;
+	int pos_Y;
+	int move_num;  // 1번부터 5번까지 어떤 방식을 따를지
+	int item_size;
 
-	COLORREF color{};
+	COLORREF color;
 	Direct move;
 
 	bool grow = false;
@@ -81,10 +86,10 @@ void Item_Set(Item& it, const Player& p, const Board& b);
 void Init_cells(Board& b, const Player& p, const Item& it);
 void Init_Board(Board& b, const std::vector<Player>& players, const Item item[]);
 
-void Item_Left(Item& it);
-void Item_Right(Item& it);
-void Item_Up(Item& it);
-void Item_Down(Item& it);
+void Item_Left(Item& it, const Board& b);
+void Item_Right(Item& it, const Board& b);
+void Item_Up(Item& it, const Board& b);
+void Item_Down(Item& it, const Board& b);
 
 void Check_Item(Item it[], std::vector<Player>& p, Board& b);
 void Eat_Item(Item it[], std::vector<Player>& p, const Board& b);
