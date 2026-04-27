@@ -30,5 +30,6 @@ struct Orbit {
 	int shape;
 	int spinOrbit;
 	Direction direct;
+	COLORREF color;
 };
 
