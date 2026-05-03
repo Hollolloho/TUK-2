@@ -149,7 +149,7 @@ void MovePlayer(int dx, int dy) {
 	int ny = player.y + dy;
 
 	// 1. 머리 이동 가능 검사
-	if (nx < 0 || nx >= bSize || ny < 0 || ny >= bSize) {
+	if (nx < 0 || nx >= bSize || ny < 0 || ny >= bSize + 1) {
 		if (dy > 0) SettlePlayer();
 		return;
 	}
