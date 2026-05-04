@@ -13,18 +13,23 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	static HBITMAP hBitmap;
 	static RECT clientRt;
 	static double scale{};
+	static RECT imageRt[6]{};
+	static int imageCount{};
 	static bool push_a;
 	static bool push_one;
 	static bool push_two;
 	static bool push_four;
 	static bool push_six;
 	static bool push_r;
+	static bool select_image[6];
+
 	switch (msg)
 	{
 	case WM_CREATE:
 	{
 		hBitmap = (HBITMAP)LoadImage(g_hInst, TEXT("cat.bmp"), IMAGE_BITMAP, 0, 0,
 			LR_LOADFROMFILE | LR_CREATEDIBSECTION);
+
 		GetClientRect(hWnd, &clientRt);
 
 		push_a = false;
@@ -33,9 +38,16 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		push_four = false;
 		push_six = false;
 		push_r = false;
+		for (int i = 0; i < 6; ++i) {
+			select_image[i] = false;
+		}
+
 		scale = 1.0;
+		imageCount = 0;
+
 		break;
 	}
+
 	case WM_CHAR:
 	{
 		switch (wParam)
@@ -48,6 +60,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			push_four = false;
 			push_six = false;
 			push_r = false;
+			break;
+		}
+		case 'r':
+		{
+			push_r = !push_r;
 			break;
 		}
 		case '1':
@@ -90,10 +107,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			push_r = false;
 			break;
 		}
+		case 'q':
+		{
+			DestroyWindow(hWnd);
+			break;
 		}
+		}
+
 		InvalidateRect(hWnd, NULL, FALSE);
 		break;
 	}
+
 	case WM_KEYDOWN:
 	{
 		switch (wParam)
@@ -109,9 +133,36 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 		}
+
 		InvalidateRect(hWnd, NULL, FALSE);
 		break;
 	}
+
+	case WM_LBUTTONDOWN:
+	{
+		int mx = LOWORD(lParam);
+		int my = HIWORD(lParam);
+
+		POINT pt = { mx, my };
+
+		for (int i = 0; i < imageCount; ++i)
+		{
+			select_image[i] = false;
+		}
+
+		for (int i = 0; i < imageCount; ++i)
+		{
+			if (PtInRect(&imageRt[i], pt))
+			{
+				select_image[i] = true;
+				break;
+			}
+		}
+
+		InvalidateRect(hWnd, NULL, FALSE);
+		break;
+	}
+
 	case WM_PAINT:
 	{
 		hDC = BeginPaint(hWnd, &ps);
@@ -131,25 +182,54 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		// 배경 흰색으로 채우기
 		FillRect(memDC, &rt, (HBRUSH)GetStockObject(WHITE_BRUSH));
 
+		imageCount = 0;
+
 		if (hBitmap != NULL)
 		{
 			HDC hMemDC = CreateCompatibleDC(hDC);
 			HBITMAP oldImageBitmap = (HBITMAP)SelectObject(hMemDC, hBitmap);
-			SelectObject(hMemDC, hBitmap);
+
 			BITMAP bitmapInfo{};
 			GetObject(hBitmap, sizeof(BITMAP), &bitmapInfo);
+
 			int drawW = (int)(bitmapInfo.bmWidth * scale);
 			int drawH = (int)(bitmapInfo.bmHeight * scale);
 
+			if (drawW < 1) drawW = 1;
+			if (drawH < 1) drawH = 1;
+
+			int clientW = rt.right - rt.left;
+			int clientH = rt.bottom - rt.top;
+
 			if (push_a)
 			{
-				StretchBlt(memDC, 0, 0, clientRt.right, clientRt.bottom,
-					hMemDC, 0, 0, bitmapInfo.bmWidth, bitmapInfo.bmHeight, SRCCOPY);
+				int x = 0;
+				int y = 0;
+				int w = clientW;
+				int h = clientH;
+
+				StretchBlt(memDC,
+					x, y,
+					w, h,
+					hMemDC, 0, 0,
+					bitmapInfo.bmWidth,
+					bitmapInfo.bmHeight,
+					SRCCOPY
+				);
 			}
 			else if (push_one)
 			{
-				StretchBlt(memDC, 0, 0,
-					drawW, drawH,
+				int x = 0;
+				int y = 0;
+				int w = drawW;
+				int h = drawH;
+
+				imageRt[imageCount] = { x, y, x + w, y + h };
+				++imageCount;
+
+				StretchBlt(memDC,
+					x, y,
+					w, h,
 					hMemDC, 0, 0,
 					bitmapInfo.bmWidth,
 					bitmapInfo.bmHeight,
@@ -158,27 +238,178 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			}
 			else if (push_two)
 			{
-				int halfW = clientRt.right - clientRt.left;
-				int height = clientRt.bottom - clientRt.top;
+				int halfW = clientW / 2;
+				int height = clientH;
 
-				for (int i = 0; i < 2; ++i) {
-					StretchBlt(memDC, 
-						halfW * i, 0,
-						halfW * i + 1, height,
+				for (int i = 0; i < 2; ++i)
+				{
+					int x = halfW * i;
+					int y = 0;
+					int w = halfW;
+					int h = height;
+
+					imageRt[imageCount] = { x, y, x + w, y + h };
+					++imageCount;
+					StretchBlt(memDC,
+						x, y,
+						w, h,
 						hMemDC, 0, 0,
 						bitmapInfo.bmWidth,
 						bitmapInfo.bmHeight,
 						SRCCOPY
 					);
+
+					if (select_image[i])
+					{
+						if (push_r)
+						{
+							StretchBlt(memDC,
+								x, y,
+								w, h,
+								hMemDC, 0, 0,
+								bitmapInfo.bmWidth,
+								bitmapInfo.bmHeight,
+								NOTSRCCOPY
+							);
+						}
+
+						HPEN selectPen = CreatePen(PS_SOLID, 2, RGB(255, 0, 0));
+						HPEN oldSPen = (HPEN)SelectObject(memDC, selectPen);
+						HBRUSH oldBrush = (HBRUSH)SelectObject(memDC, GetStockObject(NULL_BRUSH));
+
+						Rectangle(memDC, x, y, x + w, y + h);
+
+						SelectObject(memDC, oldBrush);
+						SelectObject(memDC, oldSPen);
+						DeleteObject(selectPen);
+					}
 				}
+			}
+			else if (push_four)
+			{
+				int halfW = clientW / 2;
+				int halfH = clientH / 2;
+
+				for (int k = 0; k < 2; ++k)
+				{
+					for (int i = 0; i < 2; ++i)
+					{
+						int index = k * 2 + i;
+
+						int x = halfW * i;
+						int y = halfH * k;
+						int w = halfW;
+						int h = halfH;
+
+						imageRt[index] = { x, y, x + w, y + h };
+
+						StretchBlt(memDC,
+							x, y,
+							w, h,
+							hMemDC, 0, 0,
+							bitmapInfo.bmWidth,
+							bitmapInfo.bmHeight,
+							SRCCOPY
+						);
+
+						if (select_image[index])
+						{
+							if (push_r)
+							{
+								StretchBlt(memDC,
+									x, y,
+									w, h,
+									hMemDC, 0, 0,
+									bitmapInfo.bmWidth,
+									bitmapInfo.bmHeight,
+									NOTSRCCOPY
+								);
+							}
+
+							HPEN selectPen = CreatePen(PS_SOLID, 2, RGB(255, 0, 0));
+							HPEN oldSPen = (HPEN)SelectObject(memDC, selectPen);
+							HBRUSH oldBrush = (HBRUSH)SelectObject(memDC, GetStockObject(NULL_BRUSH));
+
+							Rectangle(memDC, x, y, x + w, y + h);
+
+							SelectObject(memDC, oldBrush);
+							SelectObject(memDC, oldSPen);
+							DeleteObject(selectPen);
+						}
+					}
+				}
+
+				imageCount = 4;
+			}
+			else if (push_six)
+			{
+				int thirdW = clientW / 3;
+				int halfH = clientH / 2;
+
+				for (int k = 0; k < 2; ++k)
+				{
+					for (int i = 0; i < 3; ++i)
+					{
+						int index = k * 3 + i;
+
+						int x = thirdW * i;
+						int y = halfH * k;
+						int w = thirdW;
+						int h = halfH;
+
+						imageRt[index] = { x, y, x + w, y + h };
+
+						StretchBlt(memDC,
+							x, y,
+							w, h,
+							hMemDC, 0, 0,
+							bitmapInfo.bmWidth,
+							bitmapInfo.bmHeight,
+							SRCCOPY
+						);
+
+						if (select_image[index])
+						{
+							if (push_r)
+							{
+								StretchBlt(memDC,
+									x, y,
+									w, h,
+									hMemDC, 0, 0,
+									bitmapInfo.bmWidth,
+									bitmapInfo.bmHeight,
+									NOTSRCCOPY
+								);
+							}
+
+							HPEN selectPen = CreatePen(PS_SOLID, 2, RGB(255, 0, 0));
+							HPEN oldSPen = (HPEN)SelectObject(memDC, selectPen);
+							HBRUSH oldBrush = (HBRUSH)SelectObject(memDC, GetStockObject(NULL_BRUSH));
+
+							Rectangle(memDC, x, y, x + w, y + h);
+
+							SelectObject(memDC, oldBrush);
+							SelectObject(memDC, oldSPen);
+							DeleteObject(selectPen);
+						}
+					}
+				}
+
+				imageCount = 6;
 			}
 			else
 			{
+				int x = 0;
+				int y = 0;
+				int w = drawW;
+				int h = drawH;
+
+				imageRt[imageCount++] = { x, y, x + w, y + h };
+
 				StretchBlt(
 					memDC,
-					0, 0,
-					drawW,
-					drawH,
+					x, y,
+					w, h,
 					hMemDC,
 					0, 0,
 					bitmapInfo.bmWidth,
@@ -186,9 +417,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 					SRCCOPY
 				);
 			}
+
 			SelectObject(hMemDC, oldImageBitmap);
 			DeleteDC(hMemDC);
 		}
+
 		// 메모리 DC 내용을 실제 화면에 복사
 		BitBlt(
 			hDC,
@@ -199,7 +432,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			0, 0,
 			SRCCOPY
 		);
-		
+
 		SelectObject(memDC, oldBitmap);
 		DeleteObject(memBitmap);
 		DeleteDC(memDC);
@@ -210,6 +443,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_DESTROY:
 	{
+		if (hBitmap != NULL)
+		{
+			DeleteObject(hBitmap);
+			hBitmap = NULL;
+		}
+
 		PostQuitMessage(0);
 		return 0;
 	}
