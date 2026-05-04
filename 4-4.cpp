@@ -63,7 +63,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	static bool hintVisible = false;
 	static bool textDraw = false;
 	static bool mouseDrag = false;
-
+	static bool flagWin = false;
 	switch (msg)
 	{
 	case WM_CREATE:
@@ -220,94 +220,27 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 		int b_mx = mx / cellSize;
 		int b_my = my / cellSize;
-
-		if (b_mx >= 0 && b_mx < bSize && b_my >= 0 && b_my < bSize)
-		{
-			if (!visible[b_my][b_mx])
+		if (!flagWin) {
+			if (b_mx >= 0 && b_mx < bSize && b_my >= 0 && b_my < bSize)
 			{
-				visible[b_my][b_mx] = true;
-
-				if (board.cell[b_my][b_mx] == PIE)
+				if (!visible[b_my][b_mx])
 				{
-					++scoreCnt;
-				}
-				else if (board.cell[b_my][b_mx] == Bomb)
-				{
-					DestroyWindow(hWnd);
-					break;
-				}
-				else if (board.cell[b_my][b_mx] == Item)
-				{
-					bool openSet[5]{}; // 5세트니까 0~4
+					visible[b_my][b_mx] = true;
 
-					// 1. 현재 열려 있는 PIE들의 setId 저장
-					for (int i = 0; i < bSize; ++i)
-					{
-						for (int j = 0; j < bSize; ++j)
-						{
-							if (visible[i][j] && board.cell[i][j] == PIE)
-							{
-								int id = board.pies[i][j].setId;
-
-								if (id >= 0 && id < 5)
-								{
-									openSet[id] = true;
-								}
-							}
-						}
-					}
-
-					// 2. 같은 setId를 가진 PIE 전부 열기
-					for (int i = 0; i < bSize; ++i)
-					{
-						for (int j = 0; j < bSize; ++j)
-						{
-							if (board.cell[i][j] == PIE)
-							{
-								int id = board.pies[i][j].setId;
-
-								if (id >= 0 && id < 5 && openSet[id])
-								{
-									if (!visible[i][j])
-									{
-										visible[i][j] = true;
-										++scoreCnt;
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-
-		mouseDrag = true;
-		InvalidateRect(hWnd, NULL, FALSE);
-		break;
-	}
-	case WM_MOUSEMOVE:
-	{
-		if (mouseDrag)
-		{
-			int mx = LOWORD(lParam) / cellSize;
-			int my = HIWORD(lParam) / cellSize;
-
-			if (mx >= 0 && mx < bSize && my >= 0 && my < bSize)
-			{
-				if (!visible[my][mx])
-				{
-					visible[my][mx] = true;
-
-					if (board.cell[my][mx] == PIE)
+					if (board.cell[b_my][b_mx] == PIE)
 					{
 						++scoreCnt;
 					}
-					else if (board.cell[my][mx] == Bomb)
+					else if (board.cell[b_my][b_mx] == Empty)
+					{
+						board.color[b_my][b_mx] = RGB(255, 0, 255);
+					}
+					else if (board.cell[b_my][b_mx] == Bomb)
 					{
 						DestroyWindow(hWnd);
 						break;
 					}
-					else if (board.cell[my][mx] == Item)
+					else if (board.cell[b_my][b_mx] == Item)
 					{
 						bool openSet[5]{}; // 5세트니까 0~4
 
@@ -352,7 +285,91 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				}
 			}
 		}
+		if (scoreCnt == 20)
+		{
+			flagWin = true;
+		}
+		mouseDrag = true;
+		InvalidateRect(hWnd, NULL, FALSE);
+		break;
+	}
+	case WM_MOUSEMOVE:
+	{
+		if (!flagWin) {
+			if (mouseDrag)
+			{
+				int mx = LOWORD(lParam) / cellSize;
+				int my = HIWORD(lParam) / cellSize;
 
+				if (mx >= 0 && mx < bSize && my >= 0 && my < bSize)
+				{
+					if (!visible[my][mx])
+					{
+						visible[my][mx] = true;
+
+						if (board.cell[my][mx] == PIE)
+						{
+							++scoreCnt;
+						}
+						else if (board.cell[my][mx] == Empty)
+						{
+							board.color[my][mx] = RGB(255, 0, 255);
+						}
+						else if (board.cell[my][mx] == Bomb)
+						{
+							DestroyWindow(hWnd);
+							break;
+						}
+						else if (board.cell[my][mx] == Item)
+						{
+							bool openSet[5]{}; // 5세트니까 0~4
+
+							// 1. 현재 열려 있는 PIE들의 setId 저장
+							for (int i = 0; i < bSize; ++i)
+							{
+								for (int j = 0; j < bSize; ++j)
+								{
+									if (visible[i][j] && board.cell[i][j] == PIE)
+									{
+										int id = board.pies[i][j].setId;
+
+										if (id >= 0 && id < 5)
+										{
+											openSet[id] = true;
+										}
+									}
+								}
+							}
+
+							// 2. 같은 setId를 가진 PIE 전부 열기
+							for (int i = 0; i < bSize; ++i)
+							{
+								for (int j = 0; j < bSize; ++j)
+								{
+									if (board.cell[i][j] == PIE)
+									{
+										int id = board.pies[i][j].setId;
+
+										if (id >= 0 && id < 5 && openSet[id])
+										{
+											if (!visible[i][j])
+											{
+												visible[i][j] = true;
+												++scoreCnt;
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if (scoreCnt == 20)
+		{
+			flagWin = true;
+		}
 		InvalidateRect(hWnd, NULL, FALSE);
 		break;
 	}
@@ -442,6 +459,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 							&textRt,
 							DT_CENTER | DT_VCENTER | DT_SINGLELINE
 						);
+					}
+					else if (board.cell[y][x] == Empty)
+					{
+						HBRUSH emptyBrush, oldEBrush;
+						emptyBrush = CreateSolidBrush(board.color[y][x]);
+						oldEBrush = (HBRUSH)SelectObject(memDC, (HBRUSH)emptyBrush);
+						Rectangle(memDC, left, top, right, bottom);
+						SelectObject(memDC, oldEBrush);
+						DeleteObject(emptyBrush);
 					}
 					else if (board.cell[y][x] == PIE)
 					{
@@ -575,7 +601,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			wsprintf(str, TEXT("Score: %d"), scoreCnt);
 			TextOut(memDC, (rt.right + rt.left) / 2, (rt.bottom + rt.top) / 2, str, lstrlen(str));
 		}
-
+		if (flagWin)
+		{
+			TCHAR str[100]{};
+			wsprintf(str, TEXT("WIN!!!"));
+			TextOut(memDC, (rt.right + rt.left) / 2,  rt.top, str, lstrlen(str));
+		}
 
 		// 메모리 DC 내용을 실제 화면에 복사
 		BitBlt(

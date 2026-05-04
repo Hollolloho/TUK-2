@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <winuser.h>
 #include <random>
+#include "resource2.h"
 
 using namespace std;
 
@@ -239,6 +240,134 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 		case 'q':
+		{
+			DestroyWindow(hWnd);
+			break;
+		}
+		}
+		InvalidateRect(hWnd, NULL, FALSE);
+		break;
+	}
+	case WM_COMMAND:
+	{
+		switch (LOWORD(wParam))
+		{
+		case ID_START:
+		{
+			gameRunning = true;
+			pause = false;
+			print_text = false;
+
+			lastTick = GetTickCount64();
+
+			SetTimer(hWnd, 1, speed, NULL);
+			break;
+		}
+		case ID_PAUSE_PAUSE:
+		{
+			pause = !pause;
+			if (pause)
+			{
+				KillTimer(hWnd, 1);
+				wsprintf(brickText, TEXT("Brick: %d"), brickCount);
+			}
+			break;
+		}
+		case ID_PAUSE_RESTART:
+		{
+			pause = !pause;
+			if(!pause)
+			{
+				SetTimer(hWnd, 1, speed, NULL);
+				lastTick = GetTickCount64();		
+			}
+			InvalidateRect(hWnd, NULL, FALSE);
+			break;
+		}
+		case ID_TIME:
+		{
+			print_text = true;
+			break;
+		}
+		case ID_RESET:
+		{
+			RECT rect;
+			GetClientRect(hWnd, &rect);
+			brickSize = (rect.right - rect.left - margin * 2) / maxX;
+			half = brickSize / 3;
+			brickCount = 0;
+			// 벽돌 세팅
+			for (int y = 0; y < 3; ++y) {
+				COLORREF color = MakeRandomColor();
+				int num = uin(gen);
+				for (int x = 0; x < maxX; ++x) {
+					brick[y][x].rt.left = margin + x * brickSize;
+					brick[y][x].rt.right = brick[y][x].rt.left + brickSize;
+					brick[y][x].rt.top = margin + y * half;
+					brick[y][x].rt.bottom = brick[y][x].rt.top + half;
+					brick[y][x].color = color;
+					brick[y][x].direct = (Direct)num;
+					brick[y][x].active = false;
+					brick[y][x].falling = false;
+				}
+			}
+
+			// 바 그리기
+			bar.posX = (rect.right - rect.left - margin * 2) / 2;
+			bar.posY = rect.bottom - brickSize;
+			bar.rt.left = bar.posX - brickSize;
+			bar.rt.right = bar.posX + brickSize;
+			bar.rt.top = bar.posY - half;
+			bar.rt.bottom = bar.posY + half;
+			bar.color = MakeRandomColor();
+
+			//공 그리기
+			ball.centerX = bar.posX;
+			ball.centerY = bar.posY - brickSize;
+			ball.rt.left = ball.centerX - radius;
+			ball.rt.right = ball.centerX + radius;
+			ball.rt.top = ball.centerY - radius;
+			ball.rt.bottom = ball.centerY + radius;
+			ball.color = MakeRandomColor();
+
+			if (ballDY != 5) { ballDY = 5; }
+
+			for (int y = 0; y < maxY; ++y) {
+				leftIdx[y] = 0;
+				rightIdx[y] = maxX - 1;
+			}
+
+			speed = 50;
+
+			escapeloop = false;
+			dragMouse = false;
+			pause = false;
+
+			playTime = 0;
+			lastTick = 0;
+			gameRunning = false;
+			print_text = false;
+
+			wsprintf(gameTime, TEXT("Local TIme: 00 : 00 : 00"));
+			wsprintf(brickText, TEXT(" "));
+
+			KillTimer(hWnd, 1);
+			break;
+		}
+		case ID_PLUS_PLUS:
+		{
+			speed -= 10;
+			if (speed < 10) { speed = 10; }
+			SetTimer(hWnd, 1, speed, NULL);
+			break;
+		}
+		case ID_PLUS_MINUS:
+		{
+			speed += 10;
+			SetTimer(hWnd, 1, speed, NULL);
+			break;
+		}
+		case ID_QUIT:
 		{
 			DestroyWindow(hWnd);
 			break;
@@ -554,7 +683,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdPa
 	WndClass.hIcon = LoadIcon(NULL, IDI_APPLICATION);
 	WndClass.hCursor = LoadCursor(NULL, IDC_ARROW);
 	WndClass.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
-	WndClass.lpszMenuName = NULL;
+	WndClass.lpszMenuName = MAKEINTRESOURCE(IDR_MENU1);
 	WndClass.lpszClassName = lpszClass;
 	WndClass.hIconSm = LoadIcon(NULL, IDI_APPLICATION);
 	RegisterClassEx(&WndClass);
