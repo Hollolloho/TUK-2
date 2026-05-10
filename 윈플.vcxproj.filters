@@ -36,7 +36,7 @@
     <ClCompile Include="4-4.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
-    <ClCompile Include="5-1.cpp">
+    <ClCompile Include="5-2.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
   </ItemGroup>
@@ -56,7 +56,7 @@
     <ClInclude Include="resource2.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
-    <ClInclude Include="5-1.h">
+    <ClInclude Include="5-2.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
   </ItemGroup>
@@ -70,7 +70,7 @@
     <ResourceCompile Include="4-3.rc">
       <Filter>리소스 파일</Filter>
     </ResourceCompile>
-    <ResourceCompile Include="5-1.rc">
+    <ResourceCompile Include="5-2.rc">
       <Filter>리소스 파일</Filter>
     </ResourceCompile>
   </ItemGroup>

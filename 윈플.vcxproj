@@ -148,7 +148,7 @@
     <ClCompile Include="4-4.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="5-1.cpp" />
+    <ClCompile Include="5-2.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="3-2.h" />
@@ -158,12 +158,12 @@
     </ClInclude>
     <ClInclude Include="resource1.h" />
     <ClInclude Include="resource2.h" />
-    <ClInclude Include="5-1.h" />
+    <ClInclude Include="5-2.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="4-3.rc" />
     <ResourceCompile Include="4-4.rc" />
-    <ResourceCompile Include="5-1.rc" />
+    <ResourceCompile Include="5-2.rc" />
     <ResourceCompile Include="resource.rc" />
   </ItemGroup>
   <ItemGroup>
