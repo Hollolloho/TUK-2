@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Scene.h"
 
@@ -14,7 +14,7 @@ public:
     ~PlacementScene();
 
     void Enter(const RECT& rt) override;
-    void Exit() override;
+    void Finish() override;
     void Update() override;
     void Render(HDC hDC) override;
     void OnMouseDown(int x, int y) override;

@@ -13,123 +13,210 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
-    <Filter Include="헤더 파일\Scene">
-      <UniqueIdentifier>{99813a00-6b19-41ba-b734-8fe47163383b}</UniqueIdentifier>
+    <Filter Include="Game">
+      <UniqueIdentifier>{d6730e34-919d-443e-b77e-c3f23c6eddad}</UniqueIdentifier>
     </Filter>
-    <Filter Include="헤더 파일\Core">
-      <UniqueIdentifier>{c3f3304c-b6c4-4943-912e-520ffd2724f9}</UniqueIdentifier>
+    <Filter Include="Game\01. Manager">
+      <UniqueIdentifier>{9955bcd0-118d-4846-93e5-2643af935df4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="헤더 파일\Manager">
-      <UniqueIdentifier>{9fd3b7d7-7379-40c2-b4df-a7d4c3303547}</UniqueIdentifier>
+    <Filter Include="Game\01. Manager\Scene">
+      <UniqueIdentifier>{091189d3-e5da-42b3-98da-27352c7cb1f1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="헤더 파일\Common">
-      <UniqueIdentifier>{73a2e7a5-3b63-4386-b8e8-1dc0d4eeeba9}</UniqueIdentifier>
+    <Filter Include="Game\01. Manager\Resource">
+      <UniqueIdentifier>{2d396739-27e6-41af-a23e-4ac25252e706}</UniqueIdentifier>
     </Filter>
-    <Filter Include="소스 파일\Entry">
-      <UniqueIdentifier>{c423d389-a09e-41c3-b2e7-fc25e7346d1f}</UniqueIdentifier>
+    <Filter Include="Game\01. Manager\UI">
+      <UniqueIdentifier>{c1e2b2ad-55d7-47f4-a1a0-8d56fc5dd1c6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="소스 파일\Core">
-      <UniqueIdentifier>{43a69940-c4ae-4a8d-b7ba-7d22eed41639}</UniqueIdentifier>
+    <Filter Include="Game\00. Core">
+      <UniqueIdentifier>{5bb194c2-ae47-4354-ac95-01e8c098756b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="소스 파일\Manager">
-      <UniqueIdentifier>{df1a9f5e-0dc1-49ff-8203-573f8f31b200}</UniqueIdentifier>
+    <Filter Include="Game\00. Core\Application">
+      <UniqueIdentifier>{2a4ea216-65e8-4110-b573-0ba2b611d63f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="소스 파일\Scene">
-      <UniqueIdentifier>{ff6549e3-b2f5-449b-8b41-43501eb2104f}</UniqueIdentifier>
+    <Filter Include="Game\00. Core\Game">
+      <UniqueIdentifier>{d47e4672-9f4e-404c-8d02-4221d936c0d0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="헤더 파일\UI">
-      <UniqueIdentifier>{125a34a8-9ff5-43ec-8e23-a54564c90843}</UniqueIdentifier>
+    <Filter Include="Game\00. Core\Renderer">
+      <UniqueIdentifier>{78f802a7-0529-4d86-b6b0-3537ad1dd101}</UniqueIdentifier>
     </Filter>
-    <Filter Include="소스 파일\UI">
-      <UniqueIdentifier>{54f4a036-9620-475f-b0a4-58eaa328c44b}</UniqueIdentifier>
+    <Filter Include="Game\02. UI">
+      <UniqueIdentifier>{3743abf4-541b-4c9c-89a9-cc49e111715e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\02. UI\Button">
+      <UniqueIdentifier>{6309e98f-cc3e-4b13-b811-be6b3af39d7f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\02. UI\Base">
+      <UniqueIdentifier>{4438c94c-4e68-4ce3-a822-f4d08e4879b3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\03. Scene">
+      <UniqueIdentifier>{fc6c5d1f-6983-4626-ae4c-f4eeba321f4a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\03. Scene\Title">
+      <UniqueIdentifier>{d8fcccd0-4e51-4532-b359-c4848787bde4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\03. Scene\Lobby">
+      <UniqueIdentifier>{74ca6781-2984-4c50-8605-2b98444b6015}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\03. Scene\Invitation">
+      <UniqueIdentifier>{7063a528-493c-4662-9c88-f9d2390a6778}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\03. Scene\Placement">
+      <UniqueIdentifier>{a00fa598-196e-4ff6-83fa-8f5184c0ea70}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\03. Scene\Battle">
+      <UniqueIdentifier>{3dfba9cc-cecb-4c9d-8292-5b4fff3cd339}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\03. Scene\Result">
+      <UniqueIdentifier>{4befc270-914f-4de6-93cb-cbb951e9a9cf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\04.Data">
+      <UniqueIdentifier>{5393a358-8e71-4126-87de-acc41ebf7d87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\01. Manager\GameData">
+      <UniqueIdentifier>{8410acde-2040-4c1f-a8e2-aeec955ecbae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\04.Data\Battle">
+      <UniqueIdentifier>{f9f5e7f7-4caa-4cc4-8e31-2eed557cc50e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\04.Data\CharacterData">
+      <UniqueIdentifier>{c9689f0f-12ad-4b28-a2ca-e519aa4e692f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\04.Data\CorePageData">
+      <UniqueIdentifier>{88e3e50e-7286-4ead-b129-cae94f36defa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\04.Data\PlayerData">
+      <UniqueIdentifier>{b4753973-4bcb-4fc6-894b-461d67e2e312}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\04.Data\SkillData">
+      <UniqueIdentifier>{007c182a-4758-4d64-b59f-ab99f54441f7}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="PlacementScene.h">
-      <Filter>헤더 파일\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="Scene.h">
-      <Filter>헤더 파일\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="TitleScene.h">
-      <Filter>헤더 파일\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="ResultScene.h">
-      <Filter>헤더 파일\Scene</Filter>
+    <ClInclude Include="Application.h">
+      <Filter>Game\00. Core\Application</Filter>
     </ClInclude>
     <ClInclude Include="Game.h">
-      <Filter>헤더 파일\Core</Filter>
+      <Filter>Game\00. Core\Game</Filter>
     </ClInclude>
     <ClInclude Include="Renderer.h">
-      <Filter>헤더 파일\Core</Filter>
-    </ClInclude>
-    <ClInclude Include="Application.h">
-      <Filter>헤더 파일\Core</Filter>
+      <Filter>Game\00. Core\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="SceneManager.h">
-      <Filter>헤더 파일\Manager</Filter>
-    </ClInclude>
-    <ClInclude Include="BattleScene.h">
-      <Filter>헤더 파일\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="Common.h">
-      <Filter>헤더 파일\Common</Filter>
-    </ClInclude>
-    <ClInclude Include="UIManager.h">
-      <Filter>헤더 파일\Manager</Filter>
-    </ClInclude>
-    <ClInclude Include="UIButton.h">
-      <Filter>헤더 파일\UI</Filter>
-    </ClInclude>
-    <ClInclude Include="UIBase.h">
-      <Filter>헤더 파일\UI</Filter>
-    </ClInclude>
-    <ClInclude Include="UICommon.h">
-      <Filter>헤더 파일\UI</Filter>
+      <Filter>Game\01. Manager\Scene</Filter>
     </ClInclude>
     <ClInclude Include="ResourceManager.h">
-      <Filter>헤더 파일\Manager</Filter>
+      <Filter>Game\01. Manager\Resource</Filter>
+    </ClInclude>
+    <ClInclude Include="UIManager.h">
+      <Filter>Game\01. Manager\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="TitleScene.h">
+      <Filter>Game\03. Scene\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="LobbyScene.h">
+      <Filter>Game\03. Scene\Lobby</Filter>
+    </ClInclude>
+    <ClInclude Include="PlacementScene.h">
+      <Filter>Game\03. Scene\Placement</Filter>
+    </ClInclude>
+    <ClInclude Include="BattleScene.h">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClInclude>
+    <ClInclude Include="ResultScene.h">
+      <Filter>Game\03. Scene\Result</Filter>
+    </ClInclude>
+    <ClInclude Include="Scene.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="Common.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="UIButton.h">
+      <Filter>Game\02. UI\Button</Filter>
+    </ClInclude>
+    <ClInclude Include="UIBase.h">
+      <Filter>Game\02. UI\Base</Filter>
+    </ClInclude>
+    <ClInclude Include="UICommon.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="GameDataManager.h">
+      <Filter>Game\01. Manager\GameData</Filter>
+    </ClInclude>
+    <ClInclude Include="BattleUnit.h">
+      <Filter>Game\04.Data\Battle</Filter>
+    </ClInclude>
+    <ClInclude Include="CharacterData.h">
+      <Filter>Game\04.Data\CharacterData</Filter>
+    </ClInclude>
+    <ClInclude Include="CorePageData.h">
+      <Filter>Game\04.Data\CorePageData</Filter>
+    </ClInclude>
+    <ClInclude Include="PlayerData.h">
+      <Filter>Game\04.Data\PlayerData</Filter>
+    </ClInclude>
+    <ClInclude Include="SkillData.h">
+      <Filter>Game\04.Data\SkillData</Filter>
+    </ClInclude>
+    <ClInclude Include="InvitationScene.h">
+      <Filter>Game\03. Scene\Invitation</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>소스 파일\Entry</Filter>
-    </ClCompile>
     <ClCompile Include="Application.cpp">
-      <Filter>소스 파일\Core</Filter>
+      <Filter>Game\00. Core\Application</Filter>
     </ClCompile>
     <ClCompile Include="Game.cpp">
-      <Filter>소스 파일\Core</Filter>
+      <Filter>Game\00. Core\Game</Filter>
     </ClCompile>
     <ClCompile Include="Renderer.cpp">
-      <Filter>소스 파일\Core</Filter>
+      <Filter>Game\00. Core\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="SceneManager.cpp">
-      <Filter>소스 파일\Manager</Filter>
-    </ClCompile>
-    <ClCompile Include="BattleScene.cpp">
-      <Filter>소스 파일\Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="PlacementScene.cpp">
-      <Filter>소스 파일\Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="ResultScene.cpp">
-      <Filter>소스 파일\Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="TitleScene.cpp">
-      <Filter>소스 파일\Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="UIManager.cpp">
-      <Filter>소스 파일\Manager</Filter>
-    </ClCompile>
-    <ClCompile Include="UIButton.cpp">
-      <Filter>소스 파일\UI</Filter>
-    </ClCompile>
-    <ClCompile Include="UIBase.cpp">
-      <Filter>소스 파일\UI</Filter>
+      <Filter>Game\01. Manager\Scene</Filter>
     </ClCompile>
     <ClCompile Include="ResourceManager.cpp">
-      <Filter>소스 파일\Manager</Filter>
+      <Filter>Game\01. Manager\Resource</Filter>
+    </ClCompile>
+    <ClCompile Include="UIManager.cpp">
+      <Filter>Game\01. Manager\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="TitleScene.cpp">
+      <Filter>Game\03. Scene\Title</Filter>
+    </ClCompile>
+    <ClCompile Include="PlacementScene.cpp">
+      <Filter>Game\03. Scene\Placement</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleScene.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="ResultScene.cpp">
+      <Filter>Game\03. Scene\Result</Filter>
+    </ClCompile>
+    <ClCompile Include="UIButton.cpp">
+      <Filter>Game\02. UI\Button</Filter>
+    </ClCompile>
+    <ClCompile Include="UIBase.cpp">
+      <Filter>Game\02. UI\Base</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="LobbyScene.cpp">
+      <Filter>Game\03. Scene\Lobby</Filter>
+    </ClCompile>
+    <ClCompile Include="Scene.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="GameDataManager.cpp">
+      <Filter>Game\01. Manager\GameData</Filter>
+    </ClCompile>
+    <ClCompile Include="PlayerData.cpp">
+      <Filter>Game\04.Data\PlayerData</Filter>
+    </ClCompile>
+    <ClCompile Include="InvitationScene.cpp">
+      <Filter>Game\03. Scene\Invitation</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

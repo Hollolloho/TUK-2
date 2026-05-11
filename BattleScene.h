@@ -1,4 +1,4 @@
-// 전투장면
+﻿// 전투장면
 
 #pragma once
 #include "Scene.h"
@@ -14,7 +14,7 @@ public:
     BattleScene(SceneManager* manager);
 
     void Enter(const RECT& rt) override;
-    void Exit() override;
+    void Finish() override;
     void Update() override;
     void Render(HDC hdc) override;
     void OnMouseDown(int x, int y) override;

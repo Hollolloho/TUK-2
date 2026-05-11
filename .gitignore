@@ -3,6 +3,11 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
+# Local nested repositories managed separately
+/TermProgrammin_winapi/
+/WINPRO-T/
+/Winapi_TermProgramming/
+
 # User-specific files
 *.rsuser
 *.suo

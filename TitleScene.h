@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Scene.h"
 #include "UIManager.h"
@@ -22,6 +22,7 @@ public:
 	~TitleScene() override;
 
 	void Enter(const RECT& clientRect) override;
+	void Finish() override;
 	void Update() override;
 	void Render(HDC hDC) override;
 

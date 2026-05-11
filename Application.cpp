@@ -1,4 +1,4 @@
-#include "Application.h"
+﻿#include "Application.h"
 
 void Application::Init(HWND hWnd)
 {

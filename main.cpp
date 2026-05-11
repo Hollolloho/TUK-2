@@ -1,4 +1,9 @@
-﻿#include <windows.h>
+﻿// △time  -> 값 * 현재 시간 을 해줘서 어떤 환경에서도 같은 상황으로 구동되게
+// bgm, 효과음 Scene같은 곳에 fmod의 채널을 넣어줌
+// 충돌처리에는 aabb obb 가 있다 근데 aabb를 쓰자 그냥
+
+
+#include <windows.h>
 #include "Application.h"
 
 

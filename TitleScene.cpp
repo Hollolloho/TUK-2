@@ -22,11 +22,19 @@ void TitleScene::Enter(const RECT& clientRect)
         titleBackground = resourceManager->GetImage(L"title.bg");
         startButton = new UIButton();
         RECT rt = { 100, 100, 500, 500 };
-       //startButton->SetRect(rt);
-       //startButton->SetText(L"새 게임");
+       startButton->SetRect(rt);
+       startButton->SetText(L"새 게임");
 
         uiManager.AddUI(startButton);
     }
+}
+
+void TitleScene::Finish()
+{
+    uiManager.Clear();
+
+    startButton = nullptr;
+    titleBackground = nullptr;
 }
 
 void TitleScene::Update()
@@ -56,6 +64,6 @@ void TitleScene::OnMouseUp(int x, int y)
 
     if (startButton != nullptr && startButton->ConsumeClick())
     {
-        sceneManager->ChangeScene(SceneType::Placement);
+        sceneManager->ChangeScene(SceneType::Lobby);
     }
 }

@@ -9,7 +9,10 @@
 enum class SceneType	// 현재 장면
 {
 	Title,
+	Lobby,
+	Invitation,
 	Placement,
+	Library,
 	Battle,
 	Result
 };

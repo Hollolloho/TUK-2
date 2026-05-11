@@ -1,4 +1,4 @@
-#include "ResultScene.h"
+﻿#include "ResultScene.h"
 #include "SceneManager.h"
 
 ResultScene::ResultScene(SceneManager* manager)
@@ -8,9 +8,11 @@ ResultScene::ResultScene(SceneManager* manager)
 
 void ResultScene::Enter(const RECT& rt)
 {
+
 }
-void ResultScene::Exit()
+void ResultScene::Finish()
 {
+
 }
 void ResultScene::Update()
 {

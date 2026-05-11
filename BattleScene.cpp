@@ -1,4 +1,4 @@
-#include "BattleScene.h"
+﻿#include "BattleScene.h"
 #include "SceneManager.h"
 #include "Renderer.h"
 
@@ -10,7 +10,7 @@ BattleScene::BattleScene(SceneManager* manager)
 void BattleScene::Enter(const RECT& rt)
 {
 }
-void BattleScene::Exit()
+void BattleScene::Finish()
 {
 }
 void BattleScene::Update()

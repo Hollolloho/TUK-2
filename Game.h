@@ -1,18 +1,23 @@
-#pragma once
+﻿#pragma once
 
 #include <windows.h>
 #include "SceneManager.h"
 #include "ResourceManager.h"
+#include "GameDataManager.h"
+#include "PlayerData.h"
 
 class Game
 {
 private: 
 	SceneManager sceneManager;
-	// 게임 전체에서 쓰는 이미지 창고이기 때문
 	ResourceManager resourceManager;
+	GameDataManager gameDataManager;
+	PlayerData playerData;
 
 	HWND hWnd = nullptr;
 	RECT clientRect;
+
+	void InitPlayerData();
 public:
 	void Init(HWND hWnd);
 

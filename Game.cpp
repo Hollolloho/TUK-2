@@ -1,12 +1,34 @@
-#include "Game.h"
+﻿#include "Game.h"
 
 void Game::Init(HWND hWnd)
 {
     this->hWnd = hWnd;
     GetClientRect(hWnd, &clientRect);
-    resourceManager.LoadAll();
-    sceneManager.Init(clientRect, &resourceManager);
 
+    resourceManager.LoadAll();
+    gameDataManager.LoadAll();
+    InitPlayerData();
+
+    sceneManager.Init(clientRect, &resourceManager, &gameDataManager, &playerData);
+}
+
+void Game::InitPlayerData()
+{
+    playerData.Clear();
+
+    CorePageData* basicPage = gameDataManager.GetCorePage(1);
+
+    CharacterData librarian;
+    librarian.id = 1;
+    librarian.name = L"Basic Librarian";
+    librarian.team = Team::Ally;
+
+    if (basicPage != nullptr)
+    {
+        librarian.corePage = *basicPage;
+    }
+
+    playerData.AddCharacter(librarian);
 }
 
 void Game::Update()

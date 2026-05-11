@@ -1,24 +1,43 @@
-#include "SceneManager.h"
+﻿#include "SceneManager.h"
 #include "ResourceManager.h"
+#include "GameDataManager.h"
+#include "PlayerData.h"
 #include "TitleScene.h"
+#include "LobbyScene.h"
 #include "PlacementScene.h"
 #include "BattleScene.h"
 #include "ResultScene.h"
 
-
-void SceneManager::Init(const RECT& rt, ResourceManager* resourceManager)
+void SceneManager::Init(const RECT& rt, ResourceManager* resourceManager, GameDataManager* gameDataManager, PlayerData* playerData)
 {
     clientRect = rt;
     this->resourceManager = resourceManager;
+    this->gameDataManager = gameDataManager;
+    this->playerData = playerData;
 
     ChangeScene(SceneType::Title);
+}
+
+ResourceManager* SceneManager::GetResourceManager()
+{
+    return resourceManager;
+}
+
+GameDataManager* SceneManager::GetGameDataManager()
+{
+    return gameDataManager;
+}
+
+PlayerData* SceneManager::GetPlayerData()
+{
+    return playerData;
 }
 
 void SceneManager::ChangeScene(SceneType type)
 {
     if (currentScene)
     {
-        currentScene->Exit();
+        currentScene->Finish();
         delete currentScene;
         currentScene = nullptr;
     }
@@ -28,11 +47,16 @@ void SceneManager::ChangeScene(SceneType type)
     case SceneType::Title:
         currentScene = new TitleScene(this, resourceManager);
         break;
-
+    case SceneType::Lobby:
+        currentScene = new LobbyScene(this, resourceManager);
+        break;
+    //case SceneType::Invitation:
+    //    currentScene = new InvitationScene(this, resourceManager);
+    //    break;
     case SceneType::Placement:
         currentScene = new PlacementScene(this);
         break;
-
+        
     case SceneType::Battle:
         currentScene = new BattleScene(this);
         break;

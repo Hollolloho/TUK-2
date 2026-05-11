@@ -1,4 +1,4 @@
-#include "PlacementScene.h"
+﻿#include "PlacementScene.h"
 #include "SceneManager.h"
 
 PlacementScene::PlacementScene(SceneManager* manager)
@@ -14,7 +14,7 @@ void PlacementScene::Enter(const RECT& rt)
 {
 }
 
-void PlacementScene::Exit()
+void PlacementScene::Finish()
 {
 }
 
