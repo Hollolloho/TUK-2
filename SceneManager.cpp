@@ -72,11 +72,11 @@ void SceneManager::ChangeScene(SceneType type)
     }
 }
 
-void SceneManager::Update()
+void SceneManager::Update(DeltaTime deltaTime)
 {
     if (currentScene)
     {
-        currentScene->Update();
+        currentScene->Update(deltaTime);
     }
 }
 

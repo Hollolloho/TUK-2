@@ -5,6 +5,11 @@
 #include <vector>
 #include <atlimage.h>
 #include <map>
+#include <chrono>
+#include <thread>
+
+using GameClock = std::chrono::steady_clock;
+using DeltaTime = float;
 
 enum class SceneType	// 현재 장면
 {

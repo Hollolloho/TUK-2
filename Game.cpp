@@ -31,9 +31,9 @@ void Game::InitPlayerData()
     playerData.AddCharacter(librarian);
 }
 
-void Game::Update()
+void Game::Update(DeltaTime deltaTime)
 {
-    sceneManager.Update();
+    sceneManager.Update(deltaTime);
 }
 
 void Game::Render(HDC hdc)

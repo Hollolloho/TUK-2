@@ -25,7 +25,7 @@ public:
     GameDataManager* GetGameDataManager();
     PlayerData* GetPlayerData();
 
-    void Update();
+    void Update(DeltaTime deltaTime);
     void Render(HDC hDC);
 
     void OnMouseDown(int x, int y);

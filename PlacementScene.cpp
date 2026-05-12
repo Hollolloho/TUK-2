@@ -18,8 +18,9 @@ void PlacementScene::Finish()
 {
 }
 
-void PlacementScene::Update()
+void PlacementScene::Update(DeltaTime deltaTime)
 {
+    (void)deltaTime;
 }
 
 void PlacementScene::Render(HDC hDC)

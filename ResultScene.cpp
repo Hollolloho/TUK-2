@@ -14,8 +14,9 @@ void ResultScene::Finish()
 {
 
 }
-void ResultScene::Update()
+void ResultScene::Update(DeltaTime deltaTime)
 {
+    (void)deltaTime;
 }
 
 void ResultScene::Render(HDC hdc)

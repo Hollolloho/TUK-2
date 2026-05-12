@@ -21,7 +21,7 @@ private:
 public:
 	void Init(HWND hWnd);
 
-	void Update();
+	void Update(DeltaTime deltaTime);
 	void Render(HDC hDC);
 
 	void OnMouseDown(int x, int y);

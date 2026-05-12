@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "Common.h"
 #include <windows.h>
 #include <atlimage.h>
 
@@ -12,7 +13,7 @@ public:
 	virtual void Finish();
 
 	// = 0 은 순수 가상 함수
-	virtual void Update() = 0;
+	virtual void Update(DeltaTime deltaTime) = 0;
 	virtual void Render(HDC hDC) = 0;
 
 	virtual void OnMouseDown(int x, int y);

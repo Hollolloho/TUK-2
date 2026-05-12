@@ -13,8 +13,9 @@ void BattleScene::Enter(const RECT& rt)
 void BattleScene::Finish()
 {
 }
-void BattleScene::Update()
+void BattleScene::Update(DeltaTime deltaTime)
 {
+    (void)deltaTime;
 }
 
 void BattleScene::Render(HDC hdc)

@@ -7,9 +7,9 @@ void Application::Init(HWND hWnd)
 	game.Init(hWnd);
 }
 
-void Application::Update()
+void Application::Update(DeltaTime deltaTime)
 {
-	game.Update();
+	game.Update(deltaTime);
 }
 
 void Application::Render(HDC hDC)

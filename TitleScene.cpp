@@ -37,8 +37,9 @@ void TitleScene::Finish()
     titleBackground = nullptr;
 }
 
-void TitleScene::Update()
+void TitleScene::Update(DeltaTime deltaTime)
 {
+    (void)deltaTime;
 }
 
 void TitleScene::Render(HDC hdc)

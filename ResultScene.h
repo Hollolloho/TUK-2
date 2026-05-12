@@ -15,7 +15,7 @@ public:
 
     void Enter(const RECT& rt) override;
     void Finish() override;
-    void Update() override;
+    void Update(DeltaTime deltaTime) override;
     void Render(HDC hdc) override;
     void OnMouseDown(int x, int y) override;
 };

@@ -32,7 +32,7 @@ public:
 
 	void Enter(const RECT& clientRect)override;
 	void Finish() override;
-	void Update() override;
+	void Update(DeltaTime deltaTime) override;
 	void Render(HDC hDC) override;
 
 	void OnMouseMove(int x, int y) override;

@@ -40,8 +40,9 @@ void LobbyScene::Finish()
 	libraryButton = nullptr;
 }
 
-void LobbyScene::Update()
+void LobbyScene::Update(DeltaTime deltaTime)
 {
+	(void)deltaTime;
 }
 
 void LobbyScene::Render(HDC hDC)

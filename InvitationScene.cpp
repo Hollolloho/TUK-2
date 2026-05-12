@@ -45,3 +45,46 @@ void InvitationScene::Enter(const RECT& clientRect)
 
 
 }
+
+void InvitationScene::Finish()
+{
+	uiManager.Clear();
+
+	lobbyButton = nullptr;
+	libraryButton = nullptr;
+	invitationTargetButton = nullptr;
+	receptionLevelButton = nullptr;
+	sendInvitationButton = nullptr;
+	invitationBackground = nullptr;
+}
+
+void InvitationScene::Update(DeltaTime deltaTime)
+{
+	(void)deltaTime;
+}
+
+void InvitationScene::Render(HDC hDC)
+{
+	Renderer::DrawImage(hDC, invitationBackground, backGroundRect);
+	uiManager.Render(hDC);
+}
+
+void InvitationScene::OnMouseMove(int x, int y)
+{
+	uiManager.OnMouseMove(x, y);
+}
+
+void InvitationScene::OnMouseDown(int x, int y)
+{
+	uiManager.OnLButtonDown(x, y);
+}
+
+void InvitationScene::OnMouseUp(int x, int y)
+{
+	uiManager.OnLButtonUp(x, y);
+
+	if (lobbyButton != nullptr && lobbyButton->ConsumeClick())
+	{
+		sceneManager->ChangeScene(SceneType::Lobby);
+	}
+}

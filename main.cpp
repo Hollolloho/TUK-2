@@ -16,6 +16,11 @@ HINSTANCE g_hInst;
 LPCTSTR lpszClass = L"TermProject";
 LPCTSTR lpszWindowName = L"Library of Ruina";
 Application g_app;
+HDC g_hMemDC = NULL;
+HBITMAP g_hBitmap = NULL;
+HBITMAP g_hOldBitmap = NULL;
+HBRUSH g_hBackBrush = NULL;
+RECT g_clientRect = {};
 
 // ===============================
 // 함수 선언
@@ -55,13 +60,21 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_CREATE:
     {
         g_app.Init(hWnd);
-        SetTimer(hWnd, 1, 16, NULL);
-        break;
-    }
-    case WM_TIMER:
-    {
-        g_app.Update();
-        InvalidateRect(hWnd, NULL, FALSE);
+
+        HDC hDC = GetDC(hWnd);
+        GetClientRect(hWnd, &g_clientRect);
+
+        g_hMemDC = CreateCompatibleDC(hDC);
+        g_hBitmap = CreateCompatibleBitmap(
+            hDC,
+            g_clientRect.right - g_clientRect.left,
+            g_clientRect.bottom - g_clientRect.top
+        );
+        g_hOldBitmap = (HBITMAP)SelectObject(g_hMemDC, g_hBitmap);
+        g_hBackBrush = CreateSolidBrush(RGB(255, 255, 255));
+        FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
+
+        ReleaseDC(hWnd, hDC);
         break;
     }
     case WM_LBUTTONDOWN:
@@ -91,45 +104,47 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_PAINT:
     {
         hDC = BeginPaint(hWnd, &ps);
-        RECT rt;
-        GetClientRect(hWnd, &rt);
-
-        // ===============================
-        // 더블 버퍼링 시작
-        // ===============================
-        HDC hMemDC = CreateCompatibleDC(hDC);
-        HBITMAP hBitmap = CreateCompatibleBitmap(hDC, rt.right - rt.left, rt.bottom - rt.top);
-        HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemDC, hBitmap);
-        // 배경 칠하기
-        HBRUSH bgBrush = CreateSolidBrush(RGB(255, 255, 255));
-        FillRect(hMemDC, &rt, bgBrush);
-
-        g_app.Render(hMemDC);
-
-        DeleteObject(bgBrush);
 
         // 메모리 DC 내용을 실제 화면에 복사
         BitBlt(
             hDC,
             0, 0,
-            rt.right - rt.left,
-            rt.bottom - rt.top,
-            hMemDC,
+            g_clientRect.right - g_clientRect.left,
+            g_clientRect.bottom - g_clientRect.top,
+            g_hMemDC,
             0, 0,
             SRCCOPY
         );
-
-        // 더블 버퍼링 정리
-        SelectObject(hMemDC, hOldBitmap);
-        DeleteObject(hBitmap);
-        DeleteDC(hMemDC);
 
         EndPaint(hWnd, &ps);
         break;
     }
     case WM_DESTROY:
     {
-        KillTimer(hWnd, 1);
+        if (g_hMemDC != NULL && g_hOldBitmap != NULL)
+        {
+            SelectObject(g_hMemDC, g_hOldBitmap);
+            g_hOldBitmap = NULL;
+        }
+
+        if (g_hBitmap != NULL)
+        {
+            DeleteObject(g_hBitmap);
+            g_hBitmap = NULL;
+        }
+
+        if (g_hBackBrush != NULL)
+        {
+            DeleteObject(g_hBackBrush);
+            g_hBackBrush = NULL;
+        }
+
+        if (g_hMemDC != NULL)
+        {
+            DeleteDC(g_hMemDC);
+            g_hMemDC = NULL;
+        }
+
         PostQuitMessage(0);
         break;
     }
@@ -153,7 +168,7 @@ int WINAPI WinMain(
 )
 {
     HWND hWnd;
-    MSG Message;
+    MSG Message = {};
     WNDCLASSEX WndClass = {};
 
     g_hInst = hInstance;
@@ -186,10 +201,50 @@ int WINAPI WinMain(
     ShowWindow(hWnd, nCmdShow);
     UpdateWindow(hWnd);
 
-    while (GetMessage(&Message, 0, 0, 0))
+    bool isRunning = true;
+    const DeltaTime targetFPS = 60.0f;
+    const DeltaTime targetFrameTime = 1.0f / targetFPS;
+    GameClock::time_point prevTime = GameClock::now();
+
+    while (isRunning)
     {
-        TranslateMessage(&Message);
-        DispatchMessage(&Message);
+        while (PeekMessage(&Message, NULL, 0, 0, PM_REMOVE))
+        {
+            if (Message.message == WM_QUIT)
+            {
+                isRunning = false;
+                break;
+            }
+
+            TranslateMessage(&Message);
+            DispatchMessage(&Message);
+        }
+
+        if (!isRunning)
+        {
+            break;
+        }
+
+        GameClock::time_point currentTime = GameClock::now();
+        std::chrono::duration<DeltaTime> elapsedTime = currentTime - prevTime;
+        DeltaTime deltaTime = elapsedTime.count();
+
+        if (deltaTime >= targetFrameTime)
+        {
+            prevTime = currentTime;
+
+            g_app.Update(deltaTime);
+
+            FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
+            g_app.Render(g_hMemDC);
+
+            InvalidateRect(hWnd, NULL, FALSE);
+        }
+        else
+        {
+            std::chrono::duration<DeltaTime> sleepTime(targetFrameTime - deltaTime);
+            std::this_thread::sleep_for(sleepTime);
+        }
     }
 
     return (int)Message.wParam;
