@@ -7,6 +7,13 @@
 class SceneManager;
 class ResourceManager;
 
+enum class InvitationOverlay
+{
+	None,
+	TargetSelect,
+	ReceptionLevelSelect
+};
+
 class InvitationScene : public Scene
 {
 private:
@@ -18,6 +25,7 @@ private:
 	UIButton* receptionLevelButton = nullptr;
 	UIButton* bookSlotButtons[3]{};
 	UIButton* sendInvitationButton = nullptr;
+	InvitationOverlay currentOverlay = InvitationOverlay::None;
 
 	ResourceManager* resourceManager = nullptr;
 	UIManager uiManager;
@@ -25,6 +33,9 @@ private:
 	CImage* invitationBackground = nullptr;
 	RECT backGroundRect;
 
+	void ChangeToLobby();
+	void ShowTargetSelectOverlay();
+	void ShowReceptionLevelSelectOverlay();
 
 public:
 	InvitationScene(SceneManager* manager, ResourceManager* resource);

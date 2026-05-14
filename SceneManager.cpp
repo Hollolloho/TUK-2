@@ -4,6 +4,7 @@
 #include "PlayerData.h"
 #include "TitleScene.h"
 #include "LobbyScene.h"
+#include "InvitationScene.h"
 #include "PlacementScene.h"
 #include "BattleScene.h"
 #include "ResultScene.h"
@@ -50,13 +51,15 @@ void SceneManager::ChangeScene(SceneType type)
     case SceneType::Lobby:
         currentScene = new LobbyScene(this, resourceManager);
         break;
-    //case SceneType::Invitation:
-    //    currentScene = new InvitationScene(this, resourceManager);
-    //    break;
+    case SceneType::Invitation:
+        currentScene = new InvitationScene(this, resourceManager);
+        break;
+    case SceneType::Library:
+        currentScene = new LibraryScene(this, resourceManager);
+        break;
     case SceneType::Placement:
         currentScene = new PlacementScene(this);
         break;
-        
     case SceneType::Battle:
         currentScene = new BattleScene(this);
         break;
@@ -65,7 +68,6 @@ void SceneManager::ChangeScene(SceneType type)
         currentScene = new ResultScene(this);
         break;
     }
-
     if (currentScene)
     {
         currentScene->Enter(clientRect);

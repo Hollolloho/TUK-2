@@ -36,14 +36,12 @@ void InvitationScene::Enter(const RECT& clientRect)
 	invitationTargetButton->SetText(L"선택");
 	uiManager.AddUI(invitationTargetButton);
 
+	//reception -> 접대 화면
 	receptionLevelButton = new UIButton;
 	RECT receptionRect = { 666, 399, 769, 505 };
 	receptionLevelButton->SetRect(receptionRect);
 	receptionLevelButton->SetText(L"스테이지 선택");
 	uiManager.AddUI(receptionLevelButton);
-
-
-
 }
 
 void InvitationScene::Finish()
@@ -81,10 +79,28 @@ void InvitationScene::OnMouseDown(int x, int y)
 
 void InvitationScene::OnMouseUp(int x, int y)
 {
-	uiManager.OnLButtonUp(x, y);
-
-	if (lobbyButton != nullptr && lobbyButton->ConsumeClick())
+	if (uiManager.OnLButtonUp(x, y).TryHandleClick(lobbyButton, this, &InvitationScene::ChangeToLobby))
 	{
-		sceneManager->ChangeScene(SceneType::Lobby);
+		return;
 	}
+
+	// 체이닝 메서드로 구현
+	uiManager
+		.HandleClick(invitationTargetButton, this, &InvitationScene::ShowTargetSelectOverlay)
+		.HandleClick(receptionLevelButton, this, &InvitationScene::ShowReceptionLevelSelectOverlay);
+}
+
+void InvitationScene::ChangeToLobby()
+{
+	sceneManager->ChangeScene(SceneType::Lobby);
+}
+
+void InvitationScene::ShowTargetSelectOverlay()
+{
+	currentOverlay = InvitationOverlay::TargetSelect;
+}
+
+void InvitationScene::ShowReceptionLevelSelectOverlay()
+{
+	currentOverlay = InvitationOverlay::ReceptionLevelSelect;
 }

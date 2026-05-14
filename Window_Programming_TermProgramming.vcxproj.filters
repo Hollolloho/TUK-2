@@ -91,6 +91,9 @@
     <Filter Include="Game\04.Data\SkillData">
       <UniqueIdentifier>{007c182a-4758-4d64-b59f-ab99f54441f7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\03. Scene\Library">
+      <UniqueIdentifier>{4231bddb-d77a-4d4a-b670-9f27b052e972}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application.h">
@@ -162,6 +165,9 @@
     <ClInclude Include="InvitationScene.h">
       <Filter>Game\03. Scene\Invitation</Filter>
     </ClInclude>
+    <ClInclude Include="LibraryScene.h">
+      <Filter>Game\03. Scene\Library</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -217,6 +223,9 @@
     </ClCompile>
     <ClCompile Include="InvitationScene.cpp">
       <Filter>Game\03. Scene\Invitation</Filter>
+    </ClCompile>
+    <ClCompile Include="LibraryScene.cpp">
+      <Filter>Game\03. Scene\Library</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

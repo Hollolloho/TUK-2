@@ -23,7 +23,7 @@ private:
 
 	RECT backgroundRect{};
 
-public:
+public:	
 	LobbyScene(SceneManager* manager, ResourceManager* resource);
 	~LobbyScene() override;
 
