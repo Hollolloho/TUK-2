@@ -33,6 +33,7 @@ void Game::InitPlayerData()
 
 void Game::Update(DeltaTime deltaTime)
 {
+    inputManager.Update();
     sceneManager.Update(deltaTime);
 }
 

@@ -165,6 +165,9 @@
     <ClInclude Include="InvitationScene.h">
       <Filter>Game\03. Scene\Invitation</Filter>
     </ClInclude>
+    <ClInclude Include="InputManager.h">
+      <Filter>Game\01. Manager</Filter>
+    </ClInclude>
     <ClInclude Include="LibraryScene.h">
       <Filter>Game\03. Scene\Library</Filter>
     </ClInclude>
@@ -223,6 +226,9 @@
     </ClCompile>
     <ClCompile Include="InvitationScene.cpp">
       <Filter>Game\03. Scene\Invitation</Filter>
+    </ClCompile>
+    <ClCompile Include="InputManager.cpp">
+      <Filter>Game\01. Manager</Filter>
     </ClCompile>
     <ClCompile Include="LibraryScene.cpp">
       <Filter>Game\03. Scene\Library</Filter>

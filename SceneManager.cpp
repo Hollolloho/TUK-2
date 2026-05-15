@@ -5,6 +5,7 @@
 #include "TitleScene.h"
 #include "LobbyScene.h"
 #include "InvitationScene.h"
+#include "LibraryScene.h"
 #include "PlacementScene.h"
 #include "BattleScene.h"
 #include "ResultScene.h"

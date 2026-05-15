@@ -28,7 +28,7 @@ void LobbyScene::Enter(const RECT& clientRect)
 	RECT libraryRect = { 300, 150, 480, 210 };
 	libraryButton->SetRect(libraryRect);
 	libraryButton->SetText(L"서고");
-	uiManager.AddUI(invitationButton);
+	uiManager.AddUI(libraryButton);
 }
 
 void LobbyScene::Finish()

@@ -1,13 +1,12 @@
 ﻿#include "UIManager.h"
 
-UIManager& UIManager::AddUI(UIBase* ui)
+void UIManager::AddUI(UIBase* ui)
 {
 	if (ui == nullptr)
 	{
-		return *this;
+		return;
 	}
 	uiList.push_back(ui);
-	return *this;
 }
 
 void UIManager::Clear()
@@ -55,12 +54,11 @@ void UIManager::OnLButtonDown(int x, int y)
 	}
 }
 
-UIManager& UIManager::OnLButtonUp(int x, int y)
+void UIManager::OnLButtonUp(int x, int y)
 {
 	for (UIBase* ui : uiList) {
 		if (ui == nullptr) continue;
 		
 		ui->OnLButtonUp(x, y);
 	}
-	return *this;
 }

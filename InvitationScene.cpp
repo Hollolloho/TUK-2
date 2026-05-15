@@ -1,4 +1,4 @@
-#include "InvitationScene.h"
+﻿#include "InvitationScene.h"
 #include "ResourceManager.h"
 #include "SceneManager.h"
 #include "Renderer.h"
@@ -7,9 +7,9 @@ InvitationScene::InvitationScene(SceneManager* manager, ResourceManager* resourc
 	: sceneManager(manager), resourceManager(resource)
 {
 }
+
 InvitationScene::~InvitationScene()
 {
-
 }
 
 void InvitationScene::Enter(const RECT& clientRect)
@@ -21,26 +21,25 @@ void InvitationScene::Enter(const RECT& clientRect)
 	lobbyButton = new UIButton;
 	RECT lobbyRect = { 17, 174, 75, 234 };
 	lobbyButton->SetRect(lobbyRect);
-	lobbyButton->SetText(L"도서관");
+	lobbyButton->SetText(L"?꾩꽌愿");
 	uiManager.AddUI(lobbyButton);
 
 	libraryButton = new UIButton;
 	RECT libraryRect = { 17, 294, 75, 354 };
 	libraryButton->SetRect(libraryRect);
-	libraryButton->SetText(L"서고");
+	libraryButton->SetText(L"?쒓퀬");
 	uiManager.AddUI(libraryButton);
 
 	invitationTargetButton = new UIButton;
 	RECT invitationTargetRect = { 473, 377, 689, 542 };
 	invitationTargetButton->SetRect(invitationTargetRect);
-	invitationTargetButton->SetText(L"선택");
+	invitationTargetButton->SetText(L"?좏깮");
 	uiManager.AddUI(invitationTargetButton);
 
-	//reception -> 접대 화면
 	receptionLevelButton = new UIButton;
 	RECT receptionRect = { 666, 399, 769, 505 };
 	receptionLevelButton->SetRect(receptionRect);
-	receptionLevelButton->SetText(L"스테이지 선택");
+	receptionLevelButton->SetText(L"?ㅽ뀒?댁? ?좏깮");
 	uiManager.AddUI(receptionLevelButton);
 }
 
@@ -79,20 +78,31 @@ void InvitationScene::OnMouseDown(int x, int y)
 
 void InvitationScene::OnMouseUp(int x, int y)
 {
-	if (uiManager.OnLButtonUp(x, y).TryHandleClick(lobbyButton, this, &InvitationScene::ChangeToLobby))
+	uiManager.OnLButtonUp(x, y);
+
+	if (lobbyButton != nullptr && lobbyButton->ConsumeClick())
 	{
+		sceneManager->ChangeScene(SceneType::Lobby);
 		return;
 	}
 
-	// 체이닝 메서드로 구현
-	uiManager
-		.HandleClick(invitationTargetButton, this, &InvitationScene::ShowTargetSelectOverlay)
-		.HandleClick(receptionLevelButton, this, &InvitationScene::ShowReceptionLevelSelectOverlay);
-}
+	if (libraryButton != nullptr && libraryButton->ConsumeClick())
+	{
+		sceneManager->ChangeScene(SceneType::Library);
+		return;
+	}
 
-void InvitationScene::ChangeToLobby()
-{
-	sceneManager->ChangeScene(SceneType::Lobby);
+	if (invitationTargetButton != nullptr && invitationTargetButton->ConsumeClick())
+	{
+		ShowTargetSelectOverlay();
+		return;
+	}
+
+	if (receptionLevelButton != nullptr && receptionLevelButton->ConsumeClick())
+	{
+		ShowReceptionLevelSelectOverlay();
+		return;
+	}
 }
 
 void InvitationScene::ShowTargetSelectOverlay()

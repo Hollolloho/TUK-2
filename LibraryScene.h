@@ -12,15 +12,15 @@ class LibraryScene :public Scene {
 
 	UIManager uiManager;
 
-	CImage* lobbyBackGround = nullptr;
+	CImage* libraryBackGround = nullptr;
 
 	UIButton* invitationButton = nullptr;
-	UIButton* libraryButton = nullptr;
+	UIButton* lobbyButton = nullptr;
 
 	RECT backgroundRect{};
 
 public:
-	LibraryScene();
+	LibraryScene(SceneManager* manager, ResourceManager* resource);
 	~LibraryScene();
 
 	void Enter(const RECT& clientRect) override;
@@ -31,4 +31,7 @@ public:
 	void OnMouseMove(int x, int y) override;
 	void OnMouseDown(int x, int y) override;
 	void OnMouseUp(int x, int y) override;
+
+	void ChangeToLobby();
+	void ChangeToInvitation();
 };

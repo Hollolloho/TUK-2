@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Scene.h"
 #include "UIManager.h"
@@ -33,7 +33,6 @@ private:
 	CImage* invitationBackground = nullptr;
 	RECT backGroundRect;
 
-	void ChangeToLobby();
 	void ShowTargetSelectOverlay();
 	void ShowReceptionLevelSelectOverlay();
 
