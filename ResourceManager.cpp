@@ -12,6 +12,17 @@ ResourceManager::~ResourceManager()
 
 bool ResourceManager::LoadPng(const std::wstring& key, const std::wstring& path)
 {
+	auto iter = imageMap.find(key);
+	if (iter != imageMap.end())
+	{
+		if (iter->second != nullptr)
+		{
+			iter->second->Destroy();
+			delete iter->second;
+		}
+		imageMap.erase(iter);
+	}
+
 	// 빈 CImage 객체를 힙 메모리에 만든다.
 	// 함수가 끝나도 사라지지 않게 new로 만든다.
 	CImage* image = new CImage();
@@ -56,6 +67,19 @@ void ResourceManager::LoadAll()
 {
 	// 앞에는 key, 뒤에는 로컬에서 가져올 주소
 	LoadPng(L"title.bg", L"test\\TitleBackground.png");
+	if (!LoadPng(L"lobby.bg", L"test\\LobbyBackground.png"))
+	{
+		LoadPng(L"lobby.bg", L"test\\TitleBackground.png");
+	}
+	if (!LoadPng(L"invitation.bg", L"test\\InvitationBackground.png"))
+	{
+		LoadPng(L"invitation.bg", L"test\\TitleBackground.png");
+	}
+	if (!LoadPng(L"library.bg", L"test\\LibraryBackground.png"))
+	{
+		LoadPng(L"library.bg", L"test\\TitleBackground.png");
+	}
+
 }
 
 void ResourceManager::Clear()

@@ -21,7 +21,7 @@ void LibraryScene::Enter(const RECT& clientRect)
 	lobbyButton = new UIButton;
 	RECT lobbyRect = { 17, 174, 75, 234 };
 	lobbyButton->SetRect(lobbyRect);
-	lobbyButton->SetText(L"도서관");
+	lobbyButton->SetText(L"로비");
 	uiManager.AddUI(lobbyButton);
 
 	invitationButton = new UIButton;

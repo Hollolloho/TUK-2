@@ -27,5 +27,5 @@ void ResultScene::Render(HDC hdc)
 
 void ResultScene::OnMouseDown(int x, int y)
 {
-    sceneManager->ChangeScene(SceneType::Title);
+    sceneManager->ChangeScene(SceneType::Lobby);
 }

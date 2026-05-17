@@ -101,6 +101,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }
+    case WM_KEYDOWN:
+    {
+        g_app.OnKeyDown(wParam);
+        InvalidateRect(hWnd, NULL, FALSE);
+        return 0;
+    }
     case WM_PAINT:
     {
         hDC = BeginPaint(hWnd, &ps);

@@ -69,9 +69,11 @@ void LobbyScene::OnMouseUp(int x, int y)
 	if (invitationButton != nullptr && invitationButton->ConsumeClick())
 	{
 		sceneManager->ChangeScene(SceneType::Invitation);
+		return;
 	}
 	if (libraryButton != nullptr && libraryButton->ConsumeClick())
 	{
 		sceneManager->ChangeScene(SceneType::Library);
+		return;
 	}
 }

@@ -26,6 +26,8 @@ private:
 	UIButton* bookSlotButtons[3]{};
 	UIButton* sendInvitationButton = nullptr;
 	InvitationOverlay currentOverlay = InvitationOverlay::None;
+	int selectedTargetIndex = 0;
+	int selectedReceptionLevel = 1;
 
 	ResourceManager* resourceManager = nullptr;
 	UIManager uiManager;
@@ -35,10 +37,12 @@ private:
 
 	void ShowTargetSelectOverlay();
 	void ShowReceptionLevelSelectOverlay();
+	void RenderOverlay(HDC hDC);
+	void HandleOverlayClick(int x, int y);
 
 public:
 	InvitationScene(SceneManager* manager, ResourceManager* resource);
-	~InvitationScene();
+	~InvitationScene() override;
 
 	void Enter(const RECT& clientRect)override;
 	void Finish() override;
@@ -48,5 +52,6 @@ public:
 	void OnMouseMove(int x, int y) override;
 	void OnMouseDown(int x, int y) override;
 	void OnMouseUp(int x, int y) override;
+	void OnKeyDown(WPARAM key) override;
 };
 
