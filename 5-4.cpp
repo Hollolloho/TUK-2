@@ -64,13 +64,12 @@ HBITMAP FindTileBitmap(int value)
 	return NULL;
 }
 
-// 보드 범위 검사가 여러 곳에서 필요해서 함수로 만들었다.
 bool InBoard(int row, int col)
 {
 	return row >= 0 && row < BOARD && col >= 0 && col < BOARD;
 }
 
-// 빈 칸 중 하나를 골라 새 숫자 2를 넣는 코드가 반복되어 함수로 만들었다.
+
 bool PutRandomBlock(int board[BOARD][BOARD])
 {
 	int emptyCount = 0;
@@ -107,7 +106,6 @@ bool PutRandomBlock(int board[BOARD][BOARD])
 	return false;
 }
 
-// 게임 시작이나 메뉴 설정 변경 때 보드를 새로 만들기 위해 함수로 만들었다.
 void InitGame(int board[BOARD][BOARD], int obstacleCount)
 {
 	for (int i = 0; i < BOARD; i++)
@@ -137,7 +135,6 @@ void InitGame(int board[BOARD][BOARD], int obstacleCount)
 	PutRandomBlock(board);
 }
 
-// 장애물로 나뉜 한 구간만 앞으로 모으고 같은 숫자는 한 번만 합친다.
 bool MoveSegment(int board[BOARD][BOARD], int segmentRow[BOARD], int segmentCol[BOARD], int segmentCount)
 {
 	bool moved = false;
@@ -179,7 +176,6 @@ bool MoveSegment(int board[BOARD][BOARD], int segmentRow[BOARD], int segmentCol[
 	return moved;
 }
 
-// 한 줄 이동은 방향만 다르고 규칙은 같아서 함수로 만들었다.
 bool MoveLine(int board[BOARD][BOARD], int sr, int sc, int dr, int dc)
 {
 	bool moved = false;
@@ -211,7 +207,6 @@ bool MoveLine(int board[BOARD][BOARD], int sr, int sc, int dr, int dc)
 	return moved;
 }
 
-// 마우스 드래그 방향에 따라 모든 줄을 올바른 순서로 이동시키기 위해 함수로 만들었다.
 bool MoveBoard(int board[BOARD][BOARD], int direct)
 {
 	bool moved = false;
@@ -236,7 +231,6 @@ bool MoveBoard(int board[BOARD][BOARD], int direct)
 	return moved;
 }
 
-// 패배 조건 확인 중 실제 보드가 바뀌면 안 되기 때문에 복사본으로 검사한다.
 bool CanMove(int board[BOARD][BOARD])
 {
 	for (int i = 0; i < BOARD; i++)
@@ -434,8 +428,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				}
 				else
 				{
-					if (dy < 0) direct = 3;
-					else direct = 2;
+					if (dy < 0) direct = 2;
+					else direct = 3;
 				}
 
 				if (MoveBoard(board, direct))
