@@ -28,6 +28,7 @@ struct ViewState
 	bool flipH = false;
 	bool flipV = false;
 	bool rotate = false;
+	bool reverseColor = false;
 };
 
 struct PasteState
@@ -235,6 +236,11 @@ void DrawCopiedPicture(
 		pts[2] = { destRt.left, destRt.top };
 		PlgBlt(destDC, pts, srcDC, srcX, srcY, srcW, srcH, NULL, 0, 0);
 	}
+	else if (sourceView.reverseColor)
+	{
+		StretchBlt(destDC, destRt.left, destRt.top, destW, destH,
+			srcDC, srcX, srcY, srcW, srcH, DSTINVERT);
+	}
 	else
 	{
 		int dx = destRt.left;
@@ -248,12 +254,12 @@ void DrawCopiedPicture(
 
 		if (sourceView.flipH)
 		{
-			sx = srcX + srcW - 1;
+			sx = srcX + srcW ;
 			sw = -srcW;
 		}
 		if (sourceView.flipV)
 		{
-			sy = srcY + srcH - 1;
+			sy = srcY + srcH;
 			sh = -srcH;
 		}
 
@@ -302,6 +308,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	static bool useFirstPicture = true;
 	static bool toggle_m = false;
 	static bool toggle_n = false;
+	static bool toggle_f = false;
 	static ViewState mainView{};
 	static ViewState copiedView{};
 	static bool hasCopiedView = false;
@@ -324,7 +331,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_CREATE:
 	{
-		srand((unsigned int)GetTickCount());
+		srand((unsigned int)GetTickCount64());
 
 		firstBitmap = (HBITMAP)LoadImage(g_hInst, MAKEINTRESOURCE(IDB_BITMAP2), IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);
 		secondBitmap = (HBITMAP)LoadImage(g_hInst, MAKEINTRESOURCE(IDB_BITMAP1), IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);
@@ -534,28 +541,47 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 		case 'f':
 		case 'F':
-			if (hasCopiedView)
+			if (!toggle_f)
 			{
-				fullPaste.active = true;
-				fullPaste.source = copiedView;
-				fullPaste.rt = clientRt;
+				toggle_f = !toggle_f;
+				if (hasCopiedView)
+				{
+					fullPaste.active = true;
+					fullPaste.source = copiedView;
+					fullPaste.rt = clientRt;
+				}
+				else if (mainView.active)
+				{
+					fullPaste.active = true;
+					fullPaste.source = mainView;
+					fullPaste.rt = clientRt;
+				}
 			}
-			else if (mainView.active)
+			else
 			{
-				fullPaste.active = true;
-				fullPaste.source = mainView;
-				fullPaste.rt = clientRt;
+				toggle_f = !toggle_f;
+				fullPaste.active = false;
 			}
 			break;
 
 		case 'h':
 		case 'H':
-			mainView.flipH = !mainView.flipH;
+			for (int i = 0; i < pasteCount; ++i) {
+				if (pasteViews[i].active)
+				{
+					pasteViews[i].source.flipH = !pasteViews[i].source.flipH;
+				}
+			}
 			break;
 
 		case 'v':
 		case 'V':
-			mainView.flipV = !mainView.flipV;
+			for (int i = 0; i < pasteCount; ++i) {
+				if (pasteViews[i].active)
+				{
+					pasteViews[i].source.flipV = !pasteViews[i].source.flipV;
+				}
+			}
 			break;
 
 		case 'm':
@@ -588,7 +614,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 		case 'i':
 		case 'I':
-			mainView.rotate = !mainView.rotate;
+			mainView.reverseColor = !mainView.reverseColor;
 			break;
 
 		case 'r':
@@ -616,26 +642,53 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 		if (mainView.active)
 		{
+			int dx = 0;
+			int dy = 0;
+
 			switch (wParam)
 			{
 			case VK_LEFT:
-				OffsetRect(&mainView.rt, -10, 0);
+				dx = -10;
 				break;
 			case VK_RIGHT:
-				OffsetRect(&mainView.rt, 10, 0);
+				dx = 10;
 				break;
 			case VK_UP:
-				OffsetRect(&mainView.rt, 0, -10);
+				dy = -10;
 				break;
 			case VK_DOWN:
-				OffsetRect(&mainView.rt, 0, 10);
+				dy = 10;
 				break;
 			}
 
-			RECT clientRt{};
-			GetClientRect(hWnd, &clientRt);
-			ClampRectToClient(mainView.rt, clientRt);
-			InvalidateRect(hWnd, NULL, FALSE);
+			if (dx != 0 || dy != 0)
+			{
+				RECT oldRt = mainView.rt;
+				RECT clientRt{};
+
+				OffsetRect(&mainView.rt, dx, dy);
+				GetClientRect(hWnd, &clientRt);
+				ClampRectToClient(mainView.rt, clientRt);
+
+				dx = mainView.rt.left - oldRt.left;
+				dy = mainView.rt.top - oldRt.top;
+
+				for (int i = 0; i < pasteCount; ++i)
+				{
+					if (pasteViews[i].active)
+					{
+						OffsetRect(&pasteViews[i].rt, dx, dy);
+						OffsetRect(&pasteViews[i].source.rt, dx, dy);
+					}
+				}
+
+				if (fullPaste.active)
+				{
+					OffsetRect(&fullPaste.source.rt, dx, dy);
+				}
+
+				InvalidateRect(hWnd, NULL, FALSE);
+			}
 		}
 
 		return 0;
@@ -649,7 +702,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		if (wParam == timerMove && mainView.active)
 		{
 			OffsetRect(&mainView.rt, moveDx, moveDy);
-
+			for (int i = 0; i < pasteCount; ++i) {
+				pasteViews[i].source.rt = mainView.rt;
+			}
 			if (mainView.rt.left <= clientRt.left || mainView.rt.right >= clientRt.right)
 			{
 				moveDx = -moveDx;
@@ -709,17 +764,42 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 			DrawPastePicture(memDC, imageDC, bitmapInfo, rt, fullPaste);
 
+			HDC sourceDC = imageDC;
+			BITMAP sourceBitmapInfo = bitmapInfo;
+			HDC composedDC = NULL;
+			HBITMAP composedBitmap = NULL;
+			HBITMAP oldComposedBitmap = NULL;
+
+			if (fullPaste.active)
+			{
+				composedDC = CreateCompatibleDC(hDC);
+				composedBitmap = CreateCompatibleBitmap(hDC, clientW, clientH);
+				oldComposedBitmap = (HBITMAP)SelectObject(composedDC, composedBitmap);
+				BitBlt(composedDC, 0, 0, clientW, clientH, memDC, 0, 0, SRCCOPY);
+
+				sourceDC = composedDC;
+				sourceBitmapInfo.bmWidth = clientW;
+				sourceBitmapInfo.bmHeight = clientH;
+			}
+
 			for (int i = 0; i < pasteCount; ++i)
 			{
-				DrawPastePicture(memDC, imageDC, bitmapInfo, rt, pasteViews[i]);
+				DrawPastePicture(memDC, sourceDC, sourceBitmapInfo, rt, pasteViews[i]);
 			}
 
 			for (int i = 0; i < doubleViewCount; ++i)
 			{
-				DrawViewPicture(memDC, imageDC, bitmapInfo, rt, doubleViews[i]);
+				DrawViewPicture(memDC, sourceDC, sourceBitmapInfo, rt, doubleViews[i]);
 			}
 
-			DrawViewPicture(memDC, imageDC, bitmapInfo, rt, mainView);
+			DrawViewPicture(memDC, sourceDC, sourceBitmapInfo, rt, mainView);
+
+			if (composedDC != NULL)
+			{
+				SelectObject(composedDC, oldComposedBitmap);
+				DeleteObject(composedBitmap);
+				DeleteDC(composedDC);
+			}
 
 			SelectObject(imageDC, oldImageBitmap);
 			DeleteDC(imageDC);

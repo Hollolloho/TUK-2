@@ -19,6 +19,39 @@ enum SplitMode
 	SPLIT_HORIZONTAL
 };
 
+static HBITMAP firstBitmap = NULL;
+static HBITMAP secondBitmap = NULL;
+
+static RECT clientRt{};
+static RECT slotRt[maxPicture]{};
+static RECT imageRt[maxPicture]{};
+
+static int pieceOrder[maxPicture]{};
+static int removedPieces[maxPicture]{};
+
+static int separateCount = 3;
+static int rows = 3;
+static int cols = 3;
+static int pieceCount = 9;
+static int emptyIndex = 8;
+static int removedCount = 0;
+
+static SplitMode splitMode = SPLIT_GRID;
+
+static bool choosePicture[pictureCnt]{};
+static bool allPicture = true;
+static bool mouseDown = false;
+static bool animationStarted = false;
+static bool emptySpace = true;
+
+static int downSlot = -1;
+static int selectedSlot = -1;
+static int movingSlot = -1;
+static int moveDirX = 0;
+static int moveDirY = 0;
+
+static POINT prevMouse{};
+
 void GetSplitSize(int separateCount, SplitMode splitMode, int& rows, int& cols)
 {
 	if (splitMode == SPLIT_VERTICAL)
@@ -58,25 +91,15 @@ void MakeImageRect(RECT slotRt[], RECT imageRt[], const RECT& clientRt, int rows
 	{
 		for (int x = 0; x < cols; ++x)
 		{
-			slotRt[index] =
-			{
-				clientRt.left + clientW * x / cols,
-				clientRt.top + clientH * y / rows,
-				clientRt.left + clientW * (x + 1) / cols,
-				clientRt.top + clientH * (y + 1) / rows
-			};
+			slotRt[index].left = clientRt.left + clientW * x / cols;
+			slotRt[index].top = clientRt.top + clientH * y / rows;
+			slotRt[index].right = clientRt.left + clientW * (x + 1) / cols;
+			slotRt[index].bottom = clientRt.top + clientH * (y + 1) / rows;
 
 			imageRt[index] = slotRt[index];
+
 			++index;
 		}
-	}
-}
-
-void ResetImageRect(RECT imageRt[], const RECT slotRt[], int pieceCount)
-{
-	for (int i = 0; i < pieceCount; ++i)
-	{
-		imageRt[i] = slotRt[i];
 	}
 }
 
@@ -104,6 +127,7 @@ void ShufflePuzzle(int pieceOrder[], RECT imageRt[], const RECT slotRt[], int pi
 
 	static std::random_device rd;
 	static std::mt19937 gen(rd());
+
 	std::shuffle(pieceOrder, pieceOrder + pieceCount, gen);
 
 	for (int i = 0; i < pieceCount; ++i)
@@ -116,6 +140,21 @@ void ShufflePuzzle(int pieceOrder[], RECT imageRt[], const RECT slotRt[], int pi
 	}
 }
 
+void ShuffleFullPuzzle(int pieceOrder[], RECT imageRt[], const RECT slotRt[], int pieceCount, int& emptyIndex)
+{
+	for (int i = 0; i < pieceCount; ++i)
+	{
+		pieceOrder[i] = i;
+		imageRt[i] = slotRt[i];
+	}
+
+	static std::random_device rd;
+	static std::mt19937 gen(rd());
+
+	std::shuffle(pieceOrder, pieceOrder + pieceCount, gen);
+	emptyIndex = -1;
+}
+
 bool IsPuzzleComplete(const int pieceOrder[], int pieceCount)
 {
 	for (int i = 0; i < pieceCount - 1; ++i)
@@ -126,7 +165,25 @@ bool IsPuzzleComplete(const int pieceOrder[], int pieceCount)
 		}
 	}
 
-	return pieceOrder[pieceCount - 1] == -1;
+	if (pieceOrder[pieceCount - 1] != -1)
+	{
+		return false;
+	}
+
+	return true;
+}
+
+bool IsFullPuzzleComplete(const int pieceOrder[], int pieceCount)
+{
+	for (int i = 0; i < pieceCount; ++i)
+	{
+		if (pieceOrder[i] != i)
+		{
+			return false;
+		}
+	}
+
+	return true;
 }
 
 int FindSlotFromPoint(const RECT slotRt[], int pieceCount, POINT pt)
@@ -146,20 +203,31 @@ bool IsNeighborSlot(int slot, int emptyIndex, int rows, int cols)
 {
 	int slotX = slot % cols;
 	int slotY = slot / cols;
+
 	int emptyX = emptyIndex % cols;
 	int emptyY = emptyIndex / cols;
 
 	int dx = slotX - emptyX;
 	int dy = slotY - emptyY;
 
-	return (dx == 0 && (dy == 1 || dy == -1)) ||
-		(dy == 0 && (dx == 1 || dx == -1));
+	if (dx == 0 && (dy == 1 || dy == -1))
+	{
+		return true;
+	}
+
+	if (dy == 0 && (dx == 1 || dx == -1))
+	{
+		return true;
+	}
+
+	return false;
 }
 
 void GetMoveDirectionToEmpty(int slot, int emptyIndex, int cols, int& moveDirX, int& moveDirY)
 {
 	int slotX = slot % cols;
 	int slotY = slot / cols;
+
 	int emptyX = emptyIndex % cols;
 	int emptyY = emptyIndex / cols;
 
@@ -184,42 +252,155 @@ void GetMoveDirectionToEmpty(int slot, int emptyIndex, int cols, int& moveDirX, 
 	}
 }
 
-bool IsMouseMovingToEmpty(POINT prevMouse, POINT pt, int moveDirX, int moveDirY)
+bool IsArrivedAtEmpty(const RECT& movingRt, const RECT& emptyRt, int moveDirX, int moveDirY)
 {
-	if (moveDirX > 0)
+	RECT crossRt{};
+
+	if (IntersectRect(&crossRt, &movingRt, &emptyRt))
 	{
-		return pt.x > prevMouse.x;
-	}
-	if (moveDirX < 0)
-	{
-		return pt.x < prevMouse.x;
-	}
-	if (moveDirY > 0)
-	{
-		return pt.y > prevMouse.y;
-	}
-	if (moveDirY < 0)
-	{
-		return pt.y < prevMouse.y;
+		if (moveDirX > 0)
+		{
+			return movingRt.right >= emptyRt.right;
+		}
+		else if (moveDirX < 0)
+		{
+			return movingRt.left <= emptyRt.left;
+		}
+		else if (moveDirY > 0)
+		{
+			return movingRt.bottom >= emptyRt.bottom;
+		}
+		else if (moveDirY < 0)
+		{
+			return movingRt.top <= emptyRt.top;
+		}
 	}
 
 	return false;
 }
 
-int GetNeighborSlotByDirection(int emptyIndex, int rows, int cols, int dirX, int dirY)
+void RebuildRects()
 {
-	int emptyX = emptyIndex % cols;
-	int emptyY = emptyIndex / cols;
+	GetSplitSize(separateCount, splitMode, rows, cols);
+	pieceCount = rows * cols;
+	MakeImageRect(slotRt, imageRt, clientRt, rows, cols);
+}
 
-	int slotX = emptyX - dirX;
-	int slotY = emptyY - dirY;
+void ResetMoveState(HWND hWnd)
+{
+	mouseDown = false;
+	animationStarted = false;
+	movingSlot = -1;
+	downSlot = -1;
+	selectedSlot = -1;
+	moveDirX = 0;
+	moveDirY = 0;
+	removedCount = 0;
 
-	if (slotX < 0 || slotX >= cols || slotY < 0 || slotY >= rows)
+	KillTimer(hWnd, timerId);
+}
+
+void StartPuzzle(HWND hWnd)
+{
+	allPicture = false;
+
+	ResetMoveState(hWnd);
+	RebuildRects();
+	if (emptySpace)
 	{
-		return -1;
+		ShufflePuzzle(pieceOrder, imageRt, slotRt, pieceCount, emptyIndex);
+	}
+	else
+	{
+		ShuffleFullPuzzle(pieceOrder, imageRt, slotRt, pieceCount, emptyIndex);
 	}
 
-	return slotY * cols + slotX;
+}
+
+void ShowFullPicture(HWND hWnd)
+{
+	allPicture = true;
+
+	ResetMoveState(hWnd);
+	RebuildRects();
+	InitPuzzle(pieceOrder, imageRt, slotRt, pieceCount, emptyIndex);
+}
+
+bool BeginMove(HWND hWnd, int slot)
+{
+	if (!emptySpace)
+	{
+		return false;
+	}
+
+	if (slot < 0 || slot >= pieceCount)
+	{
+		return false;
+	}
+
+	if (pieceOrder[slot] == -1)
+	{
+		return false;
+	}
+
+	if (!IsNeighborSlot(slot, emptyIndex, rows, cols))
+	{
+		return false;
+	}
+
+	movingSlot = slot;
+
+	GetMoveDirectionToEmpty(movingSlot, emptyIndex, cols, moveDirX, moveDirY);
+
+	SetTimer(hWnd, timerId, 15, NULL);
+
+	return true;
+}
+
+void FinishMove(HWND hWnd)
+{
+	pieceOrder[emptyIndex] = pieceOrder[movingSlot];
+	pieceOrder[movingSlot] = -1;
+
+	imageRt[movingSlot] = slotRt[movingSlot];
+	imageRt[emptyIndex] = slotRt[emptyIndex];
+
+	emptyIndex = movingSlot;
+
+	movingSlot = -1;
+	moveDirX = 0;
+	moveDirY = 0;
+	mouseDown = false;
+	animationStarted = false;
+
+	KillTimer(hWnd, timerId);
+	ReleaseCapture();
+
+	if (removedCount == 0 && IsPuzzleComplete(pieceOrder, pieceCount))
+	{
+		MessageBox(hWnd, TEXT("Puzzle complete!"), TEXT("Game End"), MB_OK);
+		allPicture = true;
+	}
+}
+
+void SwapSlots(HWND hWnd, int firstSlot, int secondSlot)
+{
+	if (firstSlot < 0 || firstSlot >= pieceCount ||
+		secondSlot < 0 || secondSlot >= pieceCount ||
+		firstSlot == secondSlot)
+	{
+		return;
+	}
+
+	std::swap(pieceOrder[firstSlot], pieceOrder[secondSlot]);
+	imageRt[firstSlot] = slotRt[firstSlot];
+	imageRt[secondSlot] = slotRt[secondSlot];
+
+	if (IsFullPuzzleComplete(pieceOrder, pieceCount))
+	{
+		MessageBox(hWnd, TEXT("Puzzle complete!"), TEXT("Game End"), MB_OK);
+		allPicture = true;
+	}
 }
 
 void DrawFullPicture(HDC destDC, HDC srcDC, const BITMAP& bitmapInfo, const RECT& rt)
@@ -239,8 +420,7 @@ void DrawFullPicture(HDC destDC, HDC srcDC, const BITMAP& bitmapInfo, const RECT
 	);
 }
 
-void DrawOneTile(HDC destDC, HDC srcDC, const BITMAP& bitmapInfo,
-	int rows, int cols, int piece, const RECT& destRt)
+void DrawOneTile(HDC destDC, HDC srcDC, const BITMAP& bitmapInfo, int rows, int cols, int piece, const RECT& destRt)
 {
 	int srcCol = piece % cols;
 	int srcRow = piece / cols;
@@ -265,20 +445,24 @@ void DrawOneTile(HDC destDC, HDC srcDC, const BITMAP& bitmapInfo,
 	);
 
 	HBRUSH oldBrush = (HBRUSH)SelectObject(destDC, GetStockObject(NULL_BRUSH));
+
 	Rectangle(destDC, destRt.left, destRt.top, destRt.right, destRt.bottom);
+
 	SelectObject(destDC, oldBrush);
 }
 
-void DrawPuzzlePicture(HDC destDC,	HDC srcDC,	const BITMAP& bitmapInfo,
-	int rows,	int cols,	int pieceCount,	const int pieceOrder[],	
-	const RECT slotRt[],	const RECT imageRt[],	int movingSlot)
+void DrawPuzzlePicture(HDC destDC, HDC srcDC, const BITMAP& bitmapInfo,
+	int rows, int cols, int pieceCount, const int pieceOrder[],
+	const RECT slotRt[], const RECT imageRt[], int movingSlot)
 {
 	for (int i = 0; i < pieceCount; ++i)
 	{
 		if (pieceOrder[i] == -1)
 		{
 			HBRUSH oldBrush = (HBRUSH)SelectObject(destDC, GetStockObject(NULL_BRUSH));
+
 			Rectangle(destDC, slotRt[i].left, slotRt[i].top, slotRt[i].right, slotRt[i].bottom);
+
 			SelectObject(destDC, oldBrush);
 			continue;
 		}
@@ -313,151 +497,11 @@ void DrawPuzzlePicture(HDC destDC,	HDC srcDC,	const BITMAP& bitmapInfo,
 	}
 }
 
-bool IsArrivedAtEmpty(const RECT& movingRt, const RECT& emptyRt, int moveDirX, int moveDirY)
-{
-	RECT crossRt{};
-
-	if (IntersectRect(&crossRt, &movingRt, &emptyRt))
-	{
-		if (moveDirX > 0)
-		{
-			return movingRt.right >= emptyRt.right;
-		}
-		if (moveDirX < 0)
-		{
-			return movingRt.left <= emptyRt.left;
-		}
-		if (moveDirY > 0)
-		{
-			return movingRt.bottom >= emptyRt.bottom;
-		}
-		if (moveDirY < 0)
-		{
-			return movingRt.top <= emptyRt.top;
-		}
-	}
-
-	return false;
-}
-
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	HDC hDC;
 	PAINTSTRUCT ps;
-
-	static HBITMAP firstBitmap = NULL;
-	static HBITMAP secondBitmap = NULL;
-
-	static RECT clientRt{};
-	static RECT slotRt[maxPicture]{};
-	static RECT imageRt[maxPicture]{};
-	static int pieceOrder[maxPicture]{};
-	static int removedPieces[maxPicture]{};
-
-	static int separateCount = 3;
-	static int rows = 3;
-	static int cols = 3;
-	static int pieceCount = 9;
-	static int emptyIndex = 8;
-	static int removedCount = 0;
-
-	static SplitMode splitMode = SPLIT_GRID;
-
-	static bool choosePicture[pictureCnt]{};
-	static bool allPicture = true;
-	static bool mouseDown = false;
-	static bool animationStarted = false;
-
-	static int downSlot = -1;
-	static int movingSlot = -1;
-	static int moveDirX = 0;
-	static int moveDirY = 0;
-	static POINT prevMouse{};
-
-	auto rebuildRects = [&]()
-	{
-		GetSplitSize(separateCount, splitMode, rows, cols);
-		pieceCount = rows * cols;
-		MakeImageRect(slotRt, imageRt, clientRt, rows, cols);
-	};
-
-	auto startPuzzle = [&]()
-	{
-		allPicture = false;
-		mouseDown = false;
-		animationStarted = false;
-		movingSlot = -1;
-		downSlot = -1;
-		moveDirX = 0;
-		moveDirY = 0;
-		removedCount = 0;
-		KillTimer(hWnd, timerId);
-
-		rebuildRects();
-		ShufflePuzzle(pieceOrder, imageRt, slotRt, pieceCount, emptyIndex);
-	};
-
-	auto showFullPicture = [&]()
-	{
-		allPicture = true;
-		mouseDown = false;
-		animationStarted = false;
-		movingSlot = -1;
-		downSlot = -1;
-		moveDirX = 0;
-		moveDirY = 0;
-		removedCount = 0;
-		KillTimer(hWnd, timerId);
-
-		rebuildRects();
-		InitPuzzle(pieceOrder, imageRt, slotRt, pieceCount, emptyIndex);
-	};
-
-	auto beginMove = [&](int slot)
-	{
-		if (slot < 0 || slot >= pieceCount)
-		{
-			return false;
-		}
-		if (pieceOrder[slot] == -1)
-		{
-			return false;
-		}
-		if (!IsNeighborSlot(slot, emptyIndex, rows, cols))
-		{
-			return false;
-		}
-
-		movingSlot = slot;
-		GetMoveDirectionToEmpty(movingSlot, emptyIndex, cols, moveDirX, moveDirY);
-		SetTimer(hWnd, timerId, 15, NULL);
-		return true;
-	};
-
-	auto finishMove = [&]()
-	{
-		pieceOrder[emptyIndex] = pieceOrder[movingSlot];
-		pieceOrder[movingSlot] = -1;
-
-		imageRt[movingSlot] = slotRt[movingSlot];
-		imageRt[emptyIndex] = slotRt[emptyIndex];
-
-		emptyIndex = movingSlot;
-		movingSlot = -1;
-		moveDirX = 0;
-		moveDirY = 0;
-		mouseDown = false;
-		animationStarted = false;
-
-		KillTimer(hWnd, timerId);
-		ReleaseCapture();
-
-		if (removedCount == 0 && IsPuzzleComplete(pieceOrder, pieceCount))
-		{
-			MessageBox(hWnd, TEXT("Puzzle complete!"), TEXT("Game End"), MB_OK);
-			allPicture = true;
-		}
-	};
+	static bool toggle_f = false;
 
 	switch (msg)
 	{
@@ -482,7 +526,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		choosePicture[1] = false;
 
 		GetClientRect(hWnd, &clientRt);
-		rebuildRects();
+
+		RebuildRects();
 		InitPuzzle(pieceOrder, imageRt, slotRt, pieceCount, emptyIndex);
 
 		break;
@@ -491,7 +536,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_SIZE:
 	{
 		GetClientRect(hWnd, &clientRt);
-		rebuildRects();
+
+		RebuildRects();
 
 		InvalidateRect(hWnd, NULL, FALSE);
 		break;
@@ -505,7 +551,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			choosePicture[0] = true;
 			choosePicture[1] = false;
-			showFullPicture();
+
+			ShowFullPicture(hWnd);
 			break;
 		}
 
@@ -513,7 +560,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			choosePicture[0] = false;
 			choosePicture[1] = true;
-			showFullPicture();
+
+			ShowFullPicture(hWnd);
 			break;
 		}
 
@@ -521,7 +569,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			separateCount = 3;
 			splitMode = SPLIT_GRID;
-			startPuzzle();
+			emptySpace = true;
+
+			StartPuzzle(hWnd);
 			break;
 		}
 
@@ -529,7 +579,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			separateCount = 4;
 			splitMode = SPLIT_GRID;
-			startPuzzle();
+			emptySpace = true;
+
+			StartPuzzle(hWnd);
 			break;
 		}
 
@@ -537,19 +589,21 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 			separateCount = 5;
 			splitMode = SPLIT_GRID;
-			startPuzzle();
+			emptySpace = true;
+
+			StartPuzzle(hWnd);
 			break;
 		}
 
 		case ID_GAME_START:
 		{
-			startPuzzle();
+			StartPuzzle(hWnd);
 			break;
 		}
 
 		case ID_GAME_ALLPICTURE:
 		{
-			showFullPicture();
+			ShowFullPicture(hWnd);
 			break;
 		}
 
@@ -571,14 +625,21 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		case 's':
 		case 'S':
 		{
-			startPuzzle();
+			StartPuzzle(hWnd);
 			break;
 		}
 
 		case 'f':
 		case 'F':
 		{
-			showFullPicture();
+			if (!toggle_f)
+			{
+				toggle_f = !toggle_f;
+			}
+			else
+			{
+				toggle_f = !toggle_f;
+			}
 			break;
 		}
 
@@ -586,7 +647,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		case 'V':
 		{
 			splitMode = SPLIT_VERTICAL;
-			startPuzzle();
+			emptySpace = false;
+			StartPuzzle(hWnd);
 			break;
 		}
 
@@ -594,7 +656,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		case 'H':
 		{
 			splitMode = SPLIT_HORIZONTAL;
-			startPuzzle();
+			emptySpace = false;
+			StartPuzzle(hWnd);
 			break;
 		}
 
@@ -615,10 +678,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		if (!allPicture && movingSlot < 0)
 		{
 			POINT pt = { LOWORD(lParam), HIWORD(lParam) };
+
 			downSlot = FindSlotFromPoint(slotRt, pieceCount, pt);
 			prevMouse = pt;
+
 			mouseDown = true;
 			animationStarted = false;
+
 			SetCapture(hWnd);
 		}
 
@@ -627,9 +693,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_MOUSEMOVE:
 	{
-		if (!allPicture && mouseDown && movingSlot < 0)
+		if (!allPicture && emptySpace && mouseDown && movingSlot < 0)
 		{
 			POINT pt = { LOWORD(lParam), HIWORD(lParam) };
+
 			int dirX = 0;
 			int dirY = 0;
 
@@ -658,6 +725,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			{
 				int requiredX = 0;
 				int requiredY = 0;
+
 				GetMoveDirectionToEmpty(downSlot, emptyIndex, cols, requiredX, requiredY);
 
 				if ((requiredX != 0 && dirX == requiredX) ||
@@ -666,9 +734,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 					candidate = downSlot;
 				}
 			}
+
 			if (candidate >= 0 && pieceOrder[candidate] != -1)
 			{
-				if (beginMove(candidate))
+				if (BeginMove(hWnd, candidate))
 				{
 					animationStarted = true;
 				}
@@ -682,14 +751,18 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_LBUTTONDBLCLK:
 	{
-		if (!allPicture && movingSlot < 0)
+		if (!allPicture && emptySpace && movingSlot < 0)
 		{
 			POINT pt = { LOWORD(lParam), HIWORD(lParam) };
+
 			int slot = FindSlotFromPoint(slotRt, pieceCount, pt);
 
-			if (slot >= 0 && beginMove(slot))
+			if (slot >= 0)
 			{
-				animationStarted = true;
+				if (BeginMove(hWnd, slot))
+				{
+					animationStarted = true;
+				}
 			}
 		}
 
@@ -701,14 +774,34 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		if (!allPicture)
 		{
 			POINT pt = { LOWORD(lParam), HIWORD(lParam) };
+
 			int upSlot = FindSlotFromPoint(slotRt, pieceCount, pt);
 
-			if (!animationStarted && movingSlot < 0 && downSlot == upSlot &&
+			if (!emptySpace && !animationStarted && movingSlot < 0 &&
+				downSlot >= 0 && upSlot >= 0)
+			{
+				if (downSlot != upSlot)
+				{
+					SwapSlots(hWnd, downSlot, upSlot);
+					selectedSlot = -1;
+				}
+				else if (selectedSlot < 0)
+				{
+					selectedSlot = upSlot;
+				}
+				else
+				{
+					SwapSlots(hWnd, selectedSlot, upSlot);
+					selectedSlot = -1;
+				}
+			}
+			else if (emptySpace && !animationStarted && movingSlot < 0 && downSlot == upSlot &&
 				upSlot >= 0 && pieceOrder[upSlot] == -1)
 			{
 				if (removedCount > 0)
 				{
-					pieceOrder[upSlot] = removedPieces[--removedCount];
+					--removedCount;
+					pieceOrder[upSlot] = removedPieces[removedCount];
 
 					if (upSlot == emptyIndex)
 					{
@@ -744,16 +837,20 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	case WM_RBUTTONDOWN:
 	{
-		if (!allPicture && movingSlot < 0)
+		if (!allPicture && emptySpace && movingSlot < 0)
 		{
 			POINT pt = { LOWORD(lParam), HIWORD(lParam) };
+
 			int slot = FindSlotFromPoint(slotRt, pieceCount, pt);
 
 			if (slot >= 0 && pieceOrder[slot] != -1 && removedCount < maxPicture)
 			{
-				removedPieces[removedCount++] = pieceOrder[slot];
+				removedPieces[removedCount] = pieceOrder[slot];
+				++removedCount;
+
 				pieceOrder[slot] = -1;
 				imageRt[slot] = slotRt[slot];
+
 				emptyIndex = slot;
 			}
 
@@ -775,7 +872,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 			if (IsArrivedAtEmpty(imageRt[movingSlot], slotRt[emptyIndex], moveDirX, moveDirY))
 			{
-				finishMove();
+				FinishMove(hWnd);
 			}
 
 			InvalidateRect(hWnd, NULL, FALSE);
@@ -800,7 +897,16 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 		FillRect(memDC, &rt, (HBRUSH)GetStockObject(WHITE_BRUSH));
 
-		HBITMAP currentBitmap = choosePicture[0] ? firstBitmap : secondBitmap;
+		HBITMAP currentBitmap = NULL;
+
+		if (choosePicture[0])
+		{
+			currentBitmap = firstBitmap;
+		}
+		else if (choosePicture[1])
+		{
+			currentBitmap = secondBitmap;
+		}
 
 		if (currentBitmap != NULL)
 		{
@@ -816,18 +922,26 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			}
 			else
 			{
-				DrawPuzzlePicture(
-					memDC,
-					imageDC,
-					bitmapInfo,
-					rows,
-					cols,
-					pieceCount,
-					pieceOrder,
-					slotRt,
-					imageRt,
-					movingSlot
-				);
+				if (!toggle_f)
+				{
+					DrawPuzzlePicture(
+						memDC,
+						imageDC,
+						bitmapInfo,
+						rows,
+						cols,
+						pieceCount,
+						pieceOrder,
+						slotRt,
+						imageRt,
+						movingSlot
+					);
+		
+				}
+				else
+				{
+					DrawFullPicture(memDC, imageDC, bitmapInfo, rt);
+				}
 			}
 
 			SelectObject(imageDC, oldImageBitmap);
