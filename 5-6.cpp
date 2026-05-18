@@ -10,13 +10,6 @@ mt19937 gen(rd());
 uniform_int_distribution<int> rndX(40, 760);
 uniform_int_distribution<int> rndY(40, 760);
 
-const int preySize = 10;
-const int preyCnt = 20;
-const int obsCnt = 8;
-const int obsSize = 40;
-const int bulletSize = 10;
-const int bulletSpeed = 10;
-
 enum Direct
 {
 	Left,
@@ -31,6 +24,7 @@ struct Prey
 	Direct dir;
 	int centerX;
 	int centerY;
+	bool create;
 	RECT rt;
 };
 
@@ -39,6 +33,7 @@ struct Obstacle
 	COLORREF obsColor;
 	int centerX;
 	int centerY;
+	bool create;
 	RECT rt;
 };
 
@@ -58,6 +53,28 @@ struct PackMan
 	RECT rt;
 };
 
+const int preySize = 10;
+const int preyCnt = 30;
+const int obsCnt = 4;
+const int obsSize = 40;
+const int bulletSize = 10;
+const int bulletSpeed = 10;
+const int twinMax = 3;
+const int twinGap = 55;
+const int jumpDistance = 100;
+const int followFrameGap = 12;
+const int jumpFrameMax = 12;
+
+vector<Prey> prey;
+Obstacle obs[obsCnt];
+vector<Bullet> bullet{};
+vector<PackMan> packMan;
+vector<PackMan> packManTrace;
+
+bool jumpPackMan = false;
+int jumpFrame = 0;
+Direct jumpDir = Right;
+
 void SetPreyRect(Prey& prey)
 {
 	prey.rt.left = prey.centerX - preySize;
@@ -74,30 +91,30 @@ void SetObstacleRect(Obstacle& obs)
 	obs.rt.bottom = obs.centerY + obsSize;
 }
 
-void SetBullet(Bullet& bul, const PackMan& packMan)
+void SetBullet(Bullet& bul, const PackMan& target)
 {
-	bul.color = packMan.color;
-	bul.dir = packMan.dir;
+	bul.color = target.color;
+	bul.dir = target.dir;
 
-	if (packMan.dir == Left)
+	if (target.dir == Left)
 	{
-		bul.centerX = packMan.rt.left - bulletSize;
-		bul.centerY = (packMan.rt.top + packMan.rt.bottom) / 2;
+		bul.centerX = target.rt.left - bulletSize;
+		bul.centerY = (target.rt.top + target.rt.bottom) / 2;
 	}
-	else if (packMan.dir == Right)
+	else if (target.dir == Right)
 	{
-		bul.centerX = packMan.rt.right + bulletSize;
-		bul.centerY = (packMan.rt.top + packMan.rt.bottom) / 2;
+		bul.centerX = target.rt.right + bulletSize;
+		bul.centerY = (target.rt.top + target.rt.bottom) / 2;
 	}
-	else if (packMan.dir == Top)
+	else if (target.dir == Top)
 	{
-		bul.centerX = (packMan.rt.left + packMan.rt.right) / 2;
-		bul.centerY = packMan.rt.top - bulletSize;
+		bul.centerX = (target.rt.left + target.rt.right) / 2;
+		bul.centerY = target.rt.top - bulletSize;
 	}
-	else if (packMan.dir == Bottom)
+	else if (target.dir == Bottom)
 	{
-		bul.centerX = (packMan.rt.left + packMan.rt.right) / 2;
-		bul.centerY = packMan.rt.bottom + bulletSize;
+		bul.centerX = (target.rt.left + target.rt.right) / 2;
+		bul.centerY = target.rt.bottom + bulletSize;
 	}
 
 	bul.rt.left = bul.centerX - bulletSize;
@@ -117,7 +134,6 @@ bool IsInBackGround(const RECT& backGroundRect, const RECT& targetRt)
 void MakeRandomDir(Prey& pr)
 {
 	uniform_int_distribution<int> uin(0, 3);
-
 	pr.dir = (Direct)uin(gen);
 }
 
@@ -125,6 +141,312 @@ COLORREF MakeRandomColor()
 {
 	uniform_int_distribution<int> rndC(0, 255);
 	return RGB(rndC(gen), rndC(gen), rndC(gen));
+}
+
+void ReverseDir(Direct& dir)
+{
+	if (dir == Left)
+	{
+		dir = Right;
+	}
+	else if (dir == Right)
+	{
+		dir = Left;
+	}
+	else if (dir == Top)
+	{
+		dir = Bottom;
+	}
+	else if (dir == Bottom)
+	{
+		dir = Top;
+	}
+}
+
+void OffsetByDir(RECT& rt, Direct dir, int dx, int dy)
+{
+	if (dir == Left)
+	{
+		OffsetRect(&rt, -dx, 0);
+	}
+	else if (dir == Right)
+	{
+		OffsetRect(&rt, dx, 0);
+	}
+	else if (dir == Top)
+	{
+		OffsetRect(&rt, 0, -dy);
+	}
+	else if (dir == Bottom)
+	{
+		OffsetRect(&rt, 0, dy);
+	}
+}
+
+int GetCenterX(const RECT& rt)
+{
+	return (rt.left + rt.right) / 2;
+}
+
+int GetCenterY(const RECT& rt)
+{
+	return (rt.top + rt.bottom) / 2;
+}
+
+int Abs(int value)
+{
+	return value < 0 ? -value : value;
+}
+
+bool AddPackMan()
+{
+	if (packMan.empty() || (int)packMan.size() >= twinMax + 1)
+	{
+		return false;
+	}
+
+	PackMan newPackMan = packMan.back();
+	int traceIndex = (int)packMan.size() * followFrameGap;
+	if (traceIndex < (int)packManTrace.size())
+	{
+		newPackMan = packManTrace[traceIndex];
+	}
+	else
+	{
+		OffsetByDir(newPackMan.rt, newPackMan.dir, -twinGap, -twinGap);
+	}
+
+	packMan.push_back(newPackMan);
+	return true;
+}
+
+void SavePackManTrace()
+{
+	if (packMan.empty())
+	{
+		return;
+	}
+
+	packManTrace.insert(packManTrace.begin(), packMan[0]);
+
+	int maxTrace = followFrameGap * twinMax + 1;
+	if ((int)packManTrace.size() > maxTrace)
+	{
+		packManTrace.pop_back();
+	}
+}
+
+void MoveTwinPackMan()
+{
+	for (int i = 1; i < (int)packMan.size(); ++i)
+	{
+		int traceIndex = i * followFrameGap;
+		if (traceIndex < (int)packManTrace.size())
+		{
+			packMan[i] = packManTrace[traceIndex];
+		}
+	}
+}
+
+bool CanMovePackMan(const RECT& backGroundRect, const RECT& nextRect)
+{
+	RECT compareRt{};
+
+	if (!IsInBackGround(backGroundRect, nextRect))
+	{
+		return false;
+	}
+
+	for (int i = 0; i < obsCnt; ++i)
+	{
+		if (obs[i].create && IntersectRect(&compareRt, &nextRect, &obs[i].rt))
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+void StartJumpPackMan()
+{
+	if (packMan.empty() || jumpPackMan)
+	{
+		return;
+	}
+
+	jumpPackMan = true;
+	jumpFrame = 0;
+	jumpDir = packMan[0].dir;
+}
+
+void UpdateJumpPackMan(const RECT& backGroundRect)
+{
+	if (!jumpPackMan || packMan.empty())
+	{
+		return;
+	}
+
+	RECT nextRect = packMan[0].rt;
+	int jumpStep = jumpDistance / jumpFrameMax;
+	OffsetByDir(nextRect, jumpDir, jumpStep, jumpStep);
+
+	if (CanMovePackMan(backGroundRect, nextRect))
+	{
+		packMan[0].rt = nextRect;
+		++jumpFrame;
+	}
+	else
+	{
+		jumpPackMan = false;
+	}
+
+	if (jumpFrame >= jumpFrameMax)
+	{
+		jumpPackMan = false;
+	}
+}
+
+int GetJumpLift()
+{
+	if (!jumpPackMan)
+	{
+		return 0;
+	}
+
+	int halfFrame = jumpFrameMax / 2;
+	int distanceFromTop = Abs(jumpFrame - halfFrame);
+	return 24 - distanceFromTop * 24 / halfFrame;
+}
+
+void DrawPackMan(HDC hDC, const PackMan& target, bool movePack)
+{
+	HBRUSH packBrush, oldPBrush;
+	packBrush = CreateSolidBrush(target.color);
+	oldPBrush = (HBRUSH)SelectObject(hDC, (HBRUSH)packBrush);
+
+	int centerX = (target.rt.left + target.rt.right) / 2;
+	int centerY = (target.rt.top + target.rt.bottom) / 2;
+	int mouthSize;
+
+	if (!movePack)
+	{
+		mouthSize = 25;
+	}
+	else
+	{
+		mouthSize = 10;
+	}
+
+	int startX = 0;
+	int startY = 0;
+	int endX = 0;
+	int endY = 0;
+
+	if (target.dir == Right)
+	{
+		startX = target.rt.right;
+		startY = centerY - mouthSize;
+
+		endX = target.rt.right;
+		endY = centerY + mouthSize;
+	}
+	else if (target.dir == Left)
+	{
+		startX = target.rt.left;
+		startY = centerY + mouthSize;
+
+		endX = target.rt.left;
+		endY = centerY - mouthSize;
+	}
+	else if (target.dir == Top)
+	{
+		startX = centerX - mouthSize;
+		startY = target.rt.top;
+
+		endX = centerX + mouthSize;
+		endY = target.rt.top;
+	}
+	else if (target.dir == Bottom)
+	{
+		startX = centerX + mouthSize;
+		startY = target.rt.bottom;
+
+		endX = centerX - mouthSize;
+		endY = target.rt.bottom;
+	}
+
+	Pie(hDC, target.rt.left, target.rt.top, target.rt.right, target.rt.bottom,
+		startX, startY, endX, endY);
+
+	SelectObject(hDC, oldPBrush);
+	DeleteObject(packBrush);
+}
+
+bool AddPrey()
+{
+	if (prey.size() >= preyCnt)
+	{
+		return false;
+	}
+
+	Prey newPrey{};
+	bool flag = true;
+	int tryCount = 0;
+
+	while (flag && tryCount < 1000)
+	{
+		++tryCount;
+
+		int posX = rndX(gen);
+		int posY = rndY(gen);
+		bool overlap = false;
+		RECT candidateRt{};
+		RECT compareRt{};
+
+		candidateRt.left = posX - preySize;
+		candidateRt.top = posY - preySize;
+		candidateRt.right = posX + preySize;
+		candidateRt.bottom = posY + preySize;
+
+		if (IntersectRect(&compareRt, &packMan[0].rt, &candidateRt))
+		{
+			overlap = true;
+		}
+
+		for (int i = 0; i < obsCnt; ++i)
+		{
+			if (obs[i].create && IntersectRect(&compareRt, &candidateRt, &obs[i].rt))
+			{
+				overlap = true;
+				break;
+			}
+		}
+
+		for (int i = 0; i < (int)prey.size(); ++i)
+		{
+			if (prey[i].create && IntersectRect(&compareRt, &candidateRt, &prey[i].rt))
+			{
+				overlap = true;
+				break;
+			}
+		}
+
+		if (!overlap)
+		{
+			newPrey.centerX = posX;
+			newPrey.centerY = posY;
+			newPrey.preyColor = MakeRandomColor();
+			newPrey.create = true;
+			SetPreyRect(newPrey);
+			MakeRandomDir(newPrey);
+
+			prey.push_back(newPrey);
+			return true;
+		}
+	}
+
+	return false;
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -136,25 +458,18 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 	static CImage backGround;
 	static RECT backGroundRect;
-	static PackMan packMan;
-
-	static Prey prey[preyCnt];
-	static Obstacle obs[obsCnt];
-	static vector<Bullet> bullet{};
-
 	static int startX = 150;
 	static int startY = 558;
 	static int endX = 150;
 	static int endY = 592;
 
 	static int dx, dy;
-	static int checkPrey{};
 	static int checkBullet{};
 	static int bulletDelay{};
 
 	static bool movePack = false;
 	static bool fireBullet = false;
-	static bool createPrey[preyCnt]{ false };
+	static bool createPrey = false;
 
 	switch (msg)
 	{
@@ -166,15 +481,18 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		backGroundRect.right = backGround.GetWidth();
 		backGroundRect.bottom = backGround.GetHeight();
 
-		packMan.rt.left = 50;
-		packMan.rt.top = 550;
-		packMan.rt.right = 100;
-		packMan.rt.bottom = 600;
+		PackMan mainPackMan{};
+		mainPackMan.rt.left = 50;
+		mainPackMan.rt.top = 550;
+		mainPackMan.rt.right = 100;
+		mainPackMan.rt.bottom = 600;
+		mainPackMan.color = RGB(255, 255, 0);
+		mainPackMan.dir = Right;
 
-		packMan.color = RGB(255, 255, 0);
-		for (int i = 0; i < preyCnt; ++i) {
-			prey[i].preyColor = MakeRandomColor();
-		}
+		packMan.clear();
+		packMan.push_back(mainPackMan);
+		packManTrace.clear();
+		SavePackManTrace();
 
 		for (int i = 0; i < obsCnt; ++i)
 		{
@@ -192,7 +510,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				candidateRt.right = posX + obsSize;
 				candidateRt.bottom = posY + obsSize;
 
-				if (IntersectRect(&compareRt, &packMan.rt, &candidateRt))
+				if (IntersectRect(&compareRt, &packMan[0].rt, &candidateRt))
 				{
 					overlap = true;
 				}
@@ -214,9 +532,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				}
 			}
 			obs[i].obsColor = RGB(0, 100, 255);
+			obs[i].create = true;
 		}
 
-		packMan.dir = Right;
+		AddPrey();
+
 		dx = 5;
 		dy = 5;
 
@@ -227,6 +547,34 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	}
 	case WM_CHAR:
 	{
+		switch (wParam)
+		{
+		case 'a':
+		{
+			prey.clear();
+			break;
+		}
+		case 't':
+		{
+			if ((int)packMan.size() < twinMax + 1)
+			{
+				AddPackMan();
+				break;
+			}
+			else
+			{
+				packMan.pop_back();
+				break;
+			}
+		}
+		case 'j':
+		{
+			StartJumpPackMan();
+			break;
+		}
+		break;
+		}
+		InvalidateRect(hWnd, NULL, FALSE);
 		break;
 	}
 	case WM_KEYDOWN:
@@ -234,23 +582,23 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		switch (wParam)
 		{
 		case VK_LEFT:
-			packMan.dir = Left;
+			packMan[0].dir = Left;
 			break;
 		case VK_RIGHT:
-			packMan.dir = Right;
+			packMan[0].dir = Right;
 			break;
 		case VK_UP:
-			packMan.dir = Top;
+			packMan[0].dir = Top;
 			break;
 		case VK_DOWN:
-			packMan.dir = Bottom;
+			packMan[0].dir = Bottom;
 			break;
 		case VK_RETURN:
 		{
 			if (!fireBullet)
 			{
 				Bullet newBullet;
-				SetBullet(newBullet, packMan);
+				SetBullet(newBullet, packMan[0]);
 				bullet.push_back(newBullet);
 				bulletDelay = 0;
 			}
@@ -274,7 +622,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 		if (wParam == 1)
 		{
-			RECT nextRect = packMan.rt;
+			RECT nextRect = packMan[0].rt;
 			RECT compareRt{};
 
 			if (fireBullet)
@@ -283,168 +631,32 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				if (bulletDelay >= 4)
 				{
 					Bullet newBullet;
-					SetBullet(newBullet, packMan);
+					SetBullet(newBullet, packMan[0]);
 					bullet.push_back(newBullet);
 					bulletDelay = 0;
 				}
 			}
 
-			// 먹이 생성
-			if (!createPrey[checkPrey])
+			if (jumpPackMan)
 			{
-				bool flag = true;
-				while (flag)
-				{
-					int posX = rndX(gen);
-					int posY = rndY(gen);
-					bool overlap = false;
-					RECT candidateRt{};
-
-					candidateRt.left = posX - preySize;
-					candidateRt.top = posY - preySize;
-					candidateRt.right = posX + preySize;
-					candidateRt.bottom = posY + preySize;
-
-					if (IntersectRect(&compareRt, &packMan.rt, &candidateRt))
-					{
-						overlap = true;
-					}
-
-					for (int i = 0; i < obsCnt; ++i)
-					{
-						if (IntersectRect(&compareRt, &candidateRt, &obs[i].rt))
-						{
-							overlap = true;
-							break;
-						}
-					}
-
-					for (int i = 0; i < preyCnt; ++i)
-					{
-						if (createPrey[i] && IntersectRect(&compareRt, &candidateRt, &prey[i].rt))
-						{
-							overlap = true;
-							break;
-						}
-					}
-
-					if (!overlap)
-					{
-						prey[checkPrey].centerX = posX;
-						prey[checkPrey].centerY = posY;
-						prey[checkPrey].preyColor = MakeRandomColor();
-						SetPreyRect(prey[checkPrey]);
-						MakeRandomDir(prey[checkPrey]);
-						flag = false;
-					}
-				}
-
-				createPrey[checkPrey] = true;
-			}
-
-			RECT nextPrey = prey[checkPrey].rt;
-
-			// 애니메이션
-			if (packMan.dir == Left)
-			{
-				OffsetRect(&nextRect, -dx, 0);
-			}
-			else if (packMan.dir == Right)
-			{
-				OffsetRect(&nextRect, dx, 0);
-			}
-			else if (packMan.dir == Top)
-			{
-				OffsetRect(&nextRect, 0, -dy);
-			}
-			else if (packMan.dir == Bottom)
-			{
-				OffsetRect(&nextRect, 0, dy);
-			}
-
-			if (prey[checkPrey].dir == Left)
-			{
-				OffsetRect(&nextPrey, -dx, 0);
-			}
-			else if (prey[checkPrey].dir == Right)
-			{
-				OffsetRect(&nextPrey, dx, 0);
-			}
-			else if (prey[checkPrey].dir == Top)
-			{
-				OffsetRect(&nextPrey, 0, -dy);
-			}
-			else if (prey[checkPrey].dir == Bottom)
-			{
-				OffsetRect(&nextPrey, 0, dy);
-			}
-
-			if (IsInBackGround(backGroundRect, nextRect))
-			{
-				packMan.rt = nextRect;
+				UpdateJumpPackMan(backGroundRect);
 			}
 			else
 			{
-				if (packMan.dir == Left)
+				OffsetByDir(nextRect, packMan[0].dir, dx, dy);
+
+				if (CanMovePackMan(backGroundRect, nextRect))
 				{
-					packMan.dir = Right;
+					packMan[0].rt = nextRect;
 				}
-				else if (packMan.dir == Right)
+				else
 				{
-					packMan.dir = Left;
-				}
-				else if (packMan.dir == Top)
-				{
-					packMan.dir = Bottom;
-				}
-				else if (packMan.dir == Bottom)
-				{
-					packMan.dir = Top;
+					ReverseDir(packMan[0].dir);
 				}
 			}
-
-			bool hitPreyObstacle = false;
-
-			if (!IsInBackGround(backGroundRect, nextPrey))
-			{
-				hitPreyObstacle = true;
-
-				if (prey[checkPrey].dir == Left)
-				{
-					prey[checkPrey].dir = Right;
-				}
-				else if (prey[checkPrey].dir == Right)
-				{
-					prey[checkPrey].dir = Left;
-				}
-				else if (prey[checkPrey].dir == Top)
-				{
-					prey[checkPrey].dir = Bottom;
-				}
-				else if (prey[checkPrey].dir == Bottom)
-				{
-					prey[checkPrey].dir = Top;
-				}
-			}
-
 			for (int i = (int)bullet.size() - 1; i >= 0; --i)
 			{
-				if (bullet[i].dir == Left)
-				{
-					OffsetRect(&bullet[i].rt, -bulletSpeed, 0);
-				}
-				else if (bullet[i].dir == Right)
-				{
-					OffsetRect(&bullet[i].rt, bulletSpeed, 0);
-				}
-				else if (bullet[i].dir == Top)
-				{
-					OffsetRect(&bullet[i].rt, 0, -bulletSpeed);
-				}
-				else if (bullet[i].dir == Bottom)
-				{
-					OffsetRect(&bullet[i].rt, 0, bulletSpeed);
-				}
+				OffsetByDir(bullet[i].rt, bullet[i].dir, bulletSpeed, bulletSpeed);
 
 				if (!IsInBackGround(backGroundRect, bullet[i].rt))
 				{
@@ -452,72 +664,73 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				}
 			}
 
-			// 총알과 장애물 충돌
 			for (int j = 0; j < obsCnt; ++j) {
-				for (int i = 0; i < bullet.size(); ++i) {
-					if (IntersectRect(&compareRt, &obs[j].rt, &bullet[i].rt))
+				for (int i = (int)bullet.size() - 1; i >= 0; --i) {
+					if (obs[j].create && IntersectRect(&compareRt, &obs[j].rt, &bullet[i].rt))
+					{
+						obs[j].create = false;
+						bullet.erase(bullet.begin() + i);
+					}
 				}
 			}
 
+			for (int i = (int)bullet.size() - 1; i >= 0; --i) {
+				for (int j = (int)prey.size() - 1; j >= 0; --j)
+				{
+					if (prey[j].create && IntersectRect(&compareRt, &bullet[i].rt, &prey[j].rt))
+					{
+						AddPrey();
+						bullet.erase(bullet.begin() + i);
+						break;
+					}
+				}
+			}
 
-			// 장애물과 먹이 충돌
-			for (int i = 0; i < obsCnt; ++i) {
-				if (IntersectRect(&compareRt, &nextPrey, &obs[i].rt))
+			for (int i = (int)prey.size() - 1; i >= 0; --i)
+			{
+				RECT nextPrey = prey[i].rt;
+				bool hitPreyObstacle = false;
+				OffsetByDir(nextPrey, prey[i].dir, dx, dy);
+
+				if (!IsInBackGround(backGroundRect, nextPrey))
 				{
 					hitPreyObstacle = true;
-					if (prey[checkPrey].dir == Left)
-					{
-						prey[checkPrey].dir = Right;
-					}
-					else if (prey[checkPrey].dir == Right)
-					{
-						prey[checkPrey].dir = Left;
-					}
-					else if (prey[checkPrey].dir == Top)
-					{
-						prey[checkPrey].dir = Bottom;
-					}
-					else if (prey[checkPrey].dir == Bottom)
-					{
-						prey[checkPrey].dir = Top;
-					}
+					ReverseDir(prey[i].dir);
 				}
 
-				// 주인공과 장애물 충돌
-				if (IntersectRect(&compareRt, &packMan.rt, &obs[i].rt))
+				for (int j = 0; j < obsCnt; ++j)
 				{
-					if (packMan.dir == Left)
+					if (obs[j].create && IntersectRect(&compareRt, &nextPrey, &obs[j].rt))
 					{
-						packMan.dir = Right;
+						hitPreyObstacle = true;
+						ReverseDir(prey[i].dir);
+						break;
 					}
-					else if (packMan.dir == Right)
-					{
-						packMan.dir = Left;
-					}
-					else if (packMan.dir == Top)
-					{
-						packMan.dir = Bottom;
-					}
-					else if (packMan.dir == Bottom)
-					{
-						packMan.dir = Top;
-					}
+				}
+
+				if (!hitPreyObstacle)
+				{
+					prey[i].rt = nextPrey;
+				}
+
+				if (IntersectRect(&compareRt, &packMan[0].rt, &prey[i].rt))
+				{
+					packMan[0].color = prey[i].preyColor;
+					InflateRect(&packMan[0].rt, dx, dy);
+					prey.erase(prey.begin() + i);
+					AddPrey();
 				}
 			}
 
-			// 주인공과 먹이 충돌
-			if (!hitPreyObstacle)
-			{
-				prey[checkPrey].rt = nextPrey;
+			for (int i = 0; i < obsCnt; ++i) {
+				if (obs[i].create && IntersectRect(&compareRt, &packMan[0].rt, &obs[i].rt))
+				{
+					ReverseDir(packMan[0].dir);
+				}
 			}
 
-			if (IntersectRect(&compareRt, &packMan.rt, &prey[checkPrey].rt))
-			{
-				createPrey[checkPrey] = false;
-				packMan.color = prey[checkPrey].preyColor;
-				InflateRect(&packMan.rt, dx, dy);
-				++checkPrey;
-			}
+			SavePackManTrace();
+			MoveTwinPackMan();
 
 			InvalidateRect(hWnd, NULL, FALSE);
 			break;
@@ -547,97 +760,46 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		backGround.Draw(mDC, 0, 0, rt.right, rt.bottom,
 			0, 0, backGround.GetWidth(), backGround.GetHeight());
 
-		// 파이
-		HBRUSH packBrush, oldPBrush;
-		packBrush = CreateSolidBrush(packMan.color);
-		oldPBrush = (HBRUSH)SelectObject(mDC, (HBRUSH)packBrush);
-
-		int centerX = (packMan.rt.left + packMan.rt.right) / 2;
-		int centerY = (packMan.rt.top + packMan.rt.bottom) / 2;
-		int mouthSize;
-		if (!movePack)
+		// 펙맨
+		for (int i = 0; i < (int)packMan.size(); ++i)
 		{
-			mouthSize = 25;
-		}
-		else if (movePack)
-		{
-			mouthSize = 10;
-		}
-		int startX = 0;
-		int startY = 0;
-		int endX = 0;
-		int endY = 0;
-
-		if (packMan.dir == Right)
-		{
-			startX = packMan.rt.right;
-			startY = centerY - mouthSize;
-
-			endX = packMan.rt.right;
-			endY = centerY + mouthSize;
-		}
-		else if (packMan.dir == Left)
-		{
-			startX = packMan.rt.left;
-			startY = centerY + mouthSize;
-
-			endX = packMan.rt.left;
-			endY = centerY - mouthSize;
-		}
-		else if (packMan.dir == Top)
-		{
-			startX = centerX - mouthSize;
-			startY = packMan.rt.top;
-
-			endX = centerX + mouthSize;
-			endY = packMan.rt.top;
-		}
-		else if (packMan.dir == Bottom)
-		{
-			startX = centerX + mouthSize;
-			startY = packMan.rt.bottom;
-
-			endX = centerX - mouthSize;
-			endY = packMan.rt.bottom;
+			PackMan drawPackMan = packMan[i];
+			if (i == 0)
+			{
+				int lift = GetJumpLift();
+				OffsetRect(&drawPackMan.rt, 0, -lift);
+				InflateRect(&drawPackMan.rt, lift / 4, lift / 4);
+			}
+			DrawPackMan(mDC, drawPackMan, movePack);
 		}
 
-
-		Pie(mDC, packMan.rt.left, packMan.rt.top, packMan.rt.right, packMan.rt.bottom,
-			startX, startY, endX, endY);
-
-		// 총알 만들기
-
-
-		for (int i = 0; i < bullet.size(); ++i) {
+		for (int i = 0; i < (int)bullet.size(); ++i) {
 			int left = bullet[i].rt.left;
 			int right = bullet[i].rt.right;
 			int top = bullet[i].rt.top;
 			int bottom = bullet[i].rt.bottom;
 
 			Ellipse(mDC, left, top, right, bottom);
-
 		}
-
-
-		SelectObject(mDC, oldPBrush);
-		DeleteObject(packBrush);
 
 		// 장애물
 		for (int i = 0; i < obsCnt; ++i) {
-			HBRUSH obsBrush, oldOBrush;
-			obsBrush = CreateSolidBrush(obs[i].obsColor);
-			oldOBrush = (HBRUSH)SelectObject(mDC, (HBRUSH)obsBrush);
+			if (obs[i].create)
+			{
+				HBRUSH obsBrush, oldOBrush;
+				obsBrush = CreateSolidBrush(obs[i].obsColor);
+				oldOBrush = (HBRUSH)SelectObject(mDC, (HBRUSH)obsBrush);
 
-			Rectangle(mDC, obs[i].rt.left, obs[i].rt.top, obs[i].rt.right, obs[i].rt.bottom);
+				Rectangle(mDC, obs[i].rt.left, obs[i].rt.top, obs[i].rt.right, obs[i].rt.bottom);
 
-			SelectObject(mDC, oldOBrush);
-			DeleteObject(obsBrush);
+				SelectObject(mDC, oldOBrush);
+				DeleteObject(obsBrush);
+			}
 		}
 
-		// 먹이
-
-		for (int i = 0; i < preyCnt; ++i) {
-			if (createPrey[i])
+		//	먹이
+		for (int i = 0; i < (int)prey.size(); ++i) {
+			if (prey[i].create)
 			{
 				HBRUSH preyBrush, oldPreBrush;
 				preyBrush = CreateSolidBrush(prey[i].preyColor);
