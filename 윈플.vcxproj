@@ -154,7 +154,12 @@
     <ClCompile Include="5-3.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="5-4.cpp" />
+    <ClCompile Include="5-4.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="5-5.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="3-2.h" />
@@ -164,16 +169,25 @@
     </ClInclude>
     <ClInclude Include="resource1.h" />
     <ClInclude Include="resource2.h" />
+    <ClInclude Include="5-4.h" />
     <ClInclude Include="5-2.h" />
+    <ClInclude Include="resource3.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="4-3.rc" />
     <ResourceCompile Include="4-4.rc" />
+    <ResourceCompile Include="5-4.rc" />
     <ResourceCompile Include="5-2.rc" />
     <ResourceCompile Include="resource.rc" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="cat.bmp" />
+    <Image Include="image\16.bmp" />
+    <Image Include="image\2.bmp" />
+    <Image Include="image\32.bmp" />
+    <Image Include="image\4.bmp" />
+    <Image Include="image\64.bmp" />
+    <Image Include="image\8.bmp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

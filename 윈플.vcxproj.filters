@@ -45,6 +45,9 @@
     <ClCompile Include="5-4.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="5-5.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="3-2.h">
@@ -62,7 +65,13 @@
     <ClInclude Include="resource2.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
+    <ClInclude Include="5-4.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
     <ClInclude Include="5-2.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="resource3.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
   </ItemGroup>
@@ -76,12 +85,33 @@
     <ResourceCompile Include="4-3.rc">
       <Filter>리소스 파일</Filter>
     </ResourceCompile>
+    <ResourceCompile Include="5-4.rc">
+      <Filter>리소스 파일</Filter>
+    </ResourceCompile>
     <ResourceCompile Include="5-2.rc">
       <Filter>리소스 파일</Filter>
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
     <Image Include="cat.bmp">
+      <Filter>리소스 파일</Filter>
+    </Image>
+    <Image Include="image\2.bmp">
+      <Filter>리소스 파일</Filter>
+    </Image>
+    <Image Include="image\4.bmp">
+      <Filter>리소스 파일</Filter>
+    </Image>
+    <Image Include="image\8.bmp">
+      <Filter>리소스 파일</Filter>
+    </Image>
+    <Image Include="image\16.bmp">
+      <Filter>리소스 파일</Filter>
+    </Image>
+    <Image Include="image\32.bmp">
+      <Filter>리소스 파일</Filter>
+    </Image>
+    <Image Include="image\64.bmp">
       <Filter>리소스 파일</Filter>
     </Image>
   </ItemGroup>
