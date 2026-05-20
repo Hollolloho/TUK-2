@@ -24,7 +24,10 @@ void Renderer::DrawImage(HDC hDC, CImage* image, const RECT& dest)
 	int width = dest.right - dest.left;
 	int height = dest.bottom - dest.top;
 
+	int oldStretchMode = SetStretchBltMode(hDC, HALFTONE);
+	SetBrushOrgEx(hDC, 0, 0, nullptr);
 	image->Draw(hDC, dest.left, dest.top, width, height);
+	SetStretchBltMode(hDC, oldStretchMode);
 }
 
 void Renderer::DrawImageClip(HDC hDC, CImage* image, const RECT& src, const RECT& dest)
@@ -41,8 +44,11 @@ void Renderer::DrawImageClip(HDC hDC, CImage* image, const RECT& src, const RECT
 	int srcW = src.right - src.left;
 	int srcH = src.bottom - src.top;
 
+	int oldStretchMode = SetStretchBltMode(hDC, HALFTONE);
+	SetBrushOrgEx(hDC, 0, 0, nullptr);
 	image->Draw(hDC, dest.left, dest.top, destW, destH,
 		src.left, src.top, srcW, srcH);
+	SetStretchBltMode(hDC, oldStretchMode);
 
 
 }

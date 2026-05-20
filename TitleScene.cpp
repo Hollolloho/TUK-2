@@ -2,6 +2,7 @@
 #include "SceneManager.h"
 #include "ResourceManager.h"
 #include "Renderer.h"
+#include "UIButton.h"
 
 TitleScene::TitleScene(SceneManager* manager, ResourceManager* resource) 
     : sceneManager(manager), resourceManager(resource)
@@ -17,23 +18,16 @@ void TitleScene::Enter(const RECT& clientRect)
 {
     backGroundRect = clientRect;
 
-    if (startButton == nullptr)
-    {
-        titleBackground = resourceManager->GetImage(L"title.bg");
-        startButton = new UIButton();
-        RECT rt = { 100, 100, 500, 500 };
-       startButton->SetRect(rt);
-       startButton->SetText(L"새 게임");
+    titleBackground = resourceManager->GetImage(L"title.bg");
 
-        uiManager.AddUI(startButton);
-    }
+    newGame = new UIButton;
+    RECT newGameRt{ 322, 184, 422, 311 };
+    newGame->SetRect(newGameRt);
+    uiManager.AddUI(newGame);
 }
 
 void TitleScene::Finish()
 {
-    uiManager.Clear();
-
-    startButton = nullptr;
     titleBackground = nullptr;
 }
 
@@ -44,9 +38,7 @@ void TitleScene::Update(DeltaTime deltaTime)
 
 void TitleScene::Render(HDC hdc)
 {
-    RECT dest = backGroundRect;
     Renderer::DrawImage(hdc, titleBackground, backGroundRect);
-    uiManager.Render(hdc);
 }
 
 void TitleScene::OnMouseMove(int x, int y)
@@ -62,9 +54,10 @@ void TitleScene::OnMouseDown(int x, int y)
 void TitleScene::OnMouseUp(int x, int y)
 {
     uiManager.OnLButtonUp(x, y);
-
-    if (startButton != nullptr && startButton->ConsumeClick())
+    if (newGame != nullptr && newGame->ConsumeClick())
     {
         sceneManager->ChangeScene(SceneType::Lobby);
+        return;
     }
+    
 }

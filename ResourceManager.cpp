@@ -66,19 +66,9 @@ CImage* ResourceManager::GetImage(const std::wstring& key)
 void ResourceManager::LoadAll()
 {
 	// 앞에는 key, 뒤에는 로컬에서 가져올 주소
-	LoadPng(L"title.bg", L"test\\TitleBackground.png");
-	if (!LoadPng(L"lobby.bg", L"test\\LobbyBackground.png"))
-	{
-		LoadPng(L"lobby.bg", L"test\\TitleBackground.png");
-	}
-	if (!LoadPng(L"invitation.bg", L"test\\InvitationBackground.png"))
-	{
-		LoadPng(L"invitation.bg", L"test\\TitleBackground.png");
-	}
-	if (!LoadPng(L"library.bg", L"test\\LibraryBackground.png"))
-	{
-		LoadPng(L"library.bg", L"test\\TitleBackground.png");
-	}
+	LoadPng(L"title.bg", L"image\\Title\\TitleBackground.png");
+
+	LoadPng(L"lobby.bg", L"image\\Lobby\\lobbyBackGround.png");
 
 }
 

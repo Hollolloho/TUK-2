@@ -1,8 +1,8 @@
 ﻿#pragma once
 
 #include "Scene.h"
-#include "UIManager.h"
 #include "UIButton.h"
+#include "UIManager.h"
 
 class SceneManager;
 class ResourceManager;
@@ -11,9 +11,9 @@ class TitleScene : public Scene
 {
 private:
 	SceneManager* sceneManager = nullptr;
-	UIButton* startButton = nullptr;
 	ResourceManager* resourceManager = nullptr;
 	CImage* titleBackground = nullptr;
+	UIButton* newGame = nullptr;
 	UIManager uiManager;
 	RECT backGroundRect;
 	

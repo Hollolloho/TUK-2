@@ -1,7 +1,5 @@
 #pragma once
 #include "Scene.h"
-#include "UIManager.h"
-#include "UIButton.h"
 
 class ResourceManager;
 class SceneManager;
@@ -10,12 +8,7 @@ class LibraryScene :public Scene {
 	SceneManager* sceneManager = nullptr;
 	ResourceManager* resourceManager = nullptr;
 
-	UIManager uiManager;
-
 	CImage* libraryBackGround = nullptr;
-
-	UIButton* invitationButton = nullptr;
-	UIButton* lobbyButton = nullptr;
 
 	RECT backgroundRect{};
 

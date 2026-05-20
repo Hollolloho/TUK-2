@@ -21,11 +21,14 @@ HBITMAP g_hBitmap = NULL;
 HBITMAP g_hOldBitmap = NULL;
 HBRUSH g_hBackBrush = NULL;
 RECT g_clientRect = {};
+int g_mouseX = 0;
+int g_mouseY = 0;
 
 // ===============================
 // 함수 선언
 // ===============================
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+void DrawMousePosition(HDC hDC);
 
 // 임시 디버그용 (F1 눌렀을 때 마우스의 위치 및 캐릭터의 위치 표시됨)
 void DrawDebugRect(HDC hDC, const RECT& rt)
@@ -44,6 +47,18 @@ void DrawDebugRect(HDC hDC, const RECT& rt)
     DeleteObject(redPen);
 }
 
+void DrawMousePosition(HDC hDC)
+{
+    TCHAR currentXY[100]{};
+    wsprintf(currentXY, L"X: %d, Y: %d", g_mouseX, g_mouseY);
+
+    int oldBkMode = SetBkMode(hDC, TRANSPARENT);
+    COLORREF oldTextColor = SetTextColor(hDC, RGB(255, 255, 255));
+    TextOut(hDC, 10, 10, currentXY, lstrlen(currentXY));
+    SetTextColor(hDC, oldTextColor);
+    SetBkMode(hDC, oldBkMode);
+}
+
 
 // ===============================
 // 윈도우 프로시저
@@ -52,8 +67,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     HDC hDC;
     PAINTSTRUCT ps;
-
-    static bool debugMode = false;
 
     switch (msg)
     {
@@ -97,6 +110,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
+
+        g_mouseX = x;
+        g_mouseY = y;
+
         g_app.OnMouseMove(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
@@ -192,12 +209,20 @@ int WINAPI WinMain(
 
     RegisterClassEx(&WndClass);
 
+    const int clientWidth = 1920;
+    const int clientHeight = 1080;
+    RECT windowRect = { 0, 0, clientWidth, clientHeight };
+    AdjustWindowRect(&windowRect, WS_OVERLAPPEDWINDOW, FALSE);
+
+    int windowWidth = windowRect.right - windowRect.left;
+    int windowHeight = windowRect.bottom - windowRect.top;
+
     hWnd = CreateWindow(
         lpszClass,
         lpszWindowName,
         WS_OVERLAPPEDWINDOW,
-        100, 100,
-        1920, 1080,
+        0, 0,
+        windowWidth, windowHeight,
         NULL,
         NULL,
         hInstance,
@@ -243,6 +268,7 @@ int WINAPI WinMain(
 
             FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
             g_app.Render(g_hMemDC);
+            DrawMousePosition(g_hMemDC);
 
             InvalidateRect(hWnd, NULL, FALSE);
         }

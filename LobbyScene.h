@@ -1,8 +1,6 @@
 ﻿#pragma once
 
 #include "Scene.h"
-#include "UIManager.h"
-#include "UIButton.h"
 
 //전방 선언
 class SceneManager;
@@ -14,12 +12,7 @@ private:
 	SceneManager* sceneManager = nullptr;
 	ResourceManager* resourceManager = nullptr;
 
-	UIManager uiManager;
-
 	CImage* lobbyBackGround = nullptr;
-
-	UIButton* invitationButton = nullptr;
-	UIButton* libraryButton = nullptr;
 
 	RECT backgroundRect{};
 
