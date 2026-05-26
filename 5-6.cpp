@@ -33,6 +33,7 @@ struct Obstacle
 	COLORREF obsColor;
 	int centerX;
 	int centerY;
+	int obsSize;
 	bool create;
 	RECT rt;
 };
@@ -43,6 +44,7 @@ struct Bullet
 	Direct dir;
 	int centerX;
 	int centerY;
+
 	RECT rt;
 };
 
@@ -56,7 +58,7 @@ struct PackMan
 const int preySize = 10;
 const int preyCnt = 30;
 const int obsCnt = 4;
-const int obsSize = 40;
+
 const int bulletSize = 10;
 const int bulletSpeed = 10;
 const int twinMax = 3;
@@ -85,10 +87,10 @@ void SetPreyRect(Prey& prey)
 
 void SetObstacleRect(Obstacle& obs)
 {
-	obs.rt.left = obs.centerX - obsSize;
-	obs.rt.top = obs.centerY - obsSize;
-	obs.rt.right = obs.centerX + obsSize;
-	obs.rt.bottom = obs.centerY + obsSize;
+	obs.rt.left = obs.centerX - obs.obsSize;
+	obs.rt.top = obs.centerY - obs.obsSize;
+	obs.rt.right = obs.centerX + obs.obsSize;
+	obs.rt.bottom = obs.centerY + obs.obsSize;
 }
 
 void SetBullet(Bullet& bul, const PackMan& target)
@@ -141,6 +143,12 @@ COLORREF MakeRandomColor()
 {
 	uniform_int_distribution<int> rndC(0, 255);
 	return RGB(rndC(gen), rndC(gen), rndC(gen));
+}
+
+void MakeRandomSize(Obstacle& obs)
+{
+	uniform_int_distribution<int> rndS(10, 40);
+	obs.obsSize = rndS(gen);
 }
 
 void ReverseDir(Direct& dir)
@@ -466,6 +474,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	static int dx, dy;
 	static int checkBullet{};
 	static int bulletDelay{};
+	static int checkObs[obsCnt]{};
+
 
 	static bool movePack = false;
 	static bool fireBullet = false;
@@ -505,10 +515,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				RECT compareRt{};
 				RECT candidateRt{};
 
-				candidateRt.left = posX - obsSize;
-				candidateRt.top = posY - obsSize;
-				candidateRt.right = posX + obsSize;
-				candidateRt.bottom = posY + obsSize;
+				MakeRandomSize(obs[i]);
+
+				candidateRt.left = posX - obs[i].obsSize;
+				candidateRt.top = posY - obs[i].obsSize;
+				candidateRt.right = posX + obs[i].obsSize;
+				candidateRt.bottom = posY + obs[i].obsSize;
 
 				if (IntersectRect(&compareRt, &packMan[0].rt, &candidateRt))
 				{
@@ -552,6 +564,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		case 'a':
 		{
 			prey.clear();
+			AddPrey();
 			break;
 		}
 		case 't':
@@ -668,8 +681,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				for (int i = (int)bullet.size() - 1; i >= 0; --i) {
 					if (obs[j].create && IntersectRect(&compareRt, &obs[j].rt, &bullet[i].rt))
 					{
-						obs[j].create = false;
-						bullet.erase(bullet.begin() + i);
+						if (obs[j].obsSize < 10)
+						{
+							obs[j].create = false;
+							bullet.erase(bullet.begin() + i);
+						}
+						else if (obs[j].obsSize > 10 && obs[j].obsSize < 20)
+						{
+							checkObs[]
+						}
 					}
 				}
 			}

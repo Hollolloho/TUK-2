@@ -6,7 +6,7 @@
 using namespace std;
 
 HINSTANCE g_hInst;
-LPCTSTR lpszClass = L"WindowProgramming57";
+LPCTSTR lpszClass = L"WindowProgramming5-7";
 LPCTSTR lpszWindowName = L"Practice 5-7";
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -63,9 +63,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	const int timerMove = 1;
 	const int timerAni = 2;
 	const int playerW = 100;
-	const int playerH = 88;
+	const int playerH = 80;
 	const int monsterW = 62;
-	const int monsterH = 53;
+	const int monsterH = 45;
 	const int jumpMaxFrame = 24;
 
 	switch (msg)
@@ -184,8 +184,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 		if (wParam == VK_LEFT) leftKey = false;
 		if (wParam == VK_RIGHT) rightKey = false;
-		if (wParam == VK_UP) upKey = false;
-		if (wParam == VK_DOWN) downKey = false;
 		if (wParam == 'K' || wParam == 'k') sit = false;
 		break;
 	}
@@ -280,11 +278,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 				int lift;
 				if (jumpFrame <= jumpMaxFrame / 2)
 				{
-					lift = jumpFrame * 8;
+					lift = jumpFrame * 20;
 				}
 				else
 				{
-					lift = (jumpMaxFrame - jumpFrame) * 8;
+					lift = (jumpMaxFrame - jumpFrame) * 5;
 				}
 				OffsetRect(&drawPlayer, 0, -lift);
 			}
