@@ -27,6 +27,11 @@ void Application::OnMouseUp(int x, int y)
 	game.OnMouseUp(x, y);
 }
 
+void Application::OnRightMouseDown(int x, int y)
+{
+	game.OnRightMouseDown(x, y);
+}
+
 void Application::OnMouseMove(int x, int y)
 {
 	game.OnMouseMove(x, y);

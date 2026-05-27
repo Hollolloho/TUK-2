@@ -52,6 +52,11 @@ void Game::OnMouseUp(int x, int y)
     sceneManager.OnMouseUp(x, y);
 }
 
+void Game::OnRightMouseDown(int x, int y)
+{
+    sceneManager.OnRightMouseDown(x, y);
+}
+
 void Game::OnMouseMove(int x, int y)
 {
     sceneManager.OnMouseMove(x, y);

@@ -67,10 +67,55 @@ void ResourceManager::LoadAll()
 {
 	// 앞에는 key, 뒤에는 로컬에서 가져올 주소
 	LoadPng(L"title.bg", L"test\\TitleBackground.png");
-	if (!LoadPng(L"lobby.bg", L"test\\LobbyBackground.png"))
+	if (!LoadPng(L"lobby.bg", L"test\\Lobby.png"))
 	{
 		LoadPng(L"lobby.bg", L"test\\TitleBackground.png");
 	}
+	if (!LoadPng(L"battle.bg", L"test\\KetherMap.png"))
+	{
+		LoadPng(L"battle.bg", L"test\\TitleBackground.png");
+	}
+	LoadPng(L"pete.standing", L"test\\Pete\\Pete_Standing.png");
+	LoadPng(L"pete.move", L"test\\Pete\\Pete_Move.png");
+	LoadPng(L"pete.slash", L"test\\Pete\\Pete_Slash.png");
+	LoadPng(L"pete.penetrate", L"test\\Pete\\Pete_Penetrate.png");
+	LoadPng(L"pete.hit", L"test\\Pete\\Pete_Hit.png");
+	LoadPng(L"pete.guard", L"test\\Pete\\Pete_Guard.png");
+	LoadPng(L"pete.evade", L"test\\Pete\\Pete_Evade.png");
+	LoadPng(L"pete.damaged", L"test\\Pete\\Pete_Damaged.png");
+	LoadPng(L"lenny.standing", L"test\\Lenny\\Lenny_Standing.png");
+	LoadPng(L"lenny.move", L"test\\Lenny\\Lenny_Move.png");
+	LoadPng(L"lenny.slash", L"test\\Lenny\\Lenny_Slash.png");
+	LoadPng(L"lenny.penetrate", L"test\\Lenny\\Lenny_Penetrate.png");
+	LoadPng(L"lenny.hit", L"test\\Lenny\\Lenny_Hit.png");
+	LoadPng(L"lenny.guard", L"test\\Lenny\\Lenny_Guard.png");
+	LoadPng(L"lenny.evade", L"test\\Lenny\\Lenny_Evade.png");
+	LoadPng(L"lenny.damaged", L"test\\Lenny\\Lenny_Damaged.png");
+	LoadPng(L"mangchi.standing", L"test\\Mangchi\\MangChi_Standing.png");
+	LoadPng(L"mangchi.move", L"test\\Mangchi\\MangChi_Move.png");
+	LoadPng(L"mangchi.slash", L"test\\Mangchi\\MangChi_Slash.png");
+	LoadPng(L"mangchi.penetrate", L"test\\Mangchi\\MangChi_Penetrate.png");
+	LoadPng(L"mangchi.hit", L"test\\Mangchi\\MangChi_Hit.png");
+	LoadPng(L"mangchi.guard", L"test\\Mangchi\\MangChi_Guard.png");
+	LoadPng(L"mangchi.evade", L"test\\Mangchi\\MangChi_Evade.png");
+	LoadPng(L"mangchi.damaged", L"test\\Mangchi\\MangChi_Damaged.png");
+	LoadPng(L"roland.standing", L"test\\Roland\\Roland_Standing.png");
+	LoadPng(L"roland.move", L"test\\Roland\\Roland_Move.png");
+	LoadPng(L"roland.slash", L"test\\Roland\\Roland_Slash.png");
+	LoadPng(L"roland.penetrate", L"test\\Roland\\Roland_Penetrate.png");
+	LoadPng(L"roland.hit", L"test\\Roland\\Roland_Hit.png");
+	LoadPng(L"roland.guard", L"test\\Roland\\Roland_Guard.png");
+	LoadPng(L"roland.evade", L"test\\Roland\\Roland_Evade.png");
+	LoadPng(L"roland.damaged", L"test\\Roland\\Roland_Damaged.png");
+	LoadPng(L"ui.card", L"test\\Card.png");
+	LoadPng(L"ui.dice", L"test\\dice.png");
+	LoadPng(L"ui.cursor.default", L"test\\MouseCursor1.png");
+	LoadPng(L"ui.cursor.click", L"test\\MouseCursor3.png");
+	LoadPng(L"icon.slash", L"test\\slash.png");
+	LoadPng(L"icon.penetrate", L"test\\penetrate.png");
+	LoadPng(L"icon.hit", L"test\\hit.png");
+	LoadPng(L"icon.guard", L"test\\guard.png");
+	LoadPng(L"icon.evade", L"test\\evade.png");
 	if (!LoadPng(L"invitation.bg", L"test\\InvitationBackground.png"))
 	{
 		LoadPng(L"invitation.bg", L"test\\TitleBackground.png");
