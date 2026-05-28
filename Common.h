@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 #include <atlimage.h>
-#include <map>
 #include <chrono>
 #include <thread>
 

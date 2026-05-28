@@ -6,6 +6,7 @@ void UIBase::Update()
 
 void UIBase::Render(HDC hDC)
 {
+
 }
 
 // 마우스가 올라갔는지 아닌지 검사

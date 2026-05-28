@@ -65,6 +65,12 @@ void UIButton::Render(HDC hDC)
 	);
 }
 
+
+ButtonState UIButton::GetState() const
+{
+	return state;
+}
+
 void UIButton::OnMouseMove(int x, int y)
 {
 	if (!enabled)

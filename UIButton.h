@@ -20,6 +20,7 @@ public:
     const std::wstring& GetText() const;
 
     bool ConsumeClick();
+    ButtonState GetState() const;
 
     void Render(HDC hDC) override;
     void OnMouseMove(int x, int y) override;

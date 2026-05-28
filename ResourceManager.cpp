@@ -66,9 +66,39 @@ CImage* ResourceManager::GetImage(const std::wstring& key)
 void ResourceManager::LoadAll()
 {
 	// 앞에는 key, 뒤에는 로컬에서 가져올 주소
+
+	//타이틀 로드
 	LoadPng(L"title.bg", L"image\\Title\\TitleBackground.png");
 
+	//새 게임 애니메이션
+	LoadPng(L"startGame1.bg", L"image\\Title\\StartGame\\frame_001.png");
+	LoadPng(L"startGame2.bg", L"image\\Title\\StartGame\\frame_002.png");
+	LoadPng(L"startGame3.bg", L"image\\Title\\StartGame\\frame_003.png");
+	LoadPng(L"startGame4.bg", L"image\\Title\\StartGame\\frame_004.png");
+	LoadPng(L"startGame5.bg", L"image\\Title\\StartGame\\frame_005.png");
+	LoadPng(L"startGame6.bg", L"image\\Title\\StartGame\\frame_006.png");
+	LoadPng(L"startGame7.bg", L"image\\Title\\StartGame\\frame_007.png");
+	LoadPng(L"startGame8.bg", L"image\\Title\\StartGame\\frame_008.png");
+
+	//나가기 애니메이션
+	LoadPng(L"quitGame1.bg", L"image\\Title\\Exit\\frame_001.png");
+	LoadPng(L"quitGame2.bg", L"image\\Title\\Exit\\frame_002.png");
+	LoadPng(L"quitGame3.bg", L"image\\Title\\Exit\\frame_003.png");
+	LoadPng(L"quitGame4.bg", L"image\\Title\\Exit\\frame_004.png");
+	LoadPng(L"quitGame5.bg", L"image\\Title\\Exit\\frame_005.png");
+	LoadPng(L"quitGame6.bg", L"image\\Title\\Exit\\frame_006.png");
+	LoadPng(L"quitGame7.bg", L"image\\Title\\Exit\\frame_007.png");
+	LoadPng(L"quitGame8.bg", L"image\\Title\\Exit\\frame_008.png");
+	
+	// 로비 로드
 	LoadPng(L"lobby.bg", L"image\\Lobby\\lobbyBackGround.png");
+
+	// 초대장 로드
+	LoadPng(L"invitation.bg", L"image\\Invitation\\invitationBackGround.png");
+	LoadPng(L"selectStage.bg", L"image\\Invitation\\selectStage.png");
+
+	// 도서관 로드
+	LoadPng(L"library.bg", L"image\\Library\\library.png");
 
 }
 

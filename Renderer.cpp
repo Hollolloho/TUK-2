@@ -49,6 +49,4 @@ void Renderer::DrawImageClip(HDC hDC, CImage* image, const RECT& src, const RECT
 	image->Draw(hDC, dest.left, dest.top, destW, destH,
 		src.left, src.top, srcW, srcH);
 	SetStretchBltMode(hDC, oldStretchMode);
-
-
 }
