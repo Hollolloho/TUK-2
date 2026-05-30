@@ -18,6 +18,7 @@ public:
 
 	virtual void OnMouseDown(int x, int y);
 	virtual void OnMouseUp(int x, int y);
+	virtual void OnRightMouseDown(int x, int y);
 	virtual void OnMouseMove(int x, int y);
 	virtual void OnKeyDown(WPARAM key);
 };

@@ -131,6 +131,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="BattleDice.h" />
+    <ClInclude Include="BattlePage.h" />
     <ClInclude Include="BattleScene.h" />
     <ClInclude Include="BattleUnit.h" />
     <ClInclude Include="CharacterData.h" />
@@ -161,7 +163,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
+    <ClCompile Include="BattleDice.cpp" />
+    <ClCompile Include="BattlePage.cpp" />
     <ClCompile Include="BattleScene.cpp" />
+    <ClCompile Include="BattleUnit.cpp" />
     <ClCompile Include="GameDataManager.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="InvitationScene.cpp" />
@@ -178,6 +183,8 @@
     <ClCompile Include="ResultScene.cpp" />
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SceneManager.cpp" />
+    <ClCompile Include="CorePageData.cpp" />
+    <ClCompile Include="SkillData.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="UIBase.cpp" />
     <ClCompile Include="UIButton.cpp" />

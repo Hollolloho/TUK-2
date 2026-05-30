@@ -99,6 +99,12 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BattleDice.h">
+      <Filter>Game\04.Data\Battle</Filter>
+    </ClInclude>
+    <ClInclude Include="BattlePage.h">
+      <Filter>Game\04.Data\Battle</Filter>
+    </ClInclude>
     <ClInclude Include="Application.h">
       <Filter>Game\00. Core\Application</Filter>
     </ClInclude>
@@ -176,6 +182,12 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BattleDice.cpp">
+      <Filter>Game\04.Data\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattlePage.cpp">
+      <Filter>Game\04.Data\Battle</Filter>
+    </ClCompile>
     <ClCompile Include="Application.cpp">
       <Filter>Game\00. Core\Application</Filter>
     </ClCompile>
@@ -235,6 +247,15 @@
     </ClCompile>
     <ClCompile Include="InputManager.cpp">
       <Filter>Game\01. Manager\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleUnit.cpp">
+      <Filter>Game\04.Data\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="CorePageData.cpp">
+      <Filter>Game\04.Data\CorePageData</Filter>
+    </ClCompile>
+    <ClCompile Include="SkillData.cpp">
+      <Filter>Game\04.Data\SkillData</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

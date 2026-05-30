@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <string>
+#include <vector>
 
 // minDice, maxDice로 최저 최대 주사위 수 확인
 
@@ -8,8 +9,35 @@
 enum class SkillType
 {
 	Attack,
-	Defense,
+	Defence,
+	AreaAttack,
+	Counter
+};
+
+enum class DiceFaceType
+{
+	Slash,
+	Penetrate,
+	Hit,
+	Block,
 	Evade
+};
+
+enum class BattlePageGroup
+{
+	Tutorial,
+	Rats,
+	BlackSilence,
+	Xiao,
+	Index
+};
+
+struct DiceData
+{
+	SkillType skillType = SkillType::Attack;
+	DiceFaceType faceType = DiceFaceType::Slash;
+	int minDice = 0;
+	int maxDice = 0;
 };
 
 struct SkillData
@@ -18,9 +46,7 @@ struct SkillData
 	std::wstring name = L"";
 
 	int cost = 0;
+	BattlePageGroup group = BattlePageGroup::Tutorial;
 
-	SkillType type = SkillType::Attack;
-
-	int minDice = 0;
-	int maxDice = 0;
+	std::vector<DiceData> dices;
 };

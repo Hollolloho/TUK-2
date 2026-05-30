@@ -62,7 +62,7 @@ void SceneManager::ChangeScene(SceneType type)
         currentScene = new PlacementScene(this);
         break;
     case SceneType::Battle:
-        currentScene = new BattleScene(this);
+        currentScene = new BattleScene(this, resourceManager);
         break;
 
     case SceneType::Result:
@@ -105,6 +105,14 @@ void SceneManager::OnMouseUp(int x, int y)
        {
            currentScene->OnMouseUp(x, y);
        }
+}
+
+void SceneManager::OnRightMouseDown(int x, int y)
+{
+    if (currentScene != nullptr)
+    {
+        currentScene->OnRightMouseDown(x, y);
+    }
 }
 
 void SceneManager::OnMouseMove(int x, int y)

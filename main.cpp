@@ -4,6 +4,7 @@
 
 
 #include <windows.h>
+#include <atlimage.h>
 #include "Application.h"
 
 
@@ -20,7 +21,13 @@ HDC g_hMemDC = NULL;
 HBITMAP g_hBitmap = NULL;
 HBITMAP g_hOldBitmap = NULL;
 HBRUSH g_hBackBrush = NULL;
+HFONT g_hGameFont = NULL;
+HFONT g_hOldFont = NULL;
 RECT g_clientRect = {};
+CImage g_defaultCursorImage;
+CImage g_clickCursorImage;
+POINT g_mousePosition = {};
+bool g_isMouseDown = false;
 
 // ===============================
 // 함수 선언
@@ -60,6 +67,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_CREATE:
     {
         g_app.Init(hWnd);
+        ShowCursor(FALSE);
+
+        AddFontResourceEx(
+            L"test\\font\\Arita_Buri_KR\\Arita Buri KR\\AritaBuriKR-Medium.ttf",
+            FR_PRIVATE,
+            0
+        );
+        g_defaultCursorImage.Load(L"test\\MouseCursor1.png");
+        g_clickCursorImage.Load(L"test\\MouseCursor3.png");
+        GetCursorPos(&g_mousePosition);
+        ScreenToClient(hWnd, &g_mousePosition);
 
         HDC hDC = GetDC(hWnd);
         GetClientRect(hWnd, &g_clientRect);
@@ -74,6 +92,22 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         g_hBackBrush = CreateSolidBrush(RGB(255, 255, 255));
         FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
 
+        g_hGameFont = CreateFont(
+            22, 0, 0, 0,
+            FW_SEMIBOLD,
+            FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            ANTIALIASED_QUALITY,
+            DEFAULT_PITCH | FF_DONTCARE,
+            L"Arita Buri KR"
+        );
+        if (g_hGameFont != NULL)
+        {
+            g_hOldFont = (HFONT)SelectObject(g_hMemDC, g_hGameFont);
+        }
+
         ReleaseDC(hWnd, hDC);
         break;
     }
@@ -81,6 +115,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
+        g_mousePosition = { x, y };
+        g_isMouseDown = true;
         g_app.OnMouseDown(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
@@ -89,7 +125,18 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
+        g_mousePosition = { x, y };
+        g_isMouseDown = false;
         g_app.OnMouseUp(x, y);
+        InvalidateRect(hWnd, NULL, FALSE);
+        return 0;
+    }
+    case WM_RBUTTONDOWN:
+    {
+        int x = LOWORD(lParam);
+        int y = HIWORD(lParam);
+        g_mousePosition = { x, y };
+        g_app.OnRightMouseDown(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }
@@ -97,6 +144,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
+        g_mousePosition = { x, y };
         g_app.OnMouseMove(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
@@ -127,6 +175,35 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }
     case WM_DESTROY:
     {
+        ShowCursor(TRUE);
+
+        if (g_hMemDC != NULL && g_hOldFont != NULL)
+        {
+            SelectObject(g_hMemDC, g_hOldFont);
+            g_hOldFont = NULL;
+        }
+
+        if (g_hGameFont != NULL)
+        {
+            DeleteObject(g_hGameFont);
+            g_hGameFont = NULL;
+        }
+
+        RemoveFontResourceEx(
+            L"test\\font\\Arita_Buri_KR\\Arita Buri KR\\AritaBuriKR-Medium.ttf",
+            FR_PRIVATE,
+            0
+        );
+
+        if (!g_defaultCursorImage.IsNull())
+        {
+            g_defaultCursorImage.Destroy();
+        }
+        if (!g_clickCursorImage.IsNull())
+        {
+            g_clickCursorImage.Destroy();
+        }
+
         if (g_hMemDC != NULL && g_hOldBitmap != NULL)
         {
             SelectObject(g_hMemDC, g_hOldBitmap);
@@ -243,6 +320,12 @@ int WINAPI WinMain(
 
             FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
             g_app.Render(g_hMemDC);
+
+            CImage& cursorImage = g_isMouseDown ? g_clickCursorImage : g_defaultCursorImage;
+            if (!cursorImage.IsNull())
+            {
+                cursorImage.Draw(g_hMemDC, g_mousePosition.x, g_mousePosition.y);
+            }
 
             InvalidateRect(hWnd, NULL, FALSE);
         }

@@ -30,6 +30,7 @@ public:
 
     void OnMouseDown(int x, int y);
     void OnMouseUp(int x, int y);
+    void OnRightMouseDown(int x, int y);
     void OnMouseMove(int x, int y);
     void OnKeyDown(WPARAM wParam);
 };
