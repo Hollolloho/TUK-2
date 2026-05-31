@@ -10,6 +10,7 @@ void Scene::Enter(const RECT& rt)
 
 void Scene::Finish()
 {
+
 }
 
 void Scene::OnMouseDown(int x, int y)

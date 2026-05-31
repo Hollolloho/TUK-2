@@ -1,8 +1,10 @@
 ﻿#include "PlacementScene.h"
+#include "ResourceManager.h"
 #include "SceneManager.h"
+#include "Renderer.h"
 
-PlacementScene::PlacementScene(SceneManager* manager)
-    : sceneManager(manager)
+PlacementScene::PlacementScene(SceneManager* manager, ResourceManager* resource)
+    : sceneManager(manager), resourceManager(resource)
 {
 }
 
@@ -12,6 +14,58 @@ PlacementScene::~PlacementScene()
 
 void PlacementScene::Enter(const RECT& rt)
 {
+    stage = sceneManager->GetStageState();
+
+    if (stage == StageState::Mouse)
+    {
+        placementScene = resourceManager->GetImage(L"placementMouse.bg");
+    }
+    else if (stage == StageState::Command)
+    {
+        placementScene = resourceManager->GetImage(L"placementCommand.bg");
+    }
+    else if(stage == StageState::Xiao)
+    {
+        placementScene = resourceManager->GetImage(L"placementXiao.bg");
+    }
+
+    backGroundRt = rt;
+
+    startButton = new UIButton;
+    startButtonRt = { 692, 21, 1224, 100 };
+    startButton->SetRect(startButtonRt);
+    uiManager.AddUI(startButton);
+
+    quitButton = new UIButton;
+    quitButtonRt = { 902, 990, 1016, 1023 };
+    quitButton->SetRect(quitButtonRt);
+    uiManager.AddUI(quitButton);
+
+    rollandButton = new UIButton;
+    allyRt[0] = { 1394, 65, 1498, 279 };
+    rollandButton->SetRect(allyRt[0]);
+    uiManager.AddUI(rollandButton);
+
+    secondAllyButton = new UIButton;
+    allyRt[1] = { 1503, 65, 1600, 279 };
+    secondAllyButton->SetRect(allyRt[1]);
+    uiManager.AddUI(secondAllyButton);
+
+    peatButton = new UIButton;
+    enemyRt[0] = { 13, 70, 113 ,283 };
+    peatButton->SetRect(enemyRt[0]);
+    uiManager.AddUI(peatButton);
+
+    reniButton = new UIButton;
+    enemyRt[1] = { 117, 70 ,217, 273 };
+    reniButton->SetRect(enemyRt[1]);
+    uiManager.AddUI(reniButton);
+
+    hammerButton = new UIButton;
+    enemyRt[2] = { 225, 75, 320, 271 };
+    hammerButton->SetRect(enemyRt[2]);
+    uiManager.AddUI(hammerButton);
+
 }
 
 void PlacementScene::Finish()
@@ -20,16 +74,52 @@ void PlacementScene::Finish()
 
 void PlacementScene::Update(DeltaTime deltaTime)
 {
-    (void)deltaTime;
+    elapsedTime += deltaTime;
+
+    t = duration / elapsedTime;
+
+    if (t >= 1.0f)
+    {
+       t = 1.0f;
+    }
+
+
 }
 
 void PlacementScene::Render(HDC hDC)
 {
-    TextOut(hDC, 100, 100, L"Placement Scene", lstrlen(L"Placement Scene"));
-    TextOut(hDC, 100, 150, L"Click to Battle Scene", lstrlen(L"Click to Battle Scene"));
+    Renderer::DrawImage(hDC, placementScene, backGroundRt);
+
+    uiManager.Render(hDC);
 }
 
 void PlacementScene::OnMouseDown(int x, int y)
 {
-    sceneManager->ChangeScene(SceneType::Battle);
+    uiManager.OnLButtonDown(x, y);
+}
+
+void PlacementScene::OnMouseMove(int x, int y)
+{
+    uiManager.OnMouseMove(x, y);
+}
+
+void PlacementScene::OnMouseUp(int x, int y)
+{
+    uiManager.OnLButtonUp(x, y);
+    if (startButton != nullptr && startButton->ConsumeClick())
+    {
+        sceneManager->ChangeScene(SceneType::Battle);
+        return;
+    }
+    if (quitButton != nullptr && quitButton->ConsumeClick())
+    {
+        sceneManager->ChangeScene(SceneType::Invitation);
+        return;
+    }
+    if (rollandButton != nullptr && rollandButton->ConsumeClick())
+    {
+        allyOverlay = AllyOverlay::Rolland;
+        return;
+    }
+    
 }

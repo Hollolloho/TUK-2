@@ -1,3 +1,14 @@
+---
+memoc: true
+type: core
+scope: project-memory
+created: 2026-05-24T13:29:45
+updated: 2026-05-24T13:29:45
+status: active
+tags:
+  - memoc
+  - memoc/core
+---
 # Done Checklist
 
 Run through this before saying substantial work is complete.
@@ -14,8 +25,8 @@ Run through this before saying substantial work is complete.
 - [ ] `.memoc/02-current-project-state.md` reflects the new status.
 - [ ] `.memoc/03-decisions.md` updated if a durable decision was made.
 - [ ] `.memoc/04-handoff.md` updated if work is incomplete or risky.
-- [ ] `.memoc/log.md` has a new entry for meaningful work.
-- [ ] Relevant `.memoc/systems/*.md` or wiki pages updated.
+- [ ] Meaningful shared work has a `.memoc/worklog/<actor>/YYYY-MM/*.md` entry.
+- [ ] Relevant `.memoc/wiki/project/*.md` or `.memoc/wiki/knowledge/*.md` pages updated.
 
 ## Communication
 

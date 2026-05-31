@@ -1,5 +1,6 @@
-﻿#pragma once
+#pragma once
 
+#include "Common.h"
 #include "Scene.h"
 #include "UIButton.h"
 #include "UIManager.h"
@@ -7,44 +8,49 @@
 class SceneManager;
 class ResourceManager;
 
-enum class ExpantState
+enum class State
 {
 	None,
-	Expand
+	FadeIn,
+	Change,
+	Select
 };
-
 
 class InvitationScene : public Scene
 {
 private:
 	SceneManager* sceneManager = nullptr;
-
 	ResourceManager* resourceManager = nullptr;
 
 	CImage* invitationBackground = nullptr;
-	RECT backGroundRect;
+	CImage* overlayBackground = nullptr;
+	CImage* changeOverlay = nullptr;
 
-	ExpantState state = ExpantState::None;
-	int selectedIndex = -1;
-	float elapsedTime = 0.0f;
-	float duration = 0.6f;
-	float zoomT = 0.0f;
+	RECT backGroundRect;
 
 	UIButton* lobbyButton = nullptr;
 	UIButton* libraryButton = nullptr;
+	UIButton* selectBook = nullptr;
+	UIButton* sentInvitation = nullptr;
 	UIButton* selectEnemy[3]{ nullptr };
 
 	RECT selectRt[3]{};
-	RECT zoomSrcRt[3]{};
-	RECT zoomStartRt[3]{};
-	RECT zoomEndRt[3]{};
+	
+	RECT selectOverlaySrcRt{};
+	RECT selectOverlayRt{};
 
 	UIManager uiManager;
-	
-	float EaseOutCubic(float t);
-	int LerpInt(int start, int end, float t);
-	RECT LerpRect(const RECT& start, const RECT& end, float t);
-	float Clamp01(float t);
+
+	State state = State::None;
+	StageState stageState = StageState::None;
+	int selectedIndex = -1;
+
+	// 매 프레임 더해야 하는시간은 elapsedTime임
+
+	float elapsedTime = 0.0f; // 현재까지 흐른 시간
+	float duration = 0.8f;	// 총 애니메이션 진행 시간
+	float t = 0.0f;	// 진행률 (0~1까지)
+	BYTE alpha{};	// BYTE는 RGB 색상값을 다룰 때 사용함
 
 public:
 	InvitationScene(SceneManager* manager, ResourceManager* resource);

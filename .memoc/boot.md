@@ -1,3 +1,14 @@
+---
+memoc: true
+type: core
+scope: project-memory
+created: 2026-05-24T13:29:45
+updated: 2026-05-24T13:29:45
+status: active
+tags:
+  - memoc
+  - memoc/core
+---
 # Agent Boot
 
 On-demand reference only. The entry-file managed block is authoritative.
@@ -13,10 +24,9 @@ On-demand reference only. The entry-file managed block is authoritative.
 | `.memoc/01-agent-workflow.md` | When update routing is unclear |
 | `.memoc/05-done-checklist.md` | Before finishing substantial work |
 | `.memoc/03-decisions.md` | When a durable decision was made |
-| `.memoc/log.md` | For append-only history |
 | `.memoc/memoc-usage.md` | For command details |
-| `.memoc/systems/*.md` | Before touching a specific subsystem |
-| `.memoc/wiki/*.md` | For synthesized project knowledge |
+| `.memoc/wiki/project/*.md` | Before touching a specific subsystem |
+| `.memoc/wiki/knowledge/*.md` | For source-backed concepts and external knowledge |
 | `llms.txt` | For full project file map |
 
 ## Search First

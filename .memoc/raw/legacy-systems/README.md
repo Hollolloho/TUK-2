@@ -1,3 +1,14 @@
+---
+memoc: true
+type: raw
+scope: project-memory
+created: 2026-05-24T07:17:08
+updated: 2026-05-24T07:17:08
+status: active
+tags:
+  - memoc
+  - memoc/raw
+---
 # Systems
 
 Subsystem documentation for agents.

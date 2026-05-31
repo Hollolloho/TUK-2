@@ -25,13 +25,6 @@ void LobbyScene::Enter(const RECT& clientRect)
 	invitationButton->SetVisible(true);
 	uiManager.AddUI(invitationButton);
 
-	bookButton = new UIButton;
-	RECT bookRt = { 22, 424, 224, 487 };
-	bookButton->SetRect(bookRt);
-	bookButton->SetText(L"책 연소");
-	bookButton->SetVisible(true);
-	uiManager.AddUI(bookButton);
-
 	libraryButton = new UIButton;
 	RECT libraryRt = { 22, 514, 169, 580 };
 	libraryButton->SetRect(libraryRt);
@@ -45,7 +38,7 @@ void LobbyScene::Finish()
 	lobbyBackGround = nullptr;
 	uiManager.Clear();
 	invitationButton = nullptr;
-	bookButton = nullptr;
+	
 	libraryButton = nullptr;
 }
 
@@ -78,11 +71,6 @@ void LobbyScene::OnMouseUp(int x, int y)
 	if (invitationButton != nullptr && invitationButton->ConsumeClick())
 	{
 		sceneManager->ChangeScene(SceneType::Invitation);
-		return;
-	}
-	if (bookButton != nullptr && bookButton->ConsumeClick())
-	{
-		//sceneManager->ChangeScene(SceneType::)
 		return;
 	}
 	if (libraryButton != nullptr && libraryButton->ConsumeClick())

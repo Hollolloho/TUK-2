@@ -133,6 +133,9 @@
   <ItemGroup>
     <ClInclude Include="BattleScene.h" />
     <ClInclude Include="BattleUnit.h" />
+    <ClInclude Include="CCamera.h">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+    </ClInclude>
     <ClInclude Include="CharacterData.h" />
     <ClInclude Include="Common.h" />
     <ClInclude Include="Application.h" />
@@ -146,7 +149,9 @@
     <ClInclude Include="LobbyScene.h">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
     </ClInclude>
-    <ClInclude Include="PlacementScene.h" />
+    <ClInclude Include="PlacementScene.h">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+    </ClInclude>
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="ResourceManager.h" />
     <ClInclude Include="ResultScene.h" />
@@ -162,6 +167,9 @@
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="BattleScene.cpp" />
+    <ClCompile Include="Ccamera.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="GameDataManager.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="InvitationScene.cpp" />
@@ -171,7 +179,9 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="PlacementScene.cpp" />
+    <ClCompile Include="PlacementScene.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="PlayerData.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="ResourceManager.cpp" />

@@ -1,3 +1,14 @@
+---
+memoc: true
+type: core
+scope: project-memory
+created: 2026-05-24T13:29:45
+updated: 2026-05-24T13:29:45
+status: active
+tags:
+  - memoc
+  - memoc/core
+---
 # Project Brief
 
 This is the shortest project summary for a fresh agent. Keep it factual and easy to scan.
@@ -5,7 +16,7 @@ This is the shortest project summary for a fresh agent. Keep it factual and easy
 ## Identity
 
 <!-- memoc:identity:start -->
-- Project name: `WINPRO-T`
+- Project name: `Window_Programming_TermProgramming`
 - Detected stack: Not detected
 <!-- memoc:identity:end -->
 
@@ -16,7 +27,7 @@ _Not set yet._
 ## How To Approach
 
 - Start from `session-summary.md`; search before opening more files.
-- Open status, handoff, rules, map, systems, or wiki docs only when the task needs them.
+- Open status, handoff, rules, map, project wiki, or knowledge wiki only when the task needs them.
 - After durable work, update the smallest relevant memory set.
 - Do not treat generated output folders as source unless the user explicitly asks.
 

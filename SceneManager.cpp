@@ -59,12 +59,11 @@ void SceneManager::ChangeScene(SceneType type)
         currentScene = new LibraryScene(this, resourceManager);
         break;
     case SceneType::Placement:
-        currentScene = new PlacementScene(this);
+        currentScene = new PlacementScene(this, resourceManager);
         break;
     case SceneType::Battle:
         currentScene = new BattleScene(this);
         break;
-
     case SceneType::Result:
         currentScene = new ResultScene(this);
         break;

@@ -1,3 +1,14 @@
+---
+memoc: true
+type: state
+scope: project-memory
+created: 2026-05-24T07:17:08
+updated: 2026-05-24T07:17:08
+status: active
+tags:
+  - memoc
+  - memoc/state
+---
 # Agent Handoff
 
 Last synced: 2026-05-20T09:17:32

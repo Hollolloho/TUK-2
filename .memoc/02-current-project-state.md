@@ -1,21 +1,39 @@
+---
+memoc: true
+type: state
+scope: project-memory
+created: 2026-05-24T07:17:08
+updated: 2026-05-24T07:17:08
+status: active
+tags:
+  - memoc
+  - memoc/state
+---
 # Current Project State
 
-Last synced: 2026-05-20T09:17:32
+Last synced: 2026-05-31T22:02:00
 
 ## Current Status
 
-_See Project Snapshot below. Keep only current human-written status notes here._
+- `ResourceManager` caches images with `std::map<std::wstring, CImage*>`.
+- `TitleScene` builds a local frame vector from individual `GetImage()` keys when animation starts.
+- `TitleScene` advances `currentFrameIndex` every 0.083 seconds with delta-time accumulation.
+- Lobby/Invitation/Library now use visible temporary `UIButton` hitboxes for scene transitions.
+- `InvitationScene` enemy buttons use a single `selectedIndex` plus fade `state`; empty-area clicks preserve the current overlay selection.
+- `StageState` is shared from `Common.h`; `InvitationScene`, `PlacementScene`, and `BattleScene` include it directly.
+- Debug x64 build passes with 0 warnings and 0 errors.
 
 ## Project Snapshot
 
 <!-- memoc:snapshot:start -->
-- Last synced: 2026-05-20T09:17:32
+- Last synced: 2026-05-24T13:29:45
 - Detected stack: Not detected
 
 ### Source Directories
 
-- `.memoc-upgrade-temp`
+- `.claude`
 - `.vs`
+- `Debug`
 - `image`
 - `Window_P.044c2350`
 - `x64`
@@ -23,20 +41,20 @@ _See Project Snapshot below. Keep only current human-written status notes here._
 
 ## Open Tasks
 
-_None yet._
+- Add `titleSetting1.bg` etc. frame loads when setting animation assets exist.
 
 ## Completed Tasks
 
-See `.memoc/log.md` for full history.
+See `.memoc/worklog/` for full shared activity history.
 
 ## Commands
 
-_None recorded yet._
+- `MSBuild.exe Window_Programming_TermProgramming.vcxproj /p:Configuration=Debug /p:Platform=x64 /m`
 
 ## Notes
 
-_None yet._
+- Invitation/Library return to Lobby via ESC or the visible upper-left temporary button.
 
 ## Change Log
 
-See `.memoc/log.md`.
+See `.memoc/worklog/` and generated `.memoc/activity.md`.

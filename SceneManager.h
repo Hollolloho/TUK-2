@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Common.h"
 #include "Scene.h"
@@ -12,6 +12,7 @@ class SceneManager
 private:
     Scene* currentScene = nullptr;
     ResourceManager* resourceManager = nullptr;
+    StageState currentState = StageState::None;
     GameDataManager* gameDataManager = nullptr;
     PlayerData* playerData = nullptr;
     RECT clientRect{};
@@ -32,4 +33,7 @@ public:
     void OnMouseUp(int x, int y);
     void OnMouseMove(int x, int y);
     void OnKeyDown(WPARAM wParam);
+
+    void SetStageState(StageState state) { currentState = state; };
+    StageState GetStageState() const { return currentState; };
 };

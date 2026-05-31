@@ -95,10 +95,16 @@ void ResourceManager::LoadAll()
 
 	// 초대장 로드
 	LoadPng(L"invitation.bg", L"image\\Invitation\\invitationBackGround.png");
-	LoadPng(L"selectStage.bg", L"image\\Invitation\\selectStage.png");
+	LoadPng(L"selectOverlay1.bg", L"image\\Invitation\\selectOverlay1.png");
+	LoadPng(L"selectOverlay2.bg", L"image\\Invitation\\selectOverlay2.png");
+	LoadPng(L"selectOverlay3.bg", L"image\\Invitation\\selectOverlay3.png");
 
 	// 도서관 로드
 	LoadPng(L"library.bg", L"image\\Library\\library.png");
+
+	// 배치장면 로드
+	LoadPng(L"placementMouse.bg", L"image\\placement\\placementMouse.png");
+	LoadPng(L"selectCharacterOverlay.bg", L"image\\placement\\selectCharacter.png");
 
 }
 

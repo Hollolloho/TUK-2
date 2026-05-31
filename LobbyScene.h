@@ -17,7 +17,6 @@ private:
 	CImage* lobbyBackGround = nullptr;
 
 	UIButton* invitationButton= nullptr;
-	UIButton* bookButton = nullptr;
 	UIButton* libraryButton = nullptr;
 
 	UIManager uiManager;

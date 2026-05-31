@@ -1,13 +1,35 @@
+---
+memoc: true
+type: wiki
+scope: project-memory
+created: 2026-05-24T13:29:45
+updated: 2026-05-24T13:29:45
+status: active
+confidence: medium
+tags:
+  - memoc
+  - memoc/wiki
+---
 # Wiki Index
 
-Persistent LLM-maintained project wiki.
+Persistent LLM-maintained wiki hub.
 
-## Pages
+## Wiki Layers
 
-_None yet._
+- [Project Wiki](project/README.md) — this repo's implementation docs.
+- [Knowledge Wiki](knowledge/README.md) — source-backed concepts, external docs, glossary, questions.
+- [Raw Sources](../raw/README.md) — immutable source material before synthesis.
 
-## Subdirectories
+## Project Pages
 
-- `sources/` — provenance records
-- `topics/` — synthesized topic pages
-- `global/` — project-wide principles
+_None yet. Link implementation pages from [project/README.md](project/README.md)._
+
+## Knowledge Pages
+
+_None yet. Use `memoc ingest` or `memoc note "<title>"` to create source-backed knowledge pages._
+
+## Related Core Memory
+
+- [Agent Index](../00-agent-index.md)
+- [Project Brief](../00-project-brief.md)
+- [Current Project State](../02-current-project-state.md)

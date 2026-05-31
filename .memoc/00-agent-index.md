@@ -1,3 +1,14 @@
+---
+memoc: true
+type: core
+scope: project-memory
+created: 2026-05-24T13:29:45
+updated: 2026-05-24T13:29:45
+status: active
+tags:
+  - memoc
+  - memoc/core
+---
 # Agent Index
 
 This is the fast entry map for agents. Start here, then open only the docs relevant to the task.
@@ -11,13 +22,14 @@ This is the fast entry map for agents. Start here, then open only the docs relev
 ## Project Snapshot
 
 <!-- memoc:snapshot:start -->
-- Last synced: 2026-05-20T09:17:32
+- Last synced: 2026-05-24T13:29:45
 - Detected stack: Not detected
 
 ### Source Directories
 
-- `.memoc-upgrade-temp`
+- `.claude`
 - `.vs`
+- `Debug`
 - `image`
 - `Window_P.044c2350`
 - `x64`
@@ -35,14 +47,20 @@ This is the fast entry map for agents. Start here, then open only the docs relev
 - [Done Checklist](05-done-checklist.md)
 - [Project Rules](06-project-rules.md)
 - [Session Summary](session-summary.md)
-- [Project Log](log.md)
+- [Activity](activity.md)
+- [Actors](actors/README.md)
+- [Worklog](worklog/README.md)
 - [Wiki Index](wiki/index.md)
-- [Systems Index](systems/README.md)
-
-## System Docs
-
-_None yet. Add entries when subsystems are documented._
+- [Project Wiki](wiki/project/README.md)
+- [Knowledge Wiki](wiki/knowledge/README.md)
+- [Raw Sources](raw/README.md)
 
 ## Wiki
 
-_None yet. Add entries when wiki pages are created._
+- [Wiki Index](wiki/index.md) — hub for project and knowledge wikis.
+- [Project Wiki](wiki/project/README.md) — implementation docs for this repo.
+- [Knowledge Wiki](wiki/knowledge/README.md) — source-backed concepts and external knowledge.
+- [Sources](wiki/knowledge/sources.md) — source provenance and ingest notes.
+- [Glossary](wiki/knowledge/glossary.md) — terms and aliases.
+- [Open Questions](wiki/knowledge/questions.md) — unresolved knowledge gaps.
+- [Wiki Lint](wiki/knowledge/lint.md) — orphan, stale, and contradiction checks.

@@ -1,6 +1,7 @@
-﻿// 전투장면
+// 전투장면
 
 #pragma once
+#include "Common.h"
 #include "Scene.h"
 
 class SceneManager;

@@ -19,7 +19,7 @@ void LibraryScene::Enter(const RECT& clientRect)
 	libraryBackGround = resourceManager->GetImage(L"library.bg");
 
 	lobbyButton = new UIButton;
-	RECT lobbyRt = { 0, 0, 360, 170 };
+	RECT lobbyRt = { 22, 512, 170, 577 };
 	lobbyButton->SetRect(lobbyRt);
 	lobbyButton->SetText(L"로비");
 	lobbyButton->SetVisible(true);
@@ -32,13 +32,6 @@ void LibraryScene::Enter(const RECT& clientRect)
 	invitationButton->SetVisible(true);
 	uiManager.AddUI(invitationButton);
 
-	bookShelfButton = new UIButton;
-	RECT bookShelfRt = { 22, 514, 169, 580 };
-	bookShelfButton->SetRect(bookShelfRt);
-	bookShelfButton->SetText(L"서고");
-	bookShelfButton->SetVisible(true);
-	uiManager.AddUI(bookShelfButton);
-
 }
 
 void LibraryScene::Finish()
@@ -47,7 +40,7 @@ void LibraryScene::Finish()
 	uiManager.Clear();
 	lobbyButton = nullptr;
 	invitationButton = nullptr;
-	bookShelfButton = nullptr;
+	
 }
 
 void LibraryScene::Update(DeltaTime deltaTime)
@@ -77,12 +70,12 @@ void LibraryScene::OnMouseUp(int x, int y)
 
 	if (lobbyButton != nullptr && lobbyButton->ConsumeClick())
 	{
-		ChangeToLobby();
+		sceneManager->ChangeScene(SceneType::Lobby);
 		return;
 	}
 	if (invitationButton != nullptr && invitationButton->ConsumeClick())
 	{
-		ChangeToInvitation();
+		sceneManager->ChangeScene(SceneType::Invitation);
 		return;
 	}
 }
@@ -91,16 +84,7 @@ void LibraryScene::OnKeyDown(WPARAM key)
 {
 	if (key == VK_ESCAPE)
 	{
-		ChangeToLobby();
+		sceneManager->ChangeScene(SceneType::Lobby);
 	}
 }
 
-void LibraryScene::ChangeToLobby()
-{
-	sceneManager->ChangeScene(SceneType::Lobby);
-}
-
-void LibraryScene::ChangeToInvitation()
-{
-	sceneManager->ChangeScene(SceneType::Invitation);
-}

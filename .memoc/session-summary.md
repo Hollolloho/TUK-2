@@ -1,15 +1,29 @@
+---
+memoc: true
+type: state
+scope: project-memory
+created: 2026-05-24T07:17:08
+updated: 2026-05-24T07:17:08
+status: active
+tags:
+  - memoc
+  - memoc/state
+---
 # Session Summary
-Last: 2026-05-20T09:17:32
-Keep each section ≤ 3 bullets. Agent-owned — updated by you, not by `memoc update`.
+Last: 2026-05-31T22:02:00
+Replace, do not append. Keep <800B.
+History: worklog. Resume risks: 04-handoff.md.
 
 ## Status
-_What is the current state of the project?_
+- `StageState` now lives in `Common.h`, not `SceneManager.h`.
+- `InvitationScene`, `PlacementScene`, and `BattleScene` include `Common.h`.
+- Debug x64 build passes with 0 warnings and 0 errors.
 
 ## Changed
-_What changed in the last session? (code, config, decisions)_
+- Converted touched headers to CRLF line endings.
 
 ## Open Tasks
-_What still needs to be done?_
+- Add/load titleSetting1.bg etc. before TitleSt...
 
 ## Resume
-_Where should the next agent pick up?_
+- Placement images are intentionally deferred; avoid relying on stage-specific placement assets yet.

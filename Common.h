@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <windows.h>
 #include <string>
@@ -19,6 +19,14 @@ enum class SceneType	// 현재 장면
 	Library,
 	Battle,
 	Result
+};
+
+enum class StageState
+{
+	None,
+	Mouse,
+	Command,
+	Xiao
 };
 
 enum class Team	// 팀 구분

@@ -1,5 +1,5 @@
 <!-- memoc:header:start -->
-# WINPRO-T
+# Window_Programming_TermProgramming
 
 > LLM-facing project map for this project.
 <!-- memoc:header:end -->
@@ -17,9 +17,11 @@ This file is a map, not a startup read. Start from the entry-file protocol and o
 - [Project Brief](.memoc/00-project-brief.md): short identity and direction.
 - [Workflow](.memoc/01-agent-workflow.md): update trigger matrix.
 - [Decisions](.memoc/03-decisions.md): durable decisions.
-- [Log](.memoc/log.md): append-only history.
-- [Systems](.memoc/systems/README.md): subsystem docs.
-- [Wiki](.memoc/wiki/index.md): synthesized knowledge.
+- [Project Wiki](.memoc/wiki/project/README.md): repo implementation docs.
+- [Knowledge Wiki](.memoc/wiki/knowledge/README.md): external sources, concepts, glossary.
+- [Activity](.memoc/activity.md): generated worklog index.
+- [Raw Sources](.memoc/raw/README.md): immutable source material; do not read by default.
+- [Wiki](.memoc/wiki/index.md): project/knowledge wiki hub.
 <!-- memoc:core:end -->
 
 ## Systems
@@ -31,7 +33,14 @@ _None yet._
 ## Wiki
 
 <!-- memoc:wiki:start -->
-_None yet._
+- [knowledge/README](.memoc/wiki/knowledge/README.md): knowledge wiki page.
+- [knowledge/sources](.memoc/wiki/knowledge/sources.md): knowledge wiki page.
+- [knowledge/glossary](.memoc/wiki/knowledge/glossary.md): knowledge wiki page.
+- [knowledge/questions](.memoc/wiki/knowledge/questions.md): knowledge wiki page.
+- [knowledge/lint](.memoc/wiki/knowledge/lint.md): knowledge wiki page.
+- [knowledge/sources/README](.memoc/wiki/knowledge/sources/README.md): knowledge wiki page.
+- [knowledge/topics/README](.memoc/wiki/knowledge/topics/README.md): knowledge wiki page.
+- [knowledge/global/README](.memoc/wiki/knowledge/global/README.md): knowledge wiki page.
 <!-- memoc:wiki:end -->
 
 ## Optional
