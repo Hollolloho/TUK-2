@@ -1,0 +1,101 @@
+// Microsoft Visual C++ generated resource script.
+//
+#include "6-3.h"
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#include "winres.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// Korean resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_KOR)
+LANGUAGE LANG_KOREAN, SUBLANG_DEFAULT
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE
+BEGIN
+    "6-3.h\0"
+END
+
+2 TEXTINCLUDE
+BEGIN
+    "#include ""winres.h""\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE
+BEGIN
+    "\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_DIALOG63 DIALOGEX 0, 0, 205, 220
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Dialog"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    EDITTEXT        IDC_EDIT_DISPLAY,10,15,185,24,ES_RIGHT | ES_AUTOHSCROLL
+    PUSHBUTTON      "7",IDC_BTN_7,10,50,30,20
+    PUSHBUTTON      "8",IDC_BTN_8,50,50,30,20
+    PUSHBUTTON      "9",IDC_BTN_9,90,50,30,20
+    PUSHBUTTON      "/",IDC_BTN_DIV,130,50,30,20
+    PUSHBUTTON      "R",IDC_BTN_R,165,50,30,20
+    PUSHBUTTON      "4",IDC_BTN_4,10,75,30,20
+    PUSHBUTTON      "5",IDC_BTN_5,50,75,30,20
+    PUSHBUTTON      "6",IDC_BTN_6,90,75,30,20
+    PUSHBUTTON      "*",IDC_BTN_MUL,130,75,30,20
+    PUSHBUTTON      "CE",IDC_BTN_CE,165,75,30,20
+    PUSHBUTTON      "1",IDC_BTN_1,10,100,30,20
+    PUSHBUTTON      "2",IDC_BTN_2,50,100,30,20
+    PUSHBUTTON      "3",IDC_BTN_3,90,100,30,20
+    PUSHBUTTON      "-",IDC_BTN_SUB,130,100,30,20
+    PUSHBUTTON      "C",IDC_BTN_C,165,100,30,20
+    PUSHBUTTON      "0",IDC_BTN_0,10,125,30,20
+    PUSHBUTTON      ".",IDC_BTN_DOT,50,125,30,20
+    PUSHBUTTON      "=",IDC_BTN_EQUAL,90,125,30,20
+    PUSHBUTTON      "+",IDC_BTN_ADD,130,125,30,20
+    PUSHBUTTON      "BIN",IDC_BTN_BIN,165,125,30,20
+    PUSHBUTTON      "1/2",IDC_BTN_HALF,10,150,30,20
+    PUSHBUTTON      "*10",IDC_BTN_MUL10,50,150,30,20
+    PUSHBUTTON      "<-",IDC_BTN_SHIFT,90,150,30,20
+    PUSHBUTTON      "x^2",IDC_BTN_SQUARE,130,150,30,20
+    PUSHBUTTON      "+/-",IDC_BTN_SIGN,165,150,30,20
+    PUSHBUTTON      "ROOT",IDC_BTN_ROOT,10,175,42,20
+    PUSHBUTTON      "Back",IDC_BTN_BACK,58,175,42,20
+    PUSHBUTTON      "Finish",IDC_BTN_FINISH,106,175,42,20
+END
+
+#endif    // Korean resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED

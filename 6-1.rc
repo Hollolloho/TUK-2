@@ -1,0 +1,91 @@
+// Microsoft Visual C++ generated resource script.
+//
+#include "6-1.h"
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#include "winres.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// Korean resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_KOR)
+LANGUAGE LANG_KOREAN, SUBLANG_DEFAULT
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE
+BEGIN
+    "6-1.h\0"
+END
+
+2 TEXTINCLUDE
+BEGIN
+    "#include ""winres.h""\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE
+BEGIN
+    "\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_DIALOG61 DIALOGEX 0, 0, 240, 160
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Dialog"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Shape",IDC_STATIC,10,10,100,35
+    AUTORADIOBUTTON "Rectangle",IDC_SHAPE_RECT,20,25,55,10,WS_GROUP
+    AUTORADIOBUTTON "Circle",IDC_SHAPE_CIRCLE,75,25,35,10
+    GROUPBOX        "Size",IDC_STATIC,125,10,105,35
+    AUTORADIOBUTTON "Small",IDC_SIZE_SMALL,135,25,35,10,WS_GROUP
+    AUTORADIOBUTTON "Medium",IDC_SIZE_MEDIUM,170,25,45,10
+    AUTORADIOBUTTON "Large",IDC_SIZE_LARGE,135,35,35,10
+    GROUPBOX        "Grid",IDC_STATIC,10,55,100,35
+    AUTORADIOBUTTON "On",IDC_GRID_ON,25,70,25,10,WS_GROUP
+    AUTORADIOBUTTON "Off",IDC_GRID_OFF,65,70,25,10
+    GROUPBOX        "Color",IDC_STATIC,125,55,105,35
+    AUTOCHECKBOX    "Red",IDC_COLOR_RED,135,70,30,10,WS_GROUP
+    AUTOCHECKBOX    "Green",IDC_COLOR_GREEN,165,70,40,10
+    AUTOCHECKBOX    "Blue",IDC_COLOR_BLUE,135,80,35,10
+    PUSHBUTTON      "Draw",IDC_BTN_DRAW,10,105,40,18
+    PUSHBUTTON      "Move",IDC_BTN_MOVE,55,105,40,18
+    PUSHBUTTON      "Speed +",IDC_BTN_SPEED_UP,100,105,45,18
+    PUSHBUTTON      "Speed -",IDC_BTN_SPEED_DOWN,150,105,45,18
+    PUSHBUTTON      "Quit",IDC_BTN_QUIT,200,105,30,18
+END
+
+#endif    // Korean resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED

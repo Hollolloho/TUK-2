@@ -1,0 +1,88 @@
+// Microsoft Visual C++ generated resource script.
+//
+#include "6-2.h"
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#include "winres.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// Korean resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_KOR)
+LANGUAGE LANG_KOREAN, SUBLANG_DEFAULT
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE
+BEGIN
+    "6-2.h\0"
+END
+
+2 TEXTINCLUDE
+BEGIN
+    "#include ""winres.h""\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE
+BEGIN
+    "\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_DIALOG62 DIALOGEX 0, 0, 240, 125
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Dialog"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "curve",IDC_STATIC,10,10,220,35
+    AUTORADIOBUTTON "sin",IDC_CURVE_SIN,20,25,30,10,WS_GROUP
+    AUTORADIOBUTTON "Half-circle",IDC_CURVE_HALF,65,25,55,10
+    AUTORADIOBUTTON "spring",IDC_CURVE_SPRING,125,25,45,10
+    AUTORADIOBUTTON "Stair-way",IDC_CURVE_STAIR,175,25,50,10
+    PUSHBUTTON      "Move_x",IDC_BTN_MOVE_X,10,60,35,18
+    PUSHBUTTON      "Move_y",IDC_BTN_MOVE_Y,55,60,35,18
+    PUSHBUTTON      "Stop",IDC_BTN_STOP,100,60,35,18
+    PUSHBUTTON      "Reset",IDC_BTN_RESET,145,60,35,18
+    PUSHBUTTON      "Move",IDC_BTN_CIRCLE_MOVE,190,60,40,18
+    AUTOCHECKBOX    "Cyan",IDC_COLOR_CYAN,10,90,35,10
+    AUTOCHECKBOX    "Magenta",IDC_COLOR_MAGENTA,55,90,48,10
+    AUTOCHECKBOX    "Yellow",IDC_COLOR_YELLOW,110,90,40,10
+    AUTOCHECKBOX    "Reverse",IDC_COLOR_REVERSE,160,90,45,10
+    PUSHBUTTON      "OK",IDC_BTN_OK,155,108,35,14
+    PUSHBUTTON      "Cancel",IDC_BTN_CANCEL,195,108,35,14
+END
+
+#endif    // Korean resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED
