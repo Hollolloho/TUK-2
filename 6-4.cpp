@@ -36,6 +36,7 @@ INT_PTR CALLBACK DialogProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 		int id = LOWORD(wParam);
 
 		if (id == IDC_BTN_DRAW)
+		if (id == IDC_BTN_DRAW)
 		{
 			g_drawMode = true;
 		}

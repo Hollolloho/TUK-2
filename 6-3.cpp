@@ -117,6 +117,7 @@ INT_PTR CALLBACK DialogProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 			{
 				swprintf_s(out, 256, L"%g", g_savedValue);
 			}
+
 			lstrcpyn(g_lastDisplay, out, 256);
 			SetDlgItemText(hDlg, IDC_EDIT_DISPLAY, out);
 
