@@ -10,8 +10,8 @@ class ResourceManager;
 
 enum class AllyOverlay
 {
-    Rolland,
-    secondCharacter
+    First,
+    Second
 };
 
 enum class EnemyOverlay
@@ -29,7 +29,9 @@ private:
     UIManager uiManager;
 
     CImage* placementScene = nullptr;
+    CImage* selectCharacter = nullptr;
     RECT backGroundRt{};
+    RECT selectCharRt{};
 
     //시작 버튼
     UIButton* startButton = nullptr;
@@ -55,7 +57,7 @@ private:
     RECT characterBook{};
 
     //상태 변화
-    AllyOverlay allyOverlay = AllyOverlay::Rolland;
+    AllyOverlay allyOverlay = AllyOverlay::First;
     EnemyOverlay enemyOverlay = EnemyOverlay::Peat;
     StageState stage = StageState::None;
 

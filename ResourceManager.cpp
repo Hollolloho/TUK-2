@@ -104,7 +104,9 @@ void ResourceManager::LoadAll()
 
 	// 배치장면 로드
 	LoadPng(L"placementMouse.bg", L"image\\placement\\placementMouse.png");
-	LoadPng(L"selectCharacterOverlay.bg", L"image\\placement\\selectCharacter.png");
+	LoadPng(L"placementGumji.bg", L"image\\placement\\placementGumji.png");
+	LoadPng(L"placementXiao.bg", L"image\\placement\\placementXiao.png");
+	LoadPng(L"selectZone.bg", L"image\\placement\\selectCharacter.png");
 
 }
 
