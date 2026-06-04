@@ -106,7 +106,7 @@ void ResourceManager::LoadAll()
 	LoadPng(L"placementMouse.bg", L"image\\placement\\placementMouse.png");
 	LoadPng(L"placementGumji.bg", L"image\\placement\\placementGumji.png");
 	LoadPng(L"placementXiao.bg", L"image\\placement\\placementXiao.png");
-	LoadPng(L"selectZone.bg", L"image\\placement\\selectCharacter.png");
+	LoadPng(L"selectRolland.bg", L"image\\placement\\selectRolland.png");
 
 }
 

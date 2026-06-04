@@ -31,8 +31,8 @@ void PlacementScene::Enter(const RECT& rt)
 
 	backGroundRt = rt;
 
-	selectCharacter = resourceManager->GetImage(L"selectZone.bg");
-	selectCharRt = { 138, 96, 880, 1485 };
+	selectCharacter = resourceManager->GetImage(L"selectRolland.bg");
+	selectCharRt = { 691, 68, 1216, 1046 };
 
 	startButton = new UIButton;
 	startButtonRt = { 692, 21, 1224, 100 };
@@ -100,17 +100,6 @@ void PlacementScene::Update(DeltaTime deltaTime)
 void PlacementScene::Render(HDC hDC)
 {
 	Renderer::DrawImage(hDC, placementScene, backGroundRt);
-
-	if (allyOverlay == AllyOverlay::First)
-	{
-		RECT overlayRt = { 1394, 75, 1498, 269 };
-		Renderer::DrawImageClip(hDC, selectCharacter, selectCharRt, overlayRt);
-	}
-	else if (allyOverlay == AllyOverlay::Second)
-	{
-		RECT overlayRt = { 1503, 81, 1600, 262 };
-		Renderer::DrawImageClip(hDC, selectCharacter, selectCharRt, overlayRt);
-	}
 
 	//uiManager.Render(hDC);
 }

@@ -5,10 +5,6 @@
 class Renderer
 {
 public:
-
-	// 원본 크기 출력
-	static void DrawImage(HDC hDC, CImage* image, int x, int y);
-
 	//원하는 크기로 확대 축소
 	static void DrawImage(HDC hDC, CImage* image, const RECT& dest);
 

@@ -11,7 +11,7 @@ tags:
 ---
 # Current Project State
 
-Last synced: 2026-05-31T22:02:00
+Last synced: 2026-06-03T17:03:00+09:00
 
 ## Current Status
 
@@ -21,6 +21,7 @@ Last synced: 2026-05-31T22:02:00
 - Lobby/Invitation/Library now use visible temporary `UIButton` hitboxes for scene transitions.
 - `InvitationScene` enemy buttons use a single `selectedIndex` plus fade `state`; empty-area clicks preserve the current overlay selection.
 - `StageState` is shared from `Common.h`; `InvitationScene`, `PlacementScene`, and `BattleScene` include it directly.
+- `PlacementScene` uses `selectRolland.bg` from `image/placement/selectRolland.png`, clipping the current Roland card area `{691,68,1216,1046}` for ally selection.
 - Debug x64 build passes with 0 warnings and 0 errors.
 
 ## Project Snapshot

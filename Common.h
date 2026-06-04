@@ -21,6 +21,12 @@ enum class SceneType	// 현재 장면
 	Result
 };
 
+enum class settingState
+{
+	None,
+	Setting
+};
+
 enum class StageState
 {
 	None,
