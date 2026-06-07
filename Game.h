@@ -6,6 +6,7 @@
 #include "GameDataManager.h"
 #include "PlayerData.h"
 #include "InputManager.h"
+#include "SoundManager.h"
 
 class Game
 {
@@ -14,6 +15,7 @@ private:
 	ResourceManager resourceManager;
 	GameDataManager gameDataManager;
 	InputManager inputManager;
+	SoundManager soundManager;
 	PlayerData playerData;
 
 	HWND hWnd = nullptr;

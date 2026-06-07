@@ -5,6 +5,7 @@
 
 class ResourceManager;
 class GameDataManager;
+class SoundManager;
 struct PlayerData;
 
 class SceneManager
@@ -14,16 +15,24 @@ private:
     ResourceManager* resourceManager = nullptr;
     StageState currentState = StageState::None;
     GameDataManager* gameDataManager = nullptr;
+    SoundManager* soundManager = nullptr;
     PlayerData* playerData = nullptr;
     RECT clientRect{};
 
 public:
    
-    void Init(const RECT& rt, ResourceManager* resourceManager, GameDataManager* gameDataManager, PlayerData* playerData);
+    void Init(
+        const RECT& rt,
+        ResourceManager* resourceManager,
+        GameDataManager* gameDataManager,
+        PlayerData* playerData,
+        SoundManager* soundManager
+    );
     void ChangeScene(SceneType type);
 
     ResourceManager* GetResourceManager();
     GameDataManager* GetGameDataManager();
+    SoundManager* GetSoundManager();
     PlayerData* GetPlayerData();
 
     void Update(DeltaTime deltaTime);

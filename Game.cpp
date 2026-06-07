@@ -9,7 +9,18 @@ void Game::Init(HWND hWnd)
     gameDataManager.LoadAll();
     InitPlayerData();
 
-    sceneManager.Init(clientRect, &resourceManager, &gameDataManager, &playerData);
+    if (soundManager.Init())
+    {
+        soundManager.LoadBgm(SoundState::Lobby, "Sound\\Lobby.mp3");
+    }
+
+    sceneManager.Init(
+        clientRect,
+        &resourceManager,
+        &gameDataManager,
+        &playerData,
+        &soundManager
+    );
 }
 
 void Game::InitPlayerData()
@@ -34,6 +45,7 @@ void Game::InitPlayerData()
 void Game::Update(DeltaTime deltaTime)
 {
     inputManager.Update();
+    soundManager.Update();
     sceneManager.Update(deltaTime);
 }
 

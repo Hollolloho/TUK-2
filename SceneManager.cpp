@@ -1,6 +1,7 @@
 ﻿#include "SceneManager.h"
 #include "ResourceManager.h"
 #include "GameDataManager.h"
+#include "SoundManager.h"
 #include "PlayerData.h"
 #include "TitleScene.h"
 #include "LobbyScene.h"
@@ -10,12 +11,19 @@
 #include "BattleScene.h"
 #include "ResultScene.h"
 
-void SceneManager::Init(const RECT& rt, ResourceManager* resourceManager, GameDataManager* gameDataManager, PlayerData* playerData)
+void SceneManager::Init(
+    const RECT& rt,
+    ResourceManager* resourceManager,
+    GameDataManager* gameDataManager,
+    PlayerData* playerData,
+    SoundManager* soundManager
+)
 {
     clientRect = rt;
     this->resourceManager = resourceManager;
     this->gameDataManager = gameDataManager;
     this->playerData = playerData;
+    this->soundManager = soundManager;
 
     ChangeScene(SceneType::Title);
 }
@@ -28,6 +36,11 @@ ResourceManager* SceneManager::GetResourceManager()
 GameDataManager* SceneManager::GetGameDataManager()
 {
     return gameDataManager;
+}
+
+SoundManager* SceneManager::GetSoundManager()
+{
+    return soundManager;
 }
 
 PlayerData* SceneManager::GetPlayerData()
@@ -68,6 +81,27 @@ void SceneManager::ChangeScene(SceneType type)
         currentScene = new ResultScene(this);
         break;
     }
+
+    if (soundManager != nullptr)
+    {
+        switch (type)
+        {
+        case SceneType::Lobby:
+        case SceneType::Invitation:
+        case SceneType::Library:
+        case SceneType::Placement:
+            soundManager->ChangeState(SoundState::Lobby);
+            break;
+        case SceneType::Battle:
+            soundManager->ChangeState(SoundState::Battle);
+            break;
+        case SceneType::Title:
+        case SceneType::Result:
+            soundManager->ChangeState(SoundState::None);
+            break;
+        }
+    }
+
     if (currentScene)
     {
         currentScene->Enter(clientRect);

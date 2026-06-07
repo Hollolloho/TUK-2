@@ -11,19 +11,21 @@ tags:
 ---
 # Agent Handoff
 
-Last synced: 2026-05-20T09:17:32
+Last synced: 2026-06-07T00:57:00+09:00
 
 ## What Changed
 
-_None yet._
+- Added FMOD project-relative include/lib/bin settings to `Window_Programming_TermProgramming.vcxproj`.
+- Implemented `SoundManager` and scene-driven audio state changes.
 
 ## Next Steps
 
-_None yet._
+- Add Battle audio files, call `LoadBgm(SoundState::Battle, path)`, and register SFX with `LoadSfx(key, path)`.
+- Call `SceneManager::GetSoundManager()->PlaySfx(key)` from Battle actions.
 
 ## Blockers
 
-_None yet._
+_None._
 
 ## Do Not Touch Without Asking
 
@@ -31,7 +33,8 @@ _None yet._
 
 ## Verified
 
-_None yet._
+- Debug x64 rebuild passes with 0 warnings and 0 errors.
+- Executable remains responsive after FMOD initialization.
 
 ## Not Verified
 

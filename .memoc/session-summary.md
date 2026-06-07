@@ -10,20 +10,20 @@ tags:
   - memoc/state
 ---
 # Session Summary
-Last: 2026-06-03T17:03:00+09:00
+Last: 2026-06-07T00:57:00+09:00
 Replace, do not append. Keep <800B.
 History: worklog. Resume risks: 04-handoff.md.
 
 ## Status
-- `PlacementScene` now loads `selectRolland.bg` from `image/placement/selectRolland.png`.
-- Ally selection clips the current `selectRolland.png` card area `{691,68,1216,1046}` into the Roland/second ally slots.
-- Debug x64 build passes with 0 warnings and 0 errors.
+- `Game` owns and updates `SoundManager`.
+- Lobby/Invitation/Library/Placement share looping `Sound/Lobby.mp3`; Battle uses a separate state.
+- Named Battle SFX loading/playback APIs are ready.
 
 ## Changed
-- Added `Renderer::DrawImageTransparent`.
+- Implemented FMOD lifecycle, BGM state transitions, and SFX registry/playback.
 
 ## Open Tasks
-- Add/load titleSetting1.bg etc. before TitleSt...
+- Add and register Battle BGM/SFX assets.
 
 ## Resume
-- Existing unrelated image/camera working-tree changes remain untouched.
+- Debug x64 rebuild passes; launch remains responsive.
