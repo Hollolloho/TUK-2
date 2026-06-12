@@ -4,6 +4,7 @@
 #include "Scene.h"
 
 class ResourceManager;
+class SettingOverlay;
 class GameDataManager;
 class SoundManager;
 struct PlayerData;
@@ -16,6 +17,7 @@ private:
     StageState currentState = StageState::None;
     GameDataManager* gameDataManager = nullptr;
     SoundManager* soundManager = nullptr;
+    SettingOverlay* settingOverlay = nullptr;
     PlayerData* playerData = nullptr;
     RECT clientRect{};
 

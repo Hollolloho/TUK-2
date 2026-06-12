@@ -2,6 +2,7 @@
 #include "ResourceManager.h"
 #include "GameDataManager.h"
 #include "SoundManager.h"
+#include "SettingOverlay.h"
 #include "PlayerData.h"
 #include "TitleScene.h"
 #include "LobbyScene.h"
@@ -16,7 +17,8 @@ void SceneManager::Init(
     ResourceManager* resourceManager,
     GameDataManager* gameDataManager,
     PlayerData* playerData,
-    SoundManager* soundManager
+    SoundManager* soundManager,
+    SettingOverlay* settingOverlay
 )
 {
     clientRect = rt;
@@ -24,7 +26,7 @@ void SceneManager::Init(
     this->gameDataManager = gameDataManager;
     this->playerData = playerData;
     this->soundManager = soundManager;
-
+    this->settingOverlay = settingOverlay;
     ChangeScene(SceneType::Title);
 }
 
@@ -46,6 +48,11 @@ SoundManager* SceneManager::GetSoundManager()
 PlayerData* SceneManager::GetPlayerData()
 {
     return playerData;
+}
+
+SettingOverlay* SceneManager::GetSetting()
+{
+    return settingOverlay;
 }
 
 void SceneManager::ChangeScene(SceneType type)
@@ -81,7 +88,7 @@ void SceneManager::ChangeScene(SceneType type)
         currentScene = new ResultScene(this);
         break;
     }
-
+    
     if (soundManager != nullptr)
     {
         switch (type)
@@ -153,5 +160,17 @@ void SceneManager::OnKeyDown(WPARAM wParam)
     if (currentScene != nullptr)
     {
         currentScene->OnKeyDown(wParam);
+
+        if (wParam == VK_ESCAPE)
+        {
+            if (!settingOverlay->isVisible())
+            {
+                settingOverlay->Open();
+            }
+            else if (settingOverlay->isVisible())
+            {
+                settingOverlay->Close();
+            }
+        }
     }
 }
