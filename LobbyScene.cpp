@@ -50,7 +50,6 @@ void LobbyScene::Update(DeltaTime deltaTime)
 void LobbyScene::Render(HDC hDC)
 {
 	Renderer::DrawImage(hDC, lobbyBackGround, backgroundRect);
-	uiManager.Render(hDC);
 }
 
 void LobbyScene::OnMouseDown(int x, int y)

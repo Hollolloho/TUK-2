@@ -28,7 +28,8 @@ public:
         ResourceManager* resourceManager,
         GameDataManager* gameDataManager,
         PlayerData* playerData,
-        SoundManager* soundManager
+        SoundManager* soundManager,
+        SettingOverlay* settingOverlay
     );
     void ChangeScene(SceneType type);
 
@@ -36,6 +37,7 @@ public:
     GameDataManager* GetGameDataManager();
     SoundManager* GetSoundManager();
     PlayerData* GetPlayerData();
+    SettingOverlay* GetSetting();
 
     void Update(DeltaTime deltaTime);
     void Render(HDC hDC);

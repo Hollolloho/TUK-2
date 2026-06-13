@@ -102,11 +102,32 @@ void ResourceManager::LoadAll()
 	// 도서관 로드
 	LoadPng(L"library.bg", L"image\\Library\\library.png");
 
-	// 배치장면 로드
-	LoadPng(L"placementMouse.bg", L"image\\placement\\placementMouse.png");
-	LoadPng(L"placementGumji.bg", L"image\\placement\\placementGumji.png");
-	LoadPng(L"placementXiao.bg", L"image\\placement\\placementXiao.png");
-	LoadPng(L"selectRolland.bg", L"image\\placement\\selectRolland.png");
+	// 설정 화면
+	LoadPng(L"setting.scene", L"image\\Setting\\SettingScene.png");
+	LoadPng(L"setting.sound", L"image\\Setting\\SoundSetting.png");
+
+	// 쥐
+	LoadPng(L"placementMouse.bg", L"image\\placement\\Mouse\\placementMouse.png");
+	LoadPng(L"LennyOverlay.bg", L"image\\placement\\Mouse\\leftOverlayLenny.png");
+	LoadPng(L"MangchiOverlay.bg", L"image\\placement\\Mouse\\leftOverlayMangchi.png");
+
+	//검지 수행자
+	LoadPng(L"placementCommand.bg", L"image\\placement\\Gumji\\placeMent_Gumji.png");
+	LoadPng(L"GumjiSecond.bg", L"image\\placement\\Gumji\\GumjiSecond.png");
+	LoadPng(L"GumjiThird.bg", L"image\\placement\\Gumji\\GumjiThird.png");
+	LoadPng(L"GumjiFour.bg", L"image\\placement\\Gumji\\GumjiFour.png");
+	LoadPng(L"Rolland.bg", L"image\\placement\\Gumji\\Rolland.png");
+	LoadPng(L"Eden_Gumji.bg", L"image\\placement\\Gumji\\Eden_Gumji.png");
+	LoadPng(L"Maxim_Gumji.bg", L"image\\placement\\Gumji\\Maxim_Gumji.png");
+	LoadPng(L"Sedric_Gumji.bg", L"image\\placement\\Gumji\\Sedric_Gumji.png");
+
+	//샤오
+	LoadPng(L"placementXiao.bg", L"image\\placement\\Xiao\\placementXiao_base.png");
+	LoadPng(L"Eden_Xiao.bg", L"image\\placement\\Xiao\\Eden_Xiao.png");
+	LoadPng(L"Maricha_Xiao.bg", L"image\\placement\\Xiao\\Maricha_Xiao.png");
+	LoadPng(L"Maxim_Xiao.bg", L"image\\placement\\Xiao\\Maxim_Xiao.png");
+	LoadPng(L"Sedric_Xiao.bg", L"image\\placement\\Xiao\\Sedric_Xiao.png");
+	LoadPng(L"Miris.bg", L"image\\placement\\Xiao\\Miris.png");
 
 }
 

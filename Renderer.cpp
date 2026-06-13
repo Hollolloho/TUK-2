@@ -42,3 +42,49 @@ void Renderer::DrawImageClip(HDC hDC, CImage* image, const RECT& src, const RECT
 	SetStretchBltMode(hDC, oldStretchMode);
 }
 
+void Renderer::FillRectAlpha(
+	HDC hDC,
+	const RECT& dest,
+	COLORREF color,
+	BYTE alpha
+)
+{
+	const int width = dest.right - dest.left;
+	const int height = dest.bottom - dest.top;
+	if (width <= 0 || height <= 0 || alpha == 0)
+	{
+		return;
+	}
+
+	HDC layerDC = CreateCompatibleDC(hDC);
+	HBITMAP layerBitmap = CreateCompatibleBitmap(hDC, width, height);
+	HBITMAP oldBitmap = static_cast<HBITMAP>(
+		SelectObject(layerDC, layerBitmap)
+	);
+	HBRUSH brush = CreateSolidBrush(color);
+	RECT layerRt{ 0, 0, width, height };
+	FillRect(layerDC, &layerRt, brush);
+
+	BLENDFUNCTION blend{};
+	blend.BlendOp = AC_SRC_OVER;
+	blend.SourceConstantAlpha = alpha;
+	AlphaBlend(
+		hDC,
+		dest.left,
+		dest.top,
+		width,
+		height,
+		layerDC,
+		0,
+		0,
+		width,
+		height,
+		blend
+	);
+
+	DeleteObject(brush);
+	SelectObject(layerDC, oldBitmap);
+	DeleteObject(layerBitmap);
+	DeleteDC(layerDC);
+}
+

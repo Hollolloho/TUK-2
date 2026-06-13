@@ -31,5 +31,4 @@ public:
 	void OnMouseMove(int x, int y) override;
 	void OnMouseDown(int x, int y) override;
 	void OnMouseUp(int x, int y) override;
-	void OnKeyDown(WPARAM key) override;
 };

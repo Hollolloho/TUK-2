@@ -1,4 +1,5 @@
 #include "SoundManager.h"
+#include <algorithm>
 #include <windows.h>
 
 SoundManager::~SoundManager()
@@ -29,6 +30,7 @@ bool SoundManager::Init()
 	}
 
 	initialized = true;
+	SetMasterVolume(masterVolume);
 	return true;
 }
 
@@ -191,7 +193,7 @@ void SoundManager::PlaySfx(const std::string& key, float volume)
 		return;
 	}
 
-	channel->setVolume(volume);
+	channel->setVolume(std::clamp(volume, 0.0f, 1.0f) * sfxVolume);
 }
 
 void SoundManager::StopBgm()
@@ -201,6 +203,38 @@ void SoundManager::StopBgm()
 		bgmChannel->stop();
 		bgmChannel = nullptr;
 	}
+}
+
+void SoundManager::SetMasterVolume(float volume)
+{
+	masterVolume = std::clamp(volume, 0.0f, 1.0f);
+
+	if (system == nullptr)
+	{
+		return;
+	}
+
+	FMOD::ChannelGroup* masterGroup = nullptr;
+	if (system->getMasterChannelGroup(&masterGroup) == FMOD_OK &&
+		masterGroup != nullptr)
+	{
+		masterGroup->setVolume(masterVolume);
+	}
+}
+
+void SoundManager::SetBgmVolume(float volume)
+{
+	bgmVolume = std::clamp(volume, 0.0f, 1.0f);
+
+	if (bgmChannel != nullptr)
+	{
+		bgmChannel->setVolume(bgmVolume);
+	}
+}
+
+void SoundManager::SetSfxVolume(float volume)
+{
+	sfxVolume = std::clamp(volume, 0.0f, 1.0f);
 }
 
 void SoundManager::PlayCurrentBgm()
@@ -220,7 +254,10 @@ void SoundManager::PlayCurrentBgm()
 	if (!CheckResult(result, "System::playSound(BGM)"))
 	{
 		bgmChannel = nullptr;
+		return;
 	}
+
+	bgmChannel->setVolume(bgmVolume);
 }
 
 bool SoundManager::CheckResult(FMOD_RESULT result, const char* action) const

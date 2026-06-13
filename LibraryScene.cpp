@@ -51,7 +51,6 @@ void LibraryScene::Update(DeltaTime deltaTime)
 void LibraryScene::Render(HDC hDC)
 {
 	Renderer::DrawImage(hDC, libraryBackGround, backgroundRect);
-	uiManager.Render(hDC);
 }
 
 void LibraryScene::OnMouseDown(int x, int y)
@@ -77,14 +76,6 @@ void LibraryScene::OnMouseUp(int x, int y)
 	{
 		sceneManager->ChangeScene(SceneType::Invitation);
 		return;
-	}
-}
-
-void LibraryScene::OnKeyDown(WPARAM key)
-{
-	if (key == VK_ESCAPE)
-	{
-		sceneManager->ChangeScene(SceneType::Lobby);
 	}
 }
 

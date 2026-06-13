@@ -122,8 +122,6 @@ void InvitationScene::Render(HDC hDC)
 {
 	Renderer::DrawImage(hDC, invitationBackground, backGroundRect);
 
-	uiManager.Render(hDC);
-
 	if (selectedIndex < 0)
 		return;
 
@@ -153,14 +151,6 @@ void InvitationScene::OnMouseDown(int x, int y)
 {
 
 	uiManager.OnLButtonDown(x, y);
-}
-
-void InvitationScene::OnKeyDown(WPARAM key)
-{
-	if (key == VK_ESCAPE)
-	{
-		sceneManager->ChangeScene(SceneType::Lobby);
-	}
 }
 
 void InvitationScene::OnMouseUp(int x, int y)

@@ -117,7 +117,11 @@ void SceneManager::ChangeScene(SceneType type)
 
 void SceneManager::Update(DeltaTime deltaTime)
 {
-    if (currentScene)
+    if (settingOverlay != nullptr && settingOverlay->isVisible())
+    {
+        settingOverlay->Update(deltaTime);
+    }
+    else if (currentScene)
     {
         currentScene->Update(deltaTime);
     }
@@ -129,11 +133,20 @@ void SceneManager::Render(HDC hDC)
     {
         currentScene->Render(hDC);
     }
+
+    if (settingOverlay != nullptr)
+    {
+        settingOverlay->Render(hDC);
+    }
 }
 
 void SceneManager::OnMouseDown(int x, int y)
 {
-    if (currentScene)
+    if (settingOverlay != nullptr && settingOverlay->isVisible())
+    {
+        settingOverlay->OnMouseDown(x, y);
+    }
+    else if (currentScene)
     {
         currentScene->OnMouseDown(x, y);
     }
@@ -141,15 +154,23 @@ void SceneManager::OnMouseDown(int x, int y)
 
 void SceneManager::OnMouseUp(int x, int y)
 {
-    if (currentScene != nullptr)
-       {
-           currentScene->OnMouseUp(x, y);
-       }
+    if (settingOverlay != nullptr && settingOverlay->isVisible())
+    {
+        settingOverlay->OnMouseUp(x, y);
+    }
+    else if (currentScene != nullptr)
+    {
+        currentScene->OnMouseUp(x, y);
+    }
 }
 
 void SceneManager::OnMouseMove(int x, int y)
 {
-    if (currentScene)
+    if (settingOverlay != nullptr && settingOverlay->isVisible())
+    {
+        settingOverlay->OnMouseMove(x, y);
+    }
+    else if (currentScene)
     {
         currentScene->OnMouseMove(x, y);
     }
@@ -157,20 +178,25 @@ void SceneManager::OnMouseMove(int x, int y)
 
 void SceneManager::OnKeyDown(WPARAM wParam)
 {
-    if (currentScene != nullptr)
+    if (wParam == VK_ESCAPE && settingOverlay != nullptr)
+    {
+        if (settingOverlay->isVisible())
+        {
+            settingOverlay->OnKeyDown(wParam);
+        }
+        else
+        {
+            settingOverlay->Open();
+        }
+        return;
+    }
+
+    if (settingOverlay != nullptr && settingOverlay->isVisible())
+    {
+        settingOverlay->OnKeyDown(wParam);
+    }
+    else if (currentScene != nullptr)
     {
         currentScene->OnKeyDown(wParam);
-
-        if (wParam == VK_ESCAPE)
-        {
-            if (!settingOverlay->isVisible())
-            {
-                settingOverlay->Open();
-            }
-            else if (settingOverlay->isVisible())
-            {
-                settingOverlay->Close();
-            }
-        }
     }
 }

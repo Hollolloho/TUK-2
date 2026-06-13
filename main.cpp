@@ -94,6 +94,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
+        SetCapture(hWnd);
         g_app.OnMouseDown(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
@@ -103,6 +104,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
         g_app.OnMouseUp(x, y);
+        ReleaseCapture();
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }

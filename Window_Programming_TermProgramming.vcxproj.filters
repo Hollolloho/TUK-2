@@ -100,6 +100,9 @@
     <Filter Include="Game\01. Manager\Sound">
       <UniqueIdentifier>{69269c56-a38d-4405-8afe-c9938bdfb0e3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\02. UI\Overlay">
+      <UniqueIdentifier>{b58a3094-cff8-47ff-bd0a-4006a25c072b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application.h">
@@ -183,6 +186,9 @@
     <ClInclude Include="SoundManager.h">
       <Filter>Game\01. Manager\Sound</Filter>
     </ClInclude>
+    <ClInclude Include="SettingOverlay.h">
+      <Filter>Game\02. UI\Overlay</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp">
@@ -247,6 +253,9 @@
     </ClCompile>
     <ClCompile Include="SoundManager.cpp">
       <Filter>Game\01. Manager\Sound</Filter>
+    </ClCompile>
+    <ClCompile Include="SettingOverlay.cpp">
+      <Filter>Game\02. UI\Overlay</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

@@ -14,12 +14,21 @@ void Game::Init(HWND hWnd)
         soundManager.LoadBgm(SoundState::Lobby, "Sound\\Lobby.mp3");
     }
 
+    settingOverlay.Init(
+        &resourceManager,
+        &soundManager,
+        &sceneManager,
+        hWnd,
+        clientRect
+    );
+
     sceneManager.Init(
         clientRect,
         &resourceManager,
         &gameDataManager,
         &playerData,
-        &soundManager
+        &soundManager,
+        &settingOverlay
     );
 }
 
