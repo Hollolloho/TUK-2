@@ -1,0 +1,676 @@
+#include "BattleScene.h"
+#include "AudioManager.h"
+#include "SceneManager.h"
+
+#include <algorithm>
+
+void BattleScene::OnMouseDown(int x, int y)
+{
+    if (cinematic.playing)
+    {
+        return;
+    }
+    if (actOverlayType == ActOverlayType::Victory || actOverlayType == ActOverlayType::Defeat)
+    {
+        return;
+    }
+
+    if (isActOverlayBlocking)
+    {
+        return;
+    }
+
+    if (viewState != BattleViewState::Planning)
+    {
+        return;
+    }
+
+    if (IsPointInRect(x, y, clashButtonRect))
+    {
+        StartClashAnimation();
+        return;
+    }
+
+    int allySlotIndex = 0;
+    int allyIndex = HitTestAllySpeedDiceSlot(x, y, &allySlotIndex);
+    if (allyIndex == 0)
+    {
+        selectedAllySlotIndex = allySlotIndex;
+        isAllySlotExplicitlySelected = true;
+        isAllyHandVisible = true;
+        QueueBattleSound(BattleSoundCue::DiceClick);
+        if (TryShowSpeedDicePagePopup(x, y, true))
+        {
+            return;
+        }
+        HideSpeedDicePagePopup();
+        battleLog = L"Speed dice selected.";
+        return;
+    }
+
+    if (isAllyHandVisible && TrySelectCard(x, y))
+    {
+        HideSpeedDicePagePopup();
+        return;
+    }
+
+    if (isTargeting)
+    {
+        if (isTargetLocked)
+        {
+            if (!TryShowSpeedDicePagePopup(x, y, true))
+            {
+                HideSpeedDicePagePopup();
+                isAllyHandVisible = false;
+            }
+            return;
+        }
+
+        if (TrySelectTargetDice(x, y))
+        {
+            HideSpeedDicePagePopup();
+            if (battleLog.empty() || battleLog == L"Select enemy speed dice.")
+            {
+                battleLog = L"Target selected.";
+            }
+        }
+        return;
+    }
+
+    if (TryShowSpeedDicePagePopup(x, y, true))
+    {
+        if (!visibleSpeedPageIsAlly)
+        {
+            isAllyHandVisible = false;
+        }
+        return;
+    }
+
+    HideSpeedDicePagePopup();
+    isAllyHandVisible = false;
+}
+
+void BattleScene::OnMouseUp(int x, int y)
+{
+    if (cinematic.playing)
+    {
+        return;
+    }
+    if (phase == BattlePhase::Victory || phase == BattlePhase::Defeat)
+    {
+        return;
+    }
+    (void)x;
+    (void)y;
+}
+
+void BattleScene::OnRightMouseDown(int x, int y)
+{
+    if (cinematic.playing)
+    {
+        return;
+    }
+    if (phase == BattlePhase::Victory || phase == BattlePhase::Defeat)
+    {
+        return;
+    }
+    const bool cancelingPendingCard =
+        isTargeting && !isTargetLocked && selectedCardIndex >= 0;
+    int allySlotIndex = 0;
+    int allyIndex = HitTestAllySpeedDiceSlot(x, y, &allySlotIndex);
+    if (cancelingPendingCard && allyIndex < 0)
+    {
+        allyIndex = allies.empty() ? -1 : 0;
+        allySlotIndex = selectedAllySlotIndex;
+    }
+    if (allyIndex < 0 || allyIndex >= (int)allies.size())
+    {
+        return;
+    }
+
+    isTargeting = false;
+    isTargetLocked = false;
+    isClashButtonHovered = false;
+    selectedCardIndex = -1;
+    selectedAllySlotIndex = allySlotIndex;
+    isAllySlotExplicitlySelected = true;
+    selectedTargetEnemyIndex = -1;
+    if (!cancelingPendingCard)
+    {
+        allies[allyIndex].CancelAssignedPage(allySlotIndex, true);
+    }
+    isAllyHandVisible = true;
+    HideSpeedDicePagePopup();
+    QueueBattleSound(BattleSoundCue::CardCancel);
+    battleLog = L"Target canceled.";
+}
+
+void BattleScene::OnMouseMove(int x, int y)
+{
+    if (cinematic.playing)
+    {
+        return;
+    }
+    if (phase == BattlePhase::Victory || phase == BattlePhase::Defeat)
+    {
+        return;
+    }
+    isClashButtonHovered = viewState == BattleViewState::Planning && IsPointInRect(x, y, clashButtonRect);
+    const int previousHoveredCardIndex = hoveredCardIndex;
+    hoveredCardIndex = viewState == BattleViewState::Planning && !allies.empty()
+        ? (isAllyHandVisible ? HitTestHandCard(allies[0], x, y) : -1)
+        : -1;
+    if (hoveredCardIndex >= 0 && hoveredCardIndex != previousHoveredCardIndex)
+    {
+        QueueBattleSound(BattleSoundCue::CardOver);
+    }
+    int hoveredAllySlotIndex = -1;
+    int hoveredAllyIndex = viewState == BattleViewState::Planning
+        ? HitTestAllySpeedDiceSlot(x, y, &hoveredAllySlotIndex)
+        : -1;
+    this->hoveredAllyUnitIndex = hoveredAllyIndex;
+    this->hoveredAllySlotIndex = hoveredAllySlotIndex;
+    isSelectedAllySpeedDiceHovered =
+        hoveredAllyIndex == 0 && hoveredAllySlotIndex == selectedAllySlotIndex;
+
+    if (viewState == BattleViewState::Planning && !isSpeedPagePopupPinned)
+    {
+        if (!TryShowSpeedDicePagePopup(x, y, false))
+        {
+            HideSpeedDicePagePopup();
+        }
+    }
+
+    if (isTargeting && !isTargetLocked)
+    {
+        int targetSlotIndex = 0;
+        int targetIndex = HitTestEnemySpeedDiceSlot(x, y, &targetSlotIndex);
+        if (targetIndex >= 0)
+        {
+            arrowEnd = GetSpeedDiceCenter(enemies[targetIndex], targetSlotIndex);
+        }
+        else
+        {
+            arrowEnd = { x, y };
+        }
+    }
+}
+
+void BattleScene::OnKeyDown(WPARAM key)
+{
+    if (key == VK_ESCAPE)
+    {
+        PostQuitMessage(0);
+        return;
+    }
+    if (key >= VK_F1 && key <= VK_F4)
+    {
+        stagePreset = static_cast<BattleStagePreset>(
+            static_cast<int>(BattleStagePreset::Rats) + (int)(key - VK_F1));
+        if (key == VK_F4)
+        {
+            xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
+        }
+        SetupStage();
+        return;
+    }
+    if (key == VK_F5)
+    {
+        stagePreset = BattleStagePreset::XiaoEgo;
+        xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
+        SetupStage();
+        StartXiaoPhase2Transition();
+        return;
+    }
+    if (key == VK_F6)
+    {
+        StartXiaoTaotieCinematic();
+        return;
+    }
+    if (key == VK_F9 || key == VK_F12)
+    {
+        isDebugOverlayVisible = !isDebugOverlayVisible;
+        return;
+    }
+    if (cinematic.playing)
+    {
+        return;
+    }
+    if (key == 'R')
+    {
+        ResetBattle();
+        return;
+    }
+    if (key == 'V')
+    {
+        phase = BattlePhase::Victory;
+        viewState = BattleViewState::Planning;
+        isClashAnimating = false;
+        isReturningToHome = false;
+        activeActionValid = false;
+        actionQueue.clear();
+        actOverlayType = ActOverlayType::Victory;
+        actOverlayTimer = 0.0f;
+        isActOverlayBlocking = true;
+        HideSpeedDicePagePopup();
+        battleLog = L"Presentation victory.";
+        QueueBattleSound(BattleSoundCue::Victory);
+        return;
+    }
+    if (key == 'B')
+    {
+        AudioManager::Instance().StopBgm();
+        UpdateBattleBgm();
+        return;
+    }
+
+    if (phase == BattlePhase::Victory || phase == BattlePhase::Defeat)
+    {
+        return;
+    }
+
+    if (key == 'P')
+    {
+        if (viewState == BattleViewState::Planning && !isClashAnimating)
+        {
+            AutoAssignPlayerCards();
+        }
+    }
+    else if (key >= '1' && key <= '4')
+    {
+        stagePreset = static_cast<BattleStagePreset>(key - '0');
+        SetupStage();
+    }
+}
+
+int BattleScene::HitTestHandCard(const BattleUnit& unit, int x, int y) const
+{
+    const int cardWidth = 150;
+    const int cardHeight = 199;
+    int cardGap = -22;
+    const int maxHandWidth = 880;
+    if ((int)unit.hand.size() > 1)
+    {
+        int neededWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
+        if (neededWidth > maxHandWidth)
+        {
+            cardGap = (maxHandWidth - (int)unit.hand.size() * cardWidth) / ((int)unit.hand.size() - 1);
+        }
+    }
+
+    int totalWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
+    int startX = (backgroundRect.right - totalWidth) / 2;
+    int startY = backgroundRect.bottom - cardHeight - 18;
+
+    for (int i = (int)unit.hand.size() - 1; i >= 0; --i)
+    {
+        int cardX = startX + i * (cardWidth + cardGap);
+        int cardY = startY + (i % 2 == 1 ? 10 : 0);
+        RECT cardRect = { cardX, cardY, cardX + cardWidth, cardY + cardHeight };
+        if (IsPointInRect(x, y, cardRect))
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool BattleScene::TrySelectCard(int x, int y)
+{
+    if (allies.empty())
+    {
+        return false;
+    }
+
+    BattleUnit& unit = allies[0];
+    if (unit.IsDead() || unit.IsStaggered())
+    {
+        battleLog = L"Cannot act while staggered.";
+        return false;
+    }
+    int cardWidth = 150;
+    int cardHeight = 199;
+    int cardGap = -22;
+    int maxHandWidth = 880;
+    if ((int)unit.hand.size() > 1)
+    {
+        int neededWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
+        if (neededWidth > maxHandWidth)
+        {
+            cardGap = (maxHandWidth - (int)unit.hand.size() * cardWidth) / ((int)unit.hand.size() - 1);
+        }
+    }
+
+    int totalWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
+    int startX = (backgroundRect.right - totalWidth) / 2;
+    int startY = backgroundRect.bottom - cardHeight - 18;
+
+    for (int i = (int)unit.hand.size() - 1; i >= 0; --i)
+    {
+        int cardX = startX + i * (cardWidth + cardGap);
+        int cardY = startY;
+        if (i % 2 == 1)
+        {
+            cardY += 10;
+        }
+
+        if (x >= cardX && x <= cardX + cardWidth && y >= cardY && y <= cardY + cardHeight)
+        {
+            if (unit.light < unit.hand[i].cost)
+            {
+                battleLog = L"Not enough light.";
+                return true;
+            }
+
+            selectedCardIndex = i;
+            hoveredCardIndex = -1;
+            int targetSlotIndex = selectedAllySlotIndex;
+            if (!isAllySlotExplicitlySelected ||
+                targetSlotIndex < 0 || targetSlotIndex >= (int)allies[0].speedDiceSlots.size())
+            {
+                targetSlotIndex = 0;
+                for (int slotIndex = 0; slotIndex < (int)allies[0].speedDiceSlots.size(); ++slotIndex)
+                {
+                    if (!allies[0].speedDiceSlots[slotIndex].hasPage)
+                    {
+                        targetSlotIndex = slotIndex;
+                        break;
+                    }
+                }
+            }
+            selectedAllySlotIndex = targetSlotIndex;
+            isAllySlotExplicitlySelected = true;
+            selectedTargetEnemyIndex = -1;
+            isTargeting = true;
+            isTargetLocked = false;
+            arrowStart = GetPlayerSpeedDiceCenter();
+
+            BattleUnit* target = GetFirstLivingUnit(enemies);
+            if (target != nullptr)
+            {
+                arrowEnd = GetSpeedDiceCenter(*target);
+            }
+            else
+            {
+                arrowEnd = { x, y };
+            }
+
+            QueueBattleSound(BattleSoundCue::CardSelect);
+            battleLog = L"Select target.";
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool BattleScene::TrySelectTargetDice(int x, int y)
+{
+    if (allies.empty() ||
+        selectedCardIndex < 0 ||
+        selectedCardIndex >= (int)allies[0].hand.size())
+    {
+        battleLog = L"Select a card first.";
+        return false;
+    }
+
+    int targetSlotIndex = 0;
+    selectedTargetEnemyIndex = HitTestEnemySpeedDiceSlot(x, y, &targetSlotIndex);
+    if (selectedTargetEnemyIndex < 0)
+    {
+        battleLog = L"Select enemy speed dice.";
+        return false;
+    }
+
+    BattleUnit& unit = allies[0];
+    BattlePage selectedPage = unit.hand[selectedCardIndex];
+    const int selectedHandIndex = selectedCardIndex;
+    unit.CancelAssignedPage(selectedAllySlotIndex, true);
+
+    SpeedDiceSlot* slot = GetSpeedDiceSlot(unit, selectedAllySlotIndex);
+    if (slot != nullptr)
+    {
+        slot->handPageIndex = -1;
+        slot->equippedPage = selectedPage;
+        slot->battlePageId = selectedPage.id;
+        slot->targetUnitIndex = selectedTargetEnemyIndex;
+        slot->targetDiceIndex = targetSlotIndex;
+        slot->hasPage = true;
+        slot->hasTarget = true;
+        slot->resolved = false;
+        unit.hand.erase(unit.hand.begin() + selectedHandIndex);
+        selectedCardIndex = -1;
+        hoveredCardIndex = -1;
+        QueueBattleSound(BattleSoundCue::CardApply);
+    }
+
+    SpeedDiceSlot* targetSlotMutable = GetSpeedDiceSlot(enemies[selectedTargetEnemyIndex], targetSlotIndex);
+    if (slot != nullptr && targetSlotMutable != nullptr && targetSlotMutable->hasPage)
+    {
+        bool alreadyClashing =
+            targetSlotMutable->hasTarget &&
+            targetSlotMutable->targetUnitIndex == 0 &&
+            targetSlotMutable->targetDiceIndex == selectedAllySlotIndex;
+        if (!alreadyClashing && slot->speedValue > targetSlotMutable->speedValue)
+        {
+            targetSlotMutable->targetUnitIndex = 0;
+            targetSlotMutable->targetDiceIndex = selectedAllySlotIndex;
+            targetSlotMutable->hasTarget = true;
+            battleLog = L"Clash intercepted.";
+        }
+    }
+
+    arrowEnd = GetSpeedDiceCenter(enemies[selectedTargetEnemyIndex], targetSlotIndex);
+    isTargetLocked = true;
+    const SpeedDiceSlot* targetSlot = GetSpeedDiceSlot(enemies[selectedTargetEnemyIndex], targetSlotIndex);
+    if (targetSlot == nullptr || !targetSlot->hasPage)
+    {
+        battleLog = L"One-sided target selected.";
+    }
+    return true;
+}
+
+int BattleScene::HitTestEnemySpeedDice(int x, int y) const
+{
+    return HitTestEnemySpeedDiceSlot(x, y, nullptr);
+}
+
+int BattleScene::HitTestAllySpeedDiceSlot(int x, int y, int* outSlotIndex) const
+{
+    int bestUnitIndex = -1;
+    int bestSlotIndex = -1;
+    int bestDistanceSquared = INT_MAX;
+    for (int i = 0; i < (int)allies.size(); ++i)
+    {
+        const BattleUnit& ally = allies[i];
+        if (ally.IsDead())
+        {
+            continue;
+        }
+
+        for (int slotIndex = 0; slotIndex < (int)ally.speedDiceSlots.size(); ++slotIndex)
+        {
+            if (ally.speedDiceSlots[slotIndex].speedValue <= 0)
+            {
+                continue;
+            }
+
+            RECT diceRect = GetSpeedDiceRect(ally, slotIndex);
+            RECT hitRect =
+            {
+                diceRect.left - 22,
+                diceRect.top - 28,
+                diceRect.right + 22,
+                diceRect.bottom + 24
+            };
+            int centerX = (diceRect.left + diceRect.right) / 2;
+            int centerY = (diceRect.top + diceRect.bottom) / 2;
+            int dx = x - centerX;
+            int dy = y - centerY;
+            const int hitRadius = 74;
+            if (IsPointInRect(x, y, hitRect) || dx * dx + dy * dy <= hitRadius * hitRadius)
+            {
+                int distanceSquared = dx * dx + dy * dy;
+                if (distanceSquared < bestDistanceSquared)
+                {
+                    bestDistanceSquared = distanceSquared;
+                    bestUnitIndex = i;
+                    bestSlotIndex = slotIndex;
+                }
+            }
+        }
+    }
+
+    if (bestUnitIndex >= 0 && outSlotIndex != nullptr)
+    {
+        *outSlotIndex = bestSlotIndex;
+    }
+    return bestUnitIndex;
+}
+
+int BattleScene::HitTestEnemySpeedDiceSlot(int x, int y, int* outSlotIndex) const
+{
+    int bestUnitIndex = -1;
+    int bestSlotIndex = -1;
+    int bestDistanceSquared = INT_MAX;
+    for (int i = 0; i < (int)enemies.size(); ++i)
+    {
+        const BattleUnit& enemy = enemies[i];
+        if (enemy.IsDead() || IsXiaoPhase1Disabled(enemy))
+        {
+            continue;
+        }
+
+        for (int slotIndex = 0; slotIndex < (int)enemy.speedDiceSlots.size(); ++slotIndex)
+        {
+            if (enemy.speedDiceSlots[slotIndex].speedValue <= 0)
+            {
+                continue;
+            }
+
+            RECT diceRect = GetSpeedDiceRect(enemy, slotIndex);
+            RECT hitRect =
+            {
+                diceRect.left - 22,
+                diceRect.top - 28,
+                diceRect.right + 22,
+                diceRect.bottom + 24
+            };
+            int centerX = (diceRect.left + diceRect.right) / 2;
+            int centerY = (diceRect.top + diceRect.bottom) / 2;
+            int dx = x - centerX;
+            int dy = y - centerY;
+            const int hitRadius = 74;
+            if (IsPointInRect(x, y, hitRect) || dx * dx + dy * dy <= hitRadius * hitRadius)
+            {
+                int distanceSquared = dx * dx + dy * dy;
+                if (distanceSquared < bestDistanceSquared)
+                {
+                    bestDistanceSquared = distanceSquared;
+                    bestUnitIndex = i;
+                    bestSlotIndex = slotIndex;
+                }
+            }
+        }
+    }
+
+    if (bestUnitIndex >= 0 && outSlotIndex != nullptr)
+    {
+        *outSlotIndex = bestSlotIndex;
+    }
+    return bestUnitIndex;
+}
+
+bool BattleScene::IsPointInRect(int x, int y, const RECT& rect) const
+{
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
+bool BattleScene::TryShowEnemyIntent(int x, int y)
+{
+    return TryShowSpeedDicePagePopup(x, y, false);
+}
+
+bool BattleScene::TryShowSpeedDicePagePopup(int x, int y, bool pinned)
+{
+    int slotIndex = 0;
+    int allyIndex = HitTestAllySpeedDiceSlot(x, y, &slotIndex);
+    if (allyIndex >= 0 && allyIndex < (int)allies.size())
+    {
+        const BattleUnit& ally = allies[allyIndex];
+        const SpeedDiceSlot* slot = GetSpeedDiceSlot(ally, slotIndex);
+        if (ally.IsStaggered() || slot == nullptr || !slot->hasPage || slot->equippedPage.id <= 0)
+        {
+            return false;
+        }
+
+        isSpeedPagePopupVisible = true;
+        isSpeedPagePopupPinned = pinned;
+        visibleSpeedPageIsAlly = true;
+        visibleSpeedPageUnitIndex = allyIndex;
+        visibleSpeedPageSlotIndex = slotIndex;
+        isEnemyIntentVisible = false;
+        visibleEnemyIntentIndex = -1;
+        visibleEnemyIntentSlotIndex = 0;
+        battleLog = ally.character.name + L" - " + slot->equippedPage.name;
+        return true;
+    }
+
+    int enemyIndex = HitTestEnemySpeedDiceSlot(x, y, &slotIndex);
+    if (enemyIndex >= 0 && enemyIndex < (int)enemies.size())
+    {
+        const BattleUnit& enemy = enemies[enemyIndex];
+        const SpeedDiceSlot* slot = GetSpeedDiceSlot(enemy, slotIndex);
+        if (enemy.IsStaggered() || slot == nullptr || !slot->hasPage)
+        {
+            return false;
+        }
+        const BattlePage* page = slot->equippedPage.id > 0 ? &slot->equippedPage : nullptr;
+        if (page == nullptr)
+        {
+            if (slot->handPageIndex < 0 || slot->handPageIndex >= (int)enemy.hand.size())
+            {
+                return false;
+            }
+            page = &enemy.hand[slot->handPageIndex];
+        }
+
+        isSpeedPagePopupVisible = true;
+        isSpeedPagePopupPinned = pinned;
+        visibleSpeedPageIsAlly = false;
+        visibleSpeedPageUnitIndex = enemyIndex;
+        visibleSpeedPageSlotIndex = slotIndex;
+
+        isEnemyIntentVisible = true;
+        visibleEnemyIntentIndex = enemyIndex;
+        visibleEnemyIntentSlotIndex = slotIndex;
+        enemyIntentArrowStart = GetSpeedDiceCenter(enemy, slotIndex);
+        if (slot->hasTarget && slot->targetUnitIndex >= 0 && slot->targetUnitIndex < (int)allies.size())
+        {
+            enemyIntentArrowEnd = GetSpeedDiceCenter(allies[slot->targetUnitIndex], slot->targetDiceIndex);
+            battleLog = enemy.character.name + L" targets " + allies[slot->targetUnitIndex].character.name +
+                L" with " + page->name;
+        }
+        else
+        {
+            enemyIntentArrowEnd = enemyIntentArrowStart;
+            battleLog = enemy.character.name + L" uses " + page->name;
+        }
+        return true;
+    }
+
+    return false;
+}
+
+void BattleScene::HideSpeedDicePagePopup()
+{
+    isSpeedPagePopupVisible = false;
+    isSpeedPagePopupPinned = false;
+    visibleSpeedPageIsAlly = false;
+    visibleSpeedPageUnitIndex = -1;
+    visibleSpeedPageSlotIndex = 0;
+    isEnemyIntentVisible = false;
+    visibleEnemyIntentIndex = -1;
+    visibleEnemyIntentSlotIndex = 0;
+}
+

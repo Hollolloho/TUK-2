@@ -120,6 +120,9 @@
     <ClInclude Include="ResourceManager.h">
       <Filter>Game\01. Manager\Resource</Filter>
     </ClInclude>
+    <ClInclude Include="AudioManager.h">
+      <Filter>Game\01. Manager\Resource</Filter>
+    </ClInclude>
     <ClInclude Include="UIManager.h">
       <Filter>Game\01. Manager\UI</Filter>
     </ClInclude>
@@ -203,6 +206,9 @@
     <ClCompile Include="ResourceManager.cpp">
       <Filter>Game\01. Manager\Resource</Filter>
     </ClCompile>
+    <ClCompile Include="AudioManager.cpp">
+      <Filter>Game\01. Manager\Resource</Filter>
+    </ClCompile>
     <ClCompile Include="UIManager.cpp">
       <Filter>Game\01. Manager\UI</Filter>
     </ClCompile>
@@ -213,6 +219,27 @@
       <Filter>Game\03. Scene\Placement</Filter>
     </ClCompile>
     <ClCompile Include="BattleScene.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleSceneAnimation.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleSceneCards.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleSceneCombat.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleSceneInput.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleSceneRender.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleSceneSetup.cpp">
+      <Filter>Game\03. Scene\Battle</Filter>
+    </ClCompile>
+    <ClCompile Include="BattleSceneUnits.cpp">
       <Filter>Game\03. Scene\Battle</Filter>
     </ClCompile>
     <ClCompile Include="ResultScene.cpp">

@@ -20,6 +20,16 @@ void SceneManager::Init(const RECT& rt, ResourceManager* resourceManager, GameDa
     ChangeScene(SceneType::Title);
 }
 
+void SceneManager::Finish()
+{
+    if (currentScene != nullptr)
+    {
+        currentScene->Finish();
+        delete currentScene;
+        currentScene = nullptr;
+    }
+}
+
 ResourceManager* SceneManager::GetResourceManager()
 {
     return resourceManager;

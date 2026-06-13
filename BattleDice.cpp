@@ -18,3 +18,25 @@ int BattleDice::Roll() const
 
     return distribution(generator);
 }
+
+bool BattleDice::IsDefence() const
+{
+    return skillType == SkillType::Defence ||
+        faceType == DiceFaceType::Block ||
+        faceType == DiceFaceType::Evade;
+}
+
+bool BattleDice::IsCounter() const
+{
+    return skillType == SkillType::Counter || diceType == DiceType::Counter;
+}
+
+bool BattleDice::IsBlock() const
+{
+    return faceType == DiceFaceType::Block;
+}
+
+bool BattleDice::IsEvade() const
+{
+    return faceType == DiceFaceType::Evade;
+}

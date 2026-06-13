@@ -5,8 +5,10 @@
 
 #include <windows.h>
 #include <atlimage.h>
+#include <gdiplus.h>
 #include "Application.h"
 
+#pragma comment(lib, "Gdiplus.lib")
 
 using namespace std;
 
@@ -28,6 +30,7 @@ CImage g_defaultCursorImage;
 CImage g_clickCursorImage;
 POINT g_mousePosition = {};
 bool g_isMouseDown = false;
+ULONG_PTR g_gdiplusToken = 0;
 
 // ===============================
 // 함수 선언
@@ -66,6 +69,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
     {
+        Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+        Gdiplus::GdiplusStartup(&g_gdiplusToken, &gdiplusStartupInput, nullptr);
         g_app.Init(hWnd);
         ShowCursor(FALSE);
 
@@ -176,6 +181,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
     {
         ShowCursor(TRUE);
+        g_app.Finish();
 
         if (g_hMemDC != NULL && g_hOldFont != NULL)
         {
@@ -228,6 +234,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
             g_hMemDC = NULL;
         }
 
+        if (g_gdiplusToken != 0)
+        {
+            Gdiplus::GdiplusShutdown(g_gdiplusToken);
+            g_gdiplusToken = 0;
+        }
+
         PostQuitMessage(0);
         break;
     }
@@ -264,17 +276,22 @@ int WINAPI WinMain(
     WndClass.hInstance = hInstance;
     WndClass.hIcon = LoadIcon(NULL, IDI_APPLICATION);
     WndClass.hCursor = LoadCursor(NULL, IDC_ARROW);
-    WndClass.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
+    WndClass.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     WndClass.lpszClassName = lpszClass;
 
     RegisterClassEx(&WndClass);
+
+    RECT windowRect = { 0, 0, 1920, 1080 };
+    AdjustWindowRect(&windowRect, WS_OVERLAPPEDWINDOW, FALSE);
+    int windowWidth = windowRect.right - windowRect.left;
+    int windowHeight = windowRect.bottom - windowRect.top;
 
     hWnd = CreateWindow(
         lpszClass,
         lpszWindowName,
         WS_OVERLAPPEDWINDOW,
         100, 100,
-        1920, 1080,
+        windowWidth, windowHeight,
         NULL,
         NULL,
         hInstance,
@@ -322,7 +339,7 @@ int WINAPI WinMain(
             g_app.Render(g_hMemDC);
 
             CImage& cursorImage = g_isMouseDown ? g_clickCursorImage : g_defaultCursorImage;
-            if (!cursorImage.IsNull())
+            if (!cursorImage.IsNull() && cursorImage.GetWidth() > 0 && cursorImage.GetHeight() > 0)
             {
                 cursorImage.Draw(g_hMemDC, g_mousePosition.x, g_mousePosition.y);
             }

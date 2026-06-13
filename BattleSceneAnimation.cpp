@@ -1,0 +1,1235 @@
+#include "BattleScene.h"
+#include "AudioManager.h"
+#include "ResourceManager.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+    constexpr bool kUseImpactPause = true;
+    constexpr float kNormalHitStop = 0.07f;
+    constexpr float kHeavyHitStop = 0.11f;
+    constexpr float kGuardHitStop = 0.04f;
+    constexpr float kApproachEndTime = 0.28f;
+    constexpr float kDiceRollTime = 0.32f;
+    constexpr float kMotionStartTime = 0.36f;
+    constexpr float kMotionEndTime = 0.68f;
+}
+void BattleScene::StartClashAnimation()
+{
+    if (isClashAnimating || isReturningToHome)
+    {
+        return;
+    }
+
+    BuildActionQueue();
+    if (actionQueue.empty())
+    {
+        battleLog = L"No actions.";
+        return;
+    }
+
+    isClashAnimating = true;
+    phase = BattlePhase::Clash;
+    isTargeting = false;
+    isTargetLocked = false;
+    HideSpeedDicePagePopup();
+    QueueBattleSound(BattleSoundCue::ClashStart);
+    StartNextAction();
+}
+
+void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
+{
+    auto moveToward = [deltaTime](Vec2& current, const Vec2& target, float timeRemaining)
+        {
+            if (deltaTime <= 0.0f ||
+                (current.x == target.x && current.y == target.y))
+            {
+                return;
+            }
+
+            float progress = timeRemaining <= deltaTime
+                ? 1.0f
+                : std::clamp(deltaTime / timeRemaining, 0.0f, 1.0f);
+            auto advanceAxis = [progress](int currentValue, int targetValue)
+                {
+                    int distance = targetValue - currentValue;
+                    if (distance == 0 || progress >= 1.0f)
+                    {
+                        return targetValue;
+                    }
+                    return currentValue + (int)std::lround(distance * progress);
+                };
+
+            current.x = advanceAxis(current.x, target.x);
+            current.y = advanceAxis(current.y, target.y);
+        };
+    auto syncWorld = [](BattleUnit& unit)
+        {
+            unit.worldX = unit.position.x;
+            unit.worldY = unit.position.y;
+        };
+
+    if (isReturningToHome)
+    {
+        viewState = BattleViewState::ReturningHome;
+        clashTimer += deltaTime;
+        if (clashTimer >= 0.7875f)
+        {
+            isReturningToHome = false;
+            isClashAnimating = false;
+            StartNewTurn();
+        }
+        return;
+    }
+
+    if (!isClashAnimating || !activeActionValid)
+    {
+        return;
+    }
+
+    clashTimer += deltaTime;
+    BattleUnit* actorPtr = GetActionUnit(activeAction.actorIsAlly, activeAction.actorIndex);
+    BattleUnit* targetPtr = GetActionUnit(!activeAction.actorIsAlly, activeAction.targetIndex);
+    if (actorPtr == nullptr || targetPtr == nullptr)
+    {
+        StartNextAction();
+        return;
+    }
+    BattleUnit& actor = *actorPtr;
+    BattleUnit& target = *targetPtr;
+
+    const bool shouldMoveActor = ShouldMoveActorForActiveAction();
+    const bool shouldMoveTarget = ShouldMoveTargetForActiveAction();
+    const bool hasApproachMovement = shouldMoveActor || shouldMoveTarget;
+    const bool isFollowUpDice =
+        activeAction.actorDiceCursor > 0 ||
+        activeAction.targetDiceCursor > 0;
+
+    float approachEndTime = hasApproachMovement ? kApproachEndTime : 0.06f;
+    float diceRollTime = hasApproachMovement ? kDiceRollTime : 0.10f;
+    float motionStartTime = hasApproachMovement ? kMotionStartTime : 0.14f;
+    float motionEndTime = hasApproachMovement ? kMotionEndTime : 0.48f;
+    if (isFollowUpDice)
+    {
+        approachEndTime = 0.08f;
+        diceRollTime = 0.12f;
+        motionStartTime = 0.16f;
+        motionEndTime = 0.48f;
+    }
+
+    if (clashTimer <= deltaTime)
+    {
+        std::wstring timingLog =
+            L"[Timing] page=" + activeAction.actorPageRuntime.name +
+            L" approach=" + std::to_wstring(approachEndTime) +
+            L" dice=" + std::to_wstring(diceRollTime) +
+            L" motionStart=" + std::to_wstring(motionStartTime) +
+            L" end=" + std::to_wstring(motionEndTime) +
+            L" followUp=" + std::to_wstring(isFollowUpDice ? 1 : 0) +
+            L" ranged=" +
+                std::to_wstring(activeAction.actorPageRuntime.IsRanged() ? 1 : 0) +
+            L" area=" +
+                std::to_wstring(activeAction.actorPageRuntime.IsAreaAttack() ? 1 : 0) +
+            L"\n";
+        OutputDebugStringW(timingLog.c_str());
+    }
+
+    if (cinematic.playing && cinematic.damageApplied)
+    {
+        return;
+    }
+
+    if (clashTimer < approachEndTime)
+    {
+        viewState = BattleViewState::MovingToClash;
+        float approachTimeRemaining =
+            (std::max)(deltaTime, approachEndTime - clashTimer + deltaTime);
+        if (shouldMoveActor)
+        {
+            moveToward(actor.position, actor.targetPosition, approachTimeRemaining);
+        }
+        if (shouldMoveTarget)
+        {
+            moveToward(target.position, target.targetPosition, approachTimeRemaining);
+        }
+        syncWorld(actor);
+        syncWorld(target);
+        return;
+    }
+
+    if (!hasResolvedActionDice)
+    {
+        hasArrivedForActiveAction = true;
+        if (shouldMoveActor)
+        {
+            actor.position = actor.targetPosition;
+        }
+        if (shouldMoveTarget)
+        {
+            target.position = target.targetPosition;
+        }
+        syncWorld(actor);
+        syncWorld(target);
+    }
+
+    if (clashTimer >= diceRollTime && !hasResolvedActionDice)
+    {
+        viewState = BattleViewState::ResolvingDice;
+        if (IsActiveActionXiaoTaotie())
+        {
+            if (!cinematic.started)
+            {
+                StartXiaoTaotieCinematic();
+            }
+            const float damageTime =
+                cinematic.totalFrames > 0
+                ? cinematic.duration *
+                    (cinematic.totalFrames >= 120 ? 80.0f : 30.0f) /
+                    cinematic.totalFrames
+                : cinematic.duration;
+            if (cinematic.playing && cinematic.elapsed < damageTime)
+            {
+                clashTimer = diceRollTime;
+                return;
+            }
+        }
+        if (!ResolveCurrentActionDice(actor, target))
+        {
+            StartNextAction();
+            return;
+        }
+        if (stagePreset == BattleStagePreset::XiaoEgo &&
+            xiaoPhase == XiaoBattlePhase::Phase1_XiaoAndMiris &&
+            lastDamage > 0)
+        {
+            BattleUnit& attacker = lastDamageOnActor ? target : actor;
+            BattleUnit& victim = lastDamageOnActor ? actor : target;
+            if (attacker.character.corePage.id == 1101)
+            {
+                bool foundBurn = false;
+                for (StatusEffect& status : victim.statuses)
+                {
+                    if (status.type == StatusEffectType::Burn)
+                    {
+                        ++status.stack;
+                        status.duration = (std::max)(status.duration, 2);
+                        foundBurn = true;
+                        break;
+                    }
+                }
+                if (!foundBurn)
+                {
+                    victim.statuses.push_back({ StatusEffectType::Burn, 1, 2 });
+                }
+            }
+        }
+        if (cinematic.playing)
+        {
+            cinematic.damageApplied = true;
+        }
+        if (lastActorRoll > 0 || lastTargetRoll > 0)
+        {
+            QueueBattleSound(BattleSoundCue::DiceRoll);
+        }
+        if (lastActorRoll > 0)
+        {
+            SpawnBattleEffect(BattleEffectType::DiceRoll, actor, 0.24f);
+        }
+        if (lastTargetRoll > 0)
+        {
+            SpawnBattleEffect(BattleEffectType::DiceRoll, target, 0.24f);
+        }
+        hasResolvedActionDice = true;
+        hasStartedDiceMotion = false;
+        pendingActorMotion = actor.motion;
+        pendingTargetMotion = target.motion;
+        if (!actor.IsDead())
+        {
+            actor.motion = BattleUnitMotion::Standing;
+        }
+        if (!target.IsDead())
+        {
+            target.motion = BattleUnitMotion::Standing;
+        }
+        if (cinematic.playing)
+        {
+            if (!actor.IsDead())
+            {
+                actor.motion = pendingActorMotion;
+            }
+            if (!target.IsDead())
+            {
+                target.motion = pendingTargetMotion;
+            }
+        }
+        if (actor.IsDead())
+        {
+            actor.deathTimer = -(motionStartTime - diceRollTime);
+        }
+        if (target.IsDead())
+        {
+            target.deathTimer = -(motionStartTime - diceRollTime);
+        }
+        if (lastActorPageName.empty() && lastTargetPageName.empty() && lastActorRoll == 0 && lastTargetRoll == 0)
+        {
+            clashTimer = motionEndTime;
+        }
+        return;
+    }
+
+    if (hasResolvedActionDice && !hasStartedDiceMotion && clashTimer >= motionStartTime)
+    {
+        hasStartedDiceMotion = true;
+        actor.motion = pendingActorMotion;
+        target.motion = pendingTargetMotion;
+        if (lastActorRoll > lastTargetRoll)
+        {
+            QueueUnitMotionSound(actor, lastActorFaceType);
+        }
+        else if (lastTargetRoll > lastActorRoll)
+        {
+            QueueUnitMotionSound(target, lastTargetFaceType);
+        }
+        hitEffectStartTime = clashTimer;
+        bool evadeResult =
+            actor.motion == BattleUnitMotion::Evade ||
+            target.motion == BattleUnitMotion::Evade;
+        bool guardResult =
+            actor.motion == BattleUnitMotion::Guard ||
+            target.motion == BattleUnitMotion::Guard;
+        lastHitWasHeavy =
+            lastDamage >= 6 ||
+            lastActorRoll >= 8 ||
+            lastTargetRoll >= 8;
+        if (kUseImpactPause && !evadeResult)
+        {
+            if (lastDamage > 0)
+            {
+                hitStopRemaining = lastHitWasHeavy ? kHeavyHitStop : kNormalHitStop;
+            }
+            else if (guardResult)
+            {
+                hitStopRemaining = kGuardHitStop;
+            }
+        }
+
+        if (evadeResult)
+        {
+            SpawnBattleEffect(
+                BattleEffectType::Evade,
+                actor.motion == BattleUnitMotion::Evade ? actor : target);
+        }
+        else if (guardResult && lastDamage <= 0)
+        {
+            BattleUnit& guardingUnit =
+                actor.motion == BattleUnitMotion::Guard ? actor : target;
+            const bool actorGuarded = &guardingUnit == &actor;
+            const std::wstring& guardPageName =
+                actorGuarded ? lastActorPageName : lastTargetPageName;
+            const int guardDiceIndex =
+                actorGuarded ? activeAction.actorDiceCursor : activeAction.targetDiceCursor;
+            if (guardingUnit.character.corePage.id == 2001)
+            {
+                SpawnBattleEffectPreset(
+                    guardingUnit,
+                    guardingUnit,
+                    guardPageName,
+                    DiceFaceType::Block,
+                    guardDiceIndex);
+            }
+            else
+            {
+                SpawnBattleEffect(BattleEffectType::Guard, guardingUnit);
+            }
+        }
+        else if (lastDamage > 0)
+        {
+            BattleUnit& damagedUnit = lastDamageOnActor ? actor : target;
+            const BattleUnit& attacker = lastDamageOnActor ? target : actor;
+            const std::wstring& attackPageName =
+                lastDamageOnActor ? lastTargetPageName : lastActorPageName;
+            DiceFaceType attackFaceType =
+                lastDamageOnActor ? lastTargetFaceType : lastActorFaceType;
+            SpawnBattleEffectPreset(
+                attacker,
+                damagedUnit,
+                attackPageName,
+                attackFaceType,
+                lastDamageOnActor
+                    ? activeAction.targetDiceCursor
+                    : activeAction.actorDiceCursor);
+            const std::wstring normalizedAttackPageName =
+                ResourceManager::NormalizeBattlePageName(attackPageName);
+            if (attacker.character.corePage.id == 2001 &&
+                (normalizedAttackPageName == L"랑아공방" ||
+                    normalizedAttackPageName == L"크리스탈아틀리에"))
+            {
+                BattleUnit& movingAttacker = lastDamageOnActor ? target : actor;
+                const int side = movingAttacker.position.x < damagedUnit.position.x ? 1 : -1;
+                movingAttacker.position.x = damagedUnit.position.x + side * 150;
+                movingAttacker.worldX = movingAttacker.position.x;
+                movingAttacker.worldY = movingAttacker.position.y;
+            }
+            SpawnBattleEffect(BattleEffectType::Hit, damagedUnit, lastHitWasHeavy ? 0.42f : 0.3f);
+            if (damagedUnit.IsDead())
+            {
+                QueueBattleSound(BattleSoundCue::Death);
+                SpawnBattleEffect(BattleEffectType::Death, damagedUnit, 0.7f);
+            }
+        }
+    }
+
+    if (clashTimer < motionEndTime)
+    {
+        viewState = hasStartedDiceMotion
+            ? BattleViewState::PlayingMotion
+            : BattleViewState::ResolvingDice;
+        if (!hasStartedDiceMotion)
+        {
+            return;
+        }
+        float knockbackTimeRemaining =
+            (std::max)(deltaTime, motionEndTime - clashTimer + deltaTime);
+        if (actor.motion == BattleUnitMotion::Damaged)
+        {
+            moveToward(actor.position, actor.targetPosition, knockbackTimeRemaining);
+            syncWorld(actor);
+        }
+        if (target.motion == BattleUnitMotion::Damaged)
+        {
+            moveToward(target.position, target.targetPosition, knockbackTimeRemaining);
+            syncWorld(target);
+        }
+        return;
+    }
+
+    SetUnitMotion(actor, BattleUnitMotion::Standing);
+    SetUnitMotion(target, BattleUnitMotion::Standing);
+
+    ++currentDiceIndex;
+    if (consumeActorDice)
+    {
+        ++activeAction.actorDiceCursor;
+    }
+    if (consumeTargetDice)
+    {
+        ++activeAction.targetDiceCursor;
+    }
+    if (actor.IsDead() || target.IsDead())
+    {
+        activeAction.actorDiceCursor = (int)activeAction.actorPageRuntime.dices.size();
+        activeAction.targetDiceCursor = (int)activeAction.targetPageRuntime.dices.size();
+    }
+    else if (actor.IsStaggered())
+    {
+        activeAction.actorDiceCursor = (int)activeAction.actorPageRuntime.dices.size();
+        activeAction.targetDiceCursor = (int)activeAction.targetPageRuntime.dices.size();
+    }
+    else if (target.IsStaggered())
+    {
+        activeAction.isClash = false;
+        activeAction.targetUsesStoredDefence = false;
+        activeAction.targetUsesStoredCounter = false;
+        activeAction.targetPageRuntime = BattlePage();
+        activeAction.targetDiceCursor = 0;
+    }
+    consumeActorDice = true;
+    consumeTargetDice = true;
+    hasResolvedActionDice = false;
+    hasStartedDiceMotion = false;
+    lastActorRoll = 0;
+    lastTargetRoll = 0;
+
+    int targetDiceCount = activeAction.isClash
+        ? (int)activeAction.targetPageRuntime.dices.size()
+        : 0;
+    while (activeAction.actorDiceCursor < (int)activeAction.actorPageRuntime.dices.size() &&
+        activeAction.targetDiceCursor >= targetDiceCount)
+    {
+        const BattleDice& remainingDice =
+            activeAction.actorPageRuntime.dices[activeAction.actorDiceCursor];
+        if (!remainingDice.IsDefence())
+        {
+            break;
+        }
+
+        actor.storedDefenceDices.push_back(remainingDice);
+        if (actor.storedDefencePage.name.empty())
+        {
+            actor.storedDefencePage = activeAction.actorPageRuntime;
+            actor.storedDefencePage.dices.clear();
+        }
+        actor.storedDefencePage.dices.push_back(remainingDice);
+        ++activeAction.actorDiceCursor;
+    }
+
+    if (activeAction.actorDiceCursor < (int)activeAction.actorPageRuntime.dices.size())
+    {
+        SetApproachTargets(actor, target, false);
+        SetUnitMotion(
+            actor,
+            ShouldMoveActorForActiveAction() ? BattleUnitMotion::Move : BattleUnitMotion::Standing);
+        SetUnitMotion(
+            target,
+            ShouldMoveTargetForActiveAction() ? BattleUnitMotion::Move : BattleUnitMotion::Standing);
+        clashTimer = 0.0f;
+        return;
+    }
+
+    BattleUnit* spentUnit = GetActionUnit(activeAction.actorIsAlly, activeAction.actorIndex);
+    if (spentUnit != nullptr)
+    {
+        activeAction.actorPageRuntime.consumed = true;
+        spentUnit->StoreDefenceDice(activeAction.actorPageRuntime, activeAction.actorDiceCursor);
+        SpeedDiceSlot* slot = GetSpeedDiceSlot(*spentUnit, activeAction.actorSlotIndex);
+        if (slot != nullptr)
+        {
+            if (slot->equippedPage.id > 0)
+            {
+                spentUnit->discardPile.push_back(slot->equippedPage);
+            }
+            slot->ClearAssignment();
+            slot->resolved = true;
+        }
+    }
+    if (activeAction.isClash)
+    {
+        BattleUnit* spentTarget = GetActionUnit(!activeAction.actorIsAlly, activeAction.targetIndex);
+        if (spentTarget != nullptr)
+        {
+            if (activeAction.targetUsesStoredCounter)
+            {
+                spentTarget->storedCounterDices.clear();
+                spentTarget->storedCounterPage = BattlePage();
+            }
+            else if (activeAction.targetUsesStoredDefence)
+            {
+                int consumedCount = (std::min)(activeAction.targetDiceCursor, (int)spentTarget->storedDefenceDices.size());
+                spentTarget->storedDefenceDices.erase(
+                    spentTarget->storedDefenceDices.begin(),
+                    spentTarget->storedDefenceDices.begin() + consumedCount);
+                spentTarget->storedDefencePage.dices = spentTarget->storedDefenceDices;
+                if (spentTarget->storedDefenceDices.empty())
+                {
+                    spentTarget->storedDefencePage = BattlePage();
+                }
+            }
+            else
+            {
+                spentTarget->StoreDefenceDice(activeAction.targetPageRuntime, activeAction.targetDiceCursor);
+                SpeedDiceSlot* targetSlot = GetSpeedDiceSlot(*spentTarget, activeAction.targetSlotIndex);
+                if (targetSlot != nullptr && targetSlot->equippedPage.id > 0)
+                {
+                    spentTarget->discardPile.push_back(targetSlot->equippedPage);
+                    targetSlot->ClearAssignment();
+                }
+                else
+                {
+                    int spendIndex = activeAction.targetPageIndex;
+                    for (int i = 0; i < (int)spentTarget->hand.size(); ++i)
+                    {
+                        if (spentTarget->hand[i].id == activeAction.targetPageRuntime.id)
+                        {
+                            spendIndex = i;
+                            break;
+                        }
+                    }
+                    spentTarget->SpendPageFromHand(spendIndex);
+                }
+            }
+        }
+    }
+
+    StartNextAction();
+}
+
+void BattleScene::UpdateBattleEffects(DeltaTime deltaTime)
+{
+    for (BattleEffectEvent& effect : battleEffects)
+    {
+        effect.elapsed += deltaTime;
+    }
+    battleEffects.erase(
+        std::remove_if(
+            battleEffects.begin(),
+            battleEffects.end(),
+            [](const BattleEffectEvent& effect)
+            {
+                return effect.elapsed >= effect.startDelay + effect.duration;
+            }),
+        battleEffects.end());
+}
+
+void BattleScene::SpawnBattleEffect(BattleEffectType type, const BattleUnit& unit, float duration)
+{
+    BattleEffectEvent effect;
+    effect.type = type;
+    effect.position = unit.position;
+    effect.position.y -= unit.bodyMetric.height / 2;
+    effect.duration = (std::max)(0.01f, duration);
+    effect.mirrored = unit.character.team == Team::Enemy;
+    battleEffects.push_back(effect);
+}
+
+void BattleScene::SpawnBattleEffect(BattleEffectType type, const Vec2& position, float duration)
+{
+    BattleEffectEvent effect;
+    effect.type = type;
+    effect.position = position;
+    effect.duration = (std::max)(0.01f, duration);
+    if (type == BattleEffectType::ReturnHome)
+    {
+        effect.imagePath = L"test\\return_home_sheet.png";
+        effect.frameColumns = 4;
+        effect.frameRows = 4;
+        effect.totalFrames = 16;
+        effect.frameWidth = 256;
+        effect.frameHeight = 256;
+    }
+    battleEffects.push_back(effect);
+}
+
+const BattleEffectPreset* BattleScene::FindBattleEffectPreset(
+    const std::wstring& pageName,
+    DiceFaceType faceType,
+    int diceIndex) const
+{
+    struct NamedPreset
+    {
+        const wchar_t* pageName;
+        BattleEffectPreset preset;
+    };
+
+    static const BattleEffectPreset blackSilenceGuard =
+        { L"test\\검은침묵_가드.png", 0.38f, 1.0f, 0, 0, true, false };
+    static const BattleEffectPreset gauntlet1 =
+        { L"test\\검은침묵_건틀릿1.png", 0.38f, 1.0f, 0, 0, true, false };
+    static const BattleEffectPreset gauntlet2 =
+        { L"test\\검은침묵_건틀릿2.png", 0.38f, 1.0f, 0, 0, true, true };
+    static const BattleEffectPreset axe =
+        { L"test\\검은침묵_도끼.png", 0.38f, 1.0f, 0, 0, true, false };
+    static const BattleEffectPreset mace =
+        { L"test\\검은침묵_메이스.png", 0.38f, 1.0f, 0, 0, true, false };
+    static const BattleEffectPreset lance =
+        { L"test\\검은침묵_랜스.png", 0.38f, 1.0f, 0, 0, true, false };
+    static const BattleEffectPreset revolver =
+        { L"test\\검은침묵_리볼버.png", 0.36f, 1.0f, 0, 0, true, false };
+    static const BattleEffectPreset shotgun =
+        { L"test\\검은침묵_샷건.png", 0.40f, 1.0f, 0, 0, true, false };
+    static const BattleEffectPreset dualSword =
+        { L"test\\검은침묵_쌍검.png", 0.38f, 1.0f, 0, 0, true, true };
+
+    const std::wstring normalizedName = ResourceManager::NormalizeBattlePageName(pageName);
+    if (faceType == DiceFaceType::Block)
+    {
+        return &blackSilenceGuard;
+    }
+    if (normalizedName == L"랑아공방")
+    {
+        return diceIndex == 1 ? &gauntlet2 : &gauntlet1;
+    }
+    if (normalizedName == L"느티나무공방")
+    {
+        return diceIndex == 0 ? &axe : &mace;
+    }
+    if (normalizedName == L"알라스공방")
+    {
+        return &lance;
+    }
+    if (normalizedName == L"로직아틀리에")
+    {
+        return diceIndex == 2 ? &shotgun : &revolver;
+    }
+    if (normalizedName == L"늙은소년공방")
+    {
+        return diceIndex == 0 ? &blackSilenceGuard : &mace;
+    }
+    if (normalizedName == L"크리스탈아틀리에" && (diceIndex == 2 || diceIndex == 3))
+    {
+        return &dualSword;
+    }
+
+    static const NamedPreset pagePresets[] =
+    {
+        { L"화룡참", { L"test\\리우1_샤오_특수올려베기.png", 0.42f, 1.0f, 0, -20, true, true } },
+        { L"불꽃의 윤무", { L"test\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"타오르는 감정", { L"test\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"휘몰아치기-애", { L"test\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"포뢰", { L"test\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"애자", { L"test\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"도철", { L"test\\특수-횡베기.png", 0.48f, 1.1f, 0, -15, true, true } }
+    };
+
+    for (const NamedPreset& mapping : pagePresets)
+    {
+        if (pageName == mapping.pageName)
+        {
+            return &mapping.preset;
+        }
+    }
+
+    static const BattleEffectPreset slashPreset =
+        { L"test\\뒷골목의 참격.png", 0.34f, 1.0f, 0, 0, true, true };
+    static const BattleEffectPreset hitPreset =
+        { L"test\\뒷골목의 타격.png", 0.34f, 1.0f, 0, 0, true, true };
+    static const BattleEffectPreset penetratePreset =
+        { L"test\\뒷골목의 관통.png", 0.34f, 1.0f, 0, 0, true, true };
+
+    switch (faceType)
+    {
+    case DiceFaceType::Slash: return &slashPreset;
+    case DiceFaceType::Hit: return &hitPreset;
+    case DiceFaceType::Penetrate: return &penetratePreset;
+    default: return nullptr;
+    }
+}
+
+void BattleScene::SpawnBattleEffectPreset(
+    const BattleUnit& attacker,
+    const BattleUnit& target,
+    const std::wstring& pageName,
+    DiceFaceType faceType,
+    int diceIndex)
+{
+    const BattleEffectPreset* preset = FindBattleEffectPreset(pageName, faceType, diceIndex);
+    if (preset == nullptr || preset->path.empty())
+    {
+        return;
+    }
+
+    const BattleUnit& anchorUnit = preset->attachToTarget ? target : attacker;
+    RECT bodyRect = GetBodyRect(anchorUnit);
+    BattleEffectEvent effect;
+    effect.type = BattleEffectType::Hit;
+    effect.position.x = (bodyRect.left + bodyRect.right) / 2 + preset->offsetX;
+    effect.position.y = (bodyRect.top + bodyRect.bottom) / 2 + preset->offsetY;
+    effect.duration = (std::max)(0.01f, preset->duration);
+    effect.scale = (std::max)(0.01f, preset->scale);
+    effect.path = preset->path;
+    effect.mirrored = preset->flipByAttackerDirection &&
+        attacker.position.x > target.position.x;
+    battleEffects.push_back(effect);
+}
+
+void BattleScene::QueueBattleSound(BattleSoundCue cue)
+{
+    const wchar_t* path = GetBattleSoundAssetPath(cue);
+    if (cue == BattleSoundCue::BattleBgm)
+    {
+        AudioManager::Instance().PlayBgm(path);
+        return;
+    }
+    AudioManager::Instance().Play(path);
+}
+
+void BattleScene::QueueUnitMotionSound(const BattleUnit& unit, DiceFaceType faceType)
+{
+    AudioManager::Instance().Play(GetUnitMotionSoundAssetPath(unit, faceType));
+}
+
+void BattleScene::UpdateBattleBgm()
+{
+    int emotionLevel = GetBattleEmotionLevel();
+    const wchar_t* bgmPath = L"test\\Audio\\BGM\\케테르_구간1.ogg";
+    if (emotionLevel >= 5)
+    {
+        bgmPath = L"test\\Audio\\BGM\\케테르_구간3.ogg";
+    }
+    else if (emotionLevel >= 3)
+    {
+        bgmPath = L"test\\Audio\\BGM\\케테르_구간2.ogg";
+    }
+
+    AudioManager::Instance().PlayBgm(bgmPath);
+}
+
+int BattleScene::GetBattleEmotionLevel() const
+{
+    int emotionLevel = 0;
+    for (const BattleUnit& ally : allies)
+    {
+        emotionLevel = (std::max)(emotionLevel, ally.emotionLevel);
+    }
+    return emotionLevel;
+}
+
+const wchar_t* BattleScene::GetBattleSoundAssetPath(BattleSoundCue cue) const
+{
+    switch (cue)
+    {
+    case BattleSoundCue::BattleBgm: return L"test\\Audio\\BGM\\케테르_구간1.ogg";
+    case BattleSoundCue::CardApply: return L"test\\Audio\\Card_Apply.ogg";
+    case BattleSoundCue::CardSelect: return L"test\\Audio\\Card_Select.ogg";
+    case BattleSoundCue::CardCancel: return L"test\\Audio\\Card_Cancel.ogg";
+    case BattleSoundCue::CardOver: return L"test\\Audio\\Card_Over.ogg";
+    case BattleSoundCue::TurnEnd: return L"test\\Audio\\Battle_TurnEnd.ogg";
+    case BattleSoundCue::RoundStart: return L"test\\Audio\\RoundStart.ogg";
+    case BattleSoundCue::DiceClick: return L"test\\Audio\\Dice_Click.ogg";
+    case BattleSoundCue::DiceRoll: return L"test\\Audio\\Dice_Roll.ogg";
+    case BattleSoundCue::Death: return L"test\\Audio\\Battle_Dead.ogg";
+    default: return L"";
+    }
+}
+
+const wchar_t* BattleScene::GetUnitMotionSoundAssetPath(
+    const BattleUnit& unit,
+    DiceFaceType faceType) const
+{
+    BattleUnitMotion motion = unit.motion;
+    int corePageId = unit.character.corePage.id;
+
+    if (corePageId == 2001)
+    {
+        switch (motion)
+        {
+        case BattleUnitMotion::BlackSilenceS1:
+        case BattleUnitMotion::BlackSilenceS2:
+            return L"test\\Audio\\Roland\\Roland_Revolver.ogg";
+        case BattleUnitMotion::BlackSilenceS3:
+            return L"test\\Audio\\Roland\\Roland_LongSword_Atk.ogg";
+        case BattleUnitMotion::BlackSilenceS4:
+            return L"test\\Audio\\Roland\\Roland_LongSword_Fin.ogg";
+        case BattleUnitMotion::BlackSilenceS7:
+            return L"test\\Audio\\Roland\\Roland_ShortSword.ogg";
+        case BattleUnitMotion::BlackSilenceS8:
+            return L"test\\Audio\\Roland\\Roland_Axe.ogg";
+        case BattleUnitMotion::BlackSilenceS9:
+            return L"test\\Audio\\Roland\\Roland_Mace.ogg";
+        case BattleUnitMotion::BlackSilenceS10:
+            return L"test\\Audio\\Roland\\Roland_GreatSword.ogg";
+        case BattleUnitMotion::BlackSilenceS11:
+            return L"test\\Audio\\Roland\\Roland_Shotgun.ogg";
+        case BattleUnitMotion::BlackSilenceS12:
+            return L"test\\Audio\\Roland\\Roland_Duralandal_Down.ogg";
+        case BattleUnitMotion::BlackSilenceS13:
+            return L"test\\Audio\\Roland\\Roland_Duralandal_Up.ogg";
+        case BattleUnitMotion::BlackSilenceS15:
+        case BattleUnitMotion::Slash:
+            return L"test\\Audio\\Roland\\Roland_DuelSword.ogg";
+        case BattleUnitMotion::Guard:
+            return L"test\\Audio\\Roland\\Roland_Guard.ogg";
+        case BattleUnitMotion::Evade:
+            return L"test\\Audio\\Roland\\Roland_Evasion.ogg";
+        default:
+            break;
+        }
+    }
+
+    if (motion == BattleUnitMotion::Guard)
+    {
+        return corePageId == 1101 || corePageId == 1102 || corePageId == 1103
+            ? L"test\\Audio\\Riu_Guard.ogg"
+            : L"test\\Audio\\Defense_Guard.ogg";
+    }
+    if (motion == BattleUnitMotion::Evade)
+    {
+        return L"test\\Audio\\Defense_Evasion.ogg";
+    }
+
+    bool usesRiuSounds =
+        corePageId == 1101 || corePageId == 1102 || corePageId == 1103;
+    bool usesMassSounds =
+        corePageId == 1001 || corePageId == 1002 || corePageId == 1003;
+    switch (faceType)
+    {
+    case DiceFaceType::Slash:
+        return usesRiuSounds
+            ? L"test\\Audio\\Riu_Hori.ogg"
+            : usesMassSounds
+                ? L"test\\Audio\\Mass_Hori.ogg"
+                : L"test\\Audio\\Sword_Hori.ogg";
+    case DiceFaceType::Penetrate:
+        return usesRiuSounds
+            ? L"test\\Audio\\Riu_Stab.ogg"
+            : usesMassSounds
+                ? L"test\\Audio\\Mass_Stab.ogg"
+                : L"test\\Audio\\Sword_Stab.ogg";
+    case DiceFaceType::Hit:
+        return usesRiuSounds
+            ? L"test\\Audio\\Riu_Vert.ogg"
+            : usesMassSounds
+                ? L"test\\Audio\\Mass_Vert.ogg"
+                : L"test\\Audio\\Sword_Vert.ogg";
+    default:
+        return L"";
+    }
+}
+
+const wchar_t* BattleScene::GetBattleEffectAssetPath(BattleEffectType type) const
+{
+    switch (type)
+    {
+    case BattleEffectType::ClashStart: return L"test\\effects\\battle\\clash_start.png";
+    case BattleEffectType::DiceRoll: return L"test\\effects\\battle\\dice_roll.png";
+    case BattleEffectType::Hit: return L"test\\effects\\battle\\hit.png";
+    case BattleEffectType::Guard: return L"test\\effects\\battle\\guard.png";
+    case BattleEffectType::Evade: return L"test\\effects\\battle\\evade.png";
+    case BattleEffectType::Death: return L"test\\effects\\battle\\death.png";
+    case BattleEffectType::ReturnHome: return L"test\\return_home_sheet.png";
+    default: return L"";
+    }
+}
+
+void BattleScene::SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool moveTargetForClash)
+{
+    int actorSide = actor.position.x < target.position.x ? -1 : 1;
+    RECT actorBodyRect = GetBodyRect(actor);
+    RECT targetBodyRect = GetBodyRect(target);
+    int actorBodyWidth = actorBodyRect.right - actorBodyRect.left;
+    int targetBodyWidth = targetBodyRect.right - targetBodyRect.left;
+    int centerDistance = actorBodyWidth / 2 + targetBodyWidth / 2 + GetApproachGapForCurrentDice(actor);
+    int halfDistance = centerDistance / 2;
+    int centerX = (actor.position.x + target.position.x) / 2;
+    int centerY = (actor.position.y + target.position.y) / 2;
+
+    bool actorRanged = activeAction.actorPageRuntime.IsRanged();
+    bool targetRanged = activeAction.isClash && activeAction.targetPageRuntime.IsRanged();
+
+    actor.targetPosition = actor.position;
+    target.targetPosition = target.position;
+
+    if (activeAction.actorPageRuntime.IsAreaAttack())
+    {
+        return;
+    }
+
+    if (activeAction.isClash && actorRanged)
+    {
+        return;
+    }
+
+    if (activeAction.isClash && !actorRanged && targetRanged)
+    {
+        if (activeAction.targetDiceCursor < (int)activeAction.targetPageRuntime.dices.size())
+        {
+            return;
+        }
+        actor.targetPosition =
+        {
+            target.position.x + actorSide * centerDistance,
+            target.position.y
+        };
+        return;
+    }
+
+    if (activeAction.isClash && !actorRanged && !targetRanged && moveTargetForClash)
+    {
+        actor.targetPosition = { centerX + actorSide * halfDistance, centerY };
+        target.targetPosition = { centerX - actorSide * halfDistance, centerY };
+        return;
+    }
+
+    if (!actorRanged)
+    {
+        actor.targetPosition =
+        {
+            target.position.x + actorSide * centerDistance,
+            target.position.y
+        };
+    }
+}
+
+bool BattleScene::ShouldMoveActorForActiveAction() const
+{
+    if (activeAction.actorPageRuntime.IsRanged() ||
+        activeAction.actorPageRuntime.IsAreaAttack())
+    {
+        return false;
+    }
+    if (activeAction.isClash &&
+        activeAction.targetPageRuntime.IsRanged() &&
+        activeAction.targetDiceCursor < (int)activeAction.targetPageRuntime.dices.size())
+    {
+        return false;
+    }
+    return true;
+}
+
+bool BattleScene::ShouldMoveTargetForActiveAction() const
+{
+    if (!activeAction.isClash ||
+        activeAction.actorPageRuntime.IsRanged() ||
+        activeAction.targetPageRuntime.IsRanged() ||
+        activeAction.actorPageRuntime.IsAreaAttack() ||
+        activeAction.targetPageRuntime.IsAreaAttack())
+    {
+        return false;
+    }
+    return true;
+}
+
+int BattleScene::GetApproachGapForCurrentDice(const BattleUnit& actor) const
+{
+    constexpr int defaultGap = 110;
+    if (!activeActionValid || actor.character.corePage.id != 2001 ||
+        activeAction.actorPageRuntime.dices.empty())
+    {
+        return defaultGap;
+    }
+
+    int diceIndex = (std::min)(activeAction.actorDiceCursor,
+        (int)activeAction.actorPageRuntime.dices.size() - 1);
+    const BattleDice& dice = activeAction.actorPageRuntime.dices[diceIndex];
+    BattleUnitMotion motion = GetPageDiceMotion(
+        actor,
+        activeAction.actorPageRuntime,
+        diceIndex,
+        dice.faceType);
+
+    switch (motion)
+    {
+    case BattleUnitMotion::BlackSilenceS1:
+    case BattleUnitMotion::BlackSilenceS2:
+        return 280;
+    case BattleUnitMotion::BlackSilenceS3:
+    case BattleUnitMotion::BlackSilenceS4:
+        return 215;
+    case BattleUnitMotion::BlackSilenceS5:
+    case BattleUnitMotion::BlackSilenceS6:
+    case BattleUnitMotion::BlackSilenceS7:
+        return 80;
+    case BattleUnitMotion::BlackSilenceS8:
+    case BattleUnitMotion::BlackSilenceS9:
+        return 220;
+    case BattleUnitMotion::BlackSilenceS10:
+        return 260;
+    case BattleUnitMotion::BlackSilenceS11:
+        return 320;
+    case BattleUnitMotion::BlackSilenceS12:
+    case BattleUnitMotion::BlackSilenceS13:
+    case BattleUnitMotion::BlackSilenceS15:
+    case BattleUnitMotion::Slash:
+    case BattleUnitMotion::Penetrate:
+        return 95;
+    case BattleUnitMotion::Evade:
+    case BattleUnitMotion::Guard:
+    case BattleUnitMotion::Hit:
+        return defaultGap;
+    default:
+        return defaultGap;
+    }
+}
+
+int BattleScene::GetKnockbackDistanceForCurrentDice(const BattleUnit& attacker) const
+{
+    constexpr int defaultKnockback = 78;
+    if (!activeActionValid || attacker.character.corePage.id != 2001)
+    {
+        return defaultKnockback;
+    }
+
+    const std::vector<BattleUnit>& actorUnits = activeAction.actorIsAlly ? allies : enemies;
+    bool attackerIsActiveActor =
+        activeAction.actorIndex >= 0 &&
+        activeAction.actorIndex < (int)actorUnits.size() &&
+        &attacker == &actorUnits[activeAction.actorIndex];
+
+    const BattlePage* page = attackerIsActiveActor
+        ? &activeAction.actorPageRuntime
+        : &activeAction.targetPageRuntime;
+    int diceIndex = attackerIsActiveActor
+        ? activeAction.actorDiceCursor
+        : activeAction.targetDiceCursor;
+
+    if (page == nullptr || page->dices.empty())
+    {
+        return defaultKnockback;
+    }
+
+    diceIndex = (std::min)(diceIndex, (int)page->dices.size() - 1);
+    const BattleDice& dice = page->dices[diceIndex];
+    BattleUnitMotion motion = GetPageDiceMotion(attacker, *page, diceIndex, dice.faceType);
+
+    switch (motion)
+    {
+    case BattleUnitMotion::BlackSilenceS1:
+    case BattleUnitMotion::BlackSilenceS2:
+        return 65;
+    case BattleUnitMotion::BlackSilenceS3:
+    case BattleUnitMotion::BlackSilenceS4:
+        return 55;
+    case BattleUnitMotion::BlackSilenceS5:
+    case BattleUnitMotion::BlackSilenceS6:
+    case BattleUnitMotion::BlackSilenceS7:
+        return 150;
+    case BattleUnitMotion::BlackSilenceS8:
+    case BattleUnitMotion::BlackSilenceS9:
+        return 95;
+    case BattleUnitMotion::BlackSilenceS10:
+        return 165;
+    case BattleUnitMotion::BlackSilenceS11:
+        return 220;
+    case BattleUnitMotion::BlackSilenceS12:
+    case BattleUnitMotion::BlackSilenceS13:
+    case BattleUnitMotion::BlackSilenceS15:
+    case BattleUnitMotion::Slash:
+    case BattleUnitMotion::Penetrate:
+        return 140;
+    default:
+        return defaultKnockback;
+    }
+}
+
+void BattleScene::ApplyHitKnockback(BattleUnit& attacker, BattleUnit& damagedUnit)
+{
+    int direction = damagedUnit.position.x >= attacker.position.x ? 1 : -1;
+    Vec2 knockbackTarget =
+    {
+        damagedUnit.position.x + direction * GetKnockbackDistanceForCurrentDice(attacker),
+        damagedUnit.position.y
+    };
+    damagedUnit.targetPosition = ClampUnitPositionToBattleBounds(
+        damagedUnit,
+        knockbackTarget,
+        GetMotionImage(damagedUnit));
+}
+
+BattleUnitMotion BattleScene::GetAttackMotion(DiceFaceType faceType) const
+{
+    switch (faceType)
+    {
+    case DiceFaceType::Penetrate:
+        return BattleUnitMotion::Penetrate;
+    case DiceFaceType::Hit:
+        return BattleUnitMotion::Hit;
+    default:
+        return BattleUnitMotion::Slash;
+    }
+}
+
+BattleUnitMotion BattleScene::GetDefenceMotion(DiceFaceType faceType) const
+{
+    if (faceType == DiceFaceType::Evade)
+    {
+        return BattleUnitMotion::Evade;
+    }
+
+    return BattleUnitMotion::Guard;
+}
+
+BattleUnitMotion BattleScene::GetPageDiceMotion(
+    const BattleUnit& unit,
+    const BattlePage& page,
+    int diceIndex,
+    DiceFaceType fallbackFaceType) const
+{
+    auto fallback = [&]()
+        {
+            return fallbackFaceType == DiceFaceType::Block || fallbackFaceType == DiceFaceType::Evade
+                ? GetDefenceMotion(fallbackFaceType)
+                : GetAttackMotion(fallbackFaceType);
+        };
+
+    if (unit.character.corePage.id == 1103 && page.id == 3019 &&
+        unit.blackSilenceMotionImages[15] != nullptr)
+    {
+        return BattleUnitMotion::BlackSilenceS15;
+    }
+
+    if (unit.character.corePage.id != 2001 || page.name == L"Furioso")
+    {
+        return fallback();
+    }
+
+    auto special = [&](int index)
+        {
+            if (index < 1 || index > 15 || unit.blackSilenceMotionImages[index] == nullptr)
+            {
+                return fallback();
+            }
+            return (BattleUnitMotion)((int)BattleUnitMotion::BlackSilenceS1 + index - 1);
+        };
+
+    const std::wstring name = ResourceManager::NormalizeBattlePageName(page.name);
+    const int die = diceIndex + 1;
+    if (name == L"느티나무공방")
+    {
+        if (die == 1) return special(8);
+        if (die == 2) return special(9);
+    }
+    else if (name == L"랑아공방")
+    {
+        if (die == 1) return special(5);
+        if (die == 2) return special(6);
+        if (die == 3) return special(7);
+    }
+    else if (name == L"늙은소년공방")
+    {
+        if (die == 1) return BattleUnitMotion::Guard;
+        if (die == 2) return BattleUnitMotion::Hit;
+    }
+    else if (name == L"알라스공방")
+    {
+        if (die == 1 || die == 2) return BattleUnitMotion::Penetrate;
+    }
+    else if (name == L"로직아틀리에")
+    {
+        if (die == 1) return special(1);
+        if (die == 2) return special(2);
+        if (die == 3) return special(11);
+    }
+    else if (name == L"묵공방")
+    {
+        if (die == 1) return special(3);
+    }
+    else if (name == L"뒤랑달")
+    {
+        if (die == 1) return special(12);
+        if (die == 2) return special(13);
+    }
+    else if (name == L"크리스탈아틀리에")
+    {
+        if (die == 1) return BattleUnitMotion::Evade;
+        if (die == 2 || die == 3) return special(15);
+        if (die == 4) return BattleUnitMotion::Slash;
+    }
+    else if (name == L"휠스인더스트리")
+    {
+        if (die == 1) return special(10);
+        if (die == 2) return BattleUnitMotion::Guard;
+    }
+
+    return fallback();
+}
+
+void BattleScene::SetUnitMotion(BattleUnit& unit, BattleUnitMotion motion)
+{
+    if (unit.IsDead())
+    {
+        unit.motion = BattleUnitMotion::Damaged;
+        return;
+    }
+    if (unit.IsStaggered() && motion == BattleUnitMotion::Standing)
+    {
+        unit.motion = BattleUnitMotion::Damaged;
+        return;
+    }
+    unit.motion = motion;
+}
+
+void BattleScene::ApplyStaggerDamageWithPopup(BattleUnit& unit, int damage)
+{
+    bool wasStaggered = unit.IsStaggered();
+    unit.TakeStaggerDamage(damage);
+    if (!wasStaggered && unit.IsStaggered() && !unit.IsDead())
+    {
+        LogCombatEvent(L"StaggerInterrupt", &unit);
+        CImage* image = GetMotionImage(unit);
+        RECT bodyRect = GetBodyRect(unit);
+        RECT spriteRect = GetSpriteDrawRect(unit, image);
+        int centerX = (bodyRect.left + bodyRect.right) / 2;
+        int centerY = (bodyRect.top + bodyRect.bottom) / 2;
+        if (bodyRect.right <= bodyRect.left || bodyRect.bottom <= bodyRect.top)
+        {
+            centerX = (spriteRect.left + spriteRect.right) / 2;
+            centerY = (spriteRect.top + spriteRect.bottom) / 2;
+        }
+        staggerPopupPosition = { centerX, centerY };
+        staggerPopupTimer = 1.05f;
+        staggerPopupVisible = true;
+        unit.motion = BattleUnitMotion::Damaged;
+    }
+}
+

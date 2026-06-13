@@ -12,6 +12,12 @@ void Game::Init(HWND hWnd)
     sceneManager.Init(clientRect, &resourceManager, &gameDataManager, &playerData);
 }
 
+void Game::Finish()
+{
+    sceneManager.Finish();
+    resourceManager.Clear();
+}
+
 void Game::InitPlayerData()
 {
     playerData.Clear();

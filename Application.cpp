@@ -7,6 +7,11 @@ void Application::Init(HWND hWnd)
 	game.Init(hWnd);
 }
 
+void Application::Finish()
+{
+	game.Finish();
+}
+
 void Application::Update(DeltaTime deltaTime)
 {
 	game.Update(deltaTime);

@@ -22,6 +22,7 @@ private:
 	void InitPlayerData();
 public:
 	void Init(HWND hWnd);
+	void Finish();
 
 	void Update(DeltaTime deltaTime);
 	void Render(HDC hDC);

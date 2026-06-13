@@ -41,4 +41,7 @@ struct CorePageData
 
 	CorePageResistanceData resistance;
 	std::vector<SkillData> skills;
+
+	bool HasSpeed3Passive() const;
+	int GetSpeedDiceBonus(int emotionLevel) const;
 };

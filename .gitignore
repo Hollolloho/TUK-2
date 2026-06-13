@@ -368,3 +368,47 @@ MigrationBackup/
 FodyWeavers.xsd
 .memoc/.pending
 .memoc/local/
+
+# Local maintenance artifacts
+/.npm-cache/
+/build/
+/*.exe
+/BattleScene_BACKUP.cpp
+/review-*.png
+/라오루코드/
+Desktop.ini
+.vs/
+build/
+x64/
+Debug/
+Release/
+
+.build-localappdata/
+.msbuild-localappdata/
+.npm-cache/
+.claude/
+.memoc/
+
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.ipch
+*.tlog
+*.log
+*.lastbuildstate
+*.enc
+*.exe
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+
+review-rats-*.png
+
+# 공개 repo면 에셋 제외
+test/
+
+# 외부 DLL
+fmod.dll
+fmodL.dll

@@ -19,6 +19,7 @@ private:
 public:
    
     void Init(const RECT& rt, ResourceManager* resourceManager, GameDataManager* gameDataManager, PlayerData* playerData);
+    void Finish();
     void ChangeScene(SceneType type);
 
     ResourceManager* GetResourceManager();
