@@ -10,7 +10,7 @@
 #include "LibraryScene.h"
 #include "PlacementScene.h"
 #include "BattleScene.h"
-#include "ResultScene.h"
+
 
 void SceneManager::Init(
     const RECT& rt,
@@ -93,9 +93,6 @@ void SceneManager::ChangeScene(SceneType type)
         break;
     case SceneType::Battle:
         currentScene = new BattleScene(this, resourceManager, currentState);
-        break;
-    case SceneType::Result:
-        currentScene = new ResultScene(this);
         break;
     }
     

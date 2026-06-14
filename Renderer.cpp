@@ -1,4 +1,4 @@
-﻿#include "Renderer.h"
+#include "Renderer.h"
 
 // 이 프로젝트를 빌드할 때 Msimg32.lib 라이브러리도 같이 연결해라
 #include <algorithm>
@@ -108,19 +108,50 @@ void Renderer::FillRectAlpha(
 		return;
 	}
 
-	Gdiplus::Graphics graphics(hDC);
-	Gdiplus::SolidBrush brush(
-		Gdiplus::Color(
-			alpha,
-			GetRValue(color),
-			GetGValue(color),
-			GetBValue(color)));
-	graphics.FillRectangle(
-		&brush,
+	HDC hMemDC = CreateCompatibleDC(hDC);
+	if (hMemDC == nullptr)
+	{
+		return;
+	}
+
+	HBITMAP hBitmap = CreateCompatibleBitmap(hDC, 1, 1);
+	if (hBitmap == nullptr)
+	{
+		DeleteDC(hMemDC);
+		return;
+	}
+
+	HBITMAP hOldBitmap = static_cast<HBITMAP>(SelectObject(hMemDC, hBitmap));
+
+	HBRUSH hBrush = CreateSolidBrush(color);
+	if (hBrush != nullptr)
+	{
+		RECT r = { 0, 0, 1, 1 };
+		FillRect(hMemDC, &r, hBrush);
+		DeleteObject(hBrush);
+	}
+
+	BLENDFUNCTION blend{};
+	blend.BlendOp = AC_SRC_OVER;
+	blend.BlendFlags = 0;
+	blend.SourceConstantAlpha = alpha;
+	blend.AlphaFormat = 0;
+
+	AlphaBlend(
+		hDC,
 		dest.left,
 		dest.top,
 		width,
-		height);
+		height,
+		hMemDC,
+		0, 0,
+		1, 1,
+		blend
+	);
+
+	SelectObject(hMemDC, hOldBitmap);
+	DeleteObject(hBitmap);
+	DeleteDC(hMemDC);
 }
 
 Gdiplus::Bitmap* Renderer::GetMirroredSprite(

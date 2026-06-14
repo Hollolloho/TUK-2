@@ -1,4 +1,4 @@
-﻿#include "BattleScene.h"
+#include "BattleScene.h"
 #include "ResourceManager.h"
 #include "Renderer.h"
 
@@ -248,11 +248,12 @@ void BattleScene::DrawActOverlay(HDC hdc)
     int screenWidth = backgroundRect.right - backgroundRect.left;
     int screenHeight = backgroundRect.bottom - backgroundRect.top;
 
-    Renderer::FillRectAlpha(
-        hdc,
-        backgroundRect,
-        RGB(0, 0, 0),
-        actOverlayType == ActOverlayType::Start ? 70 : 120);
+    BLENDFUNCTION blend{};
+    blend.BlendOp = AC_SRC_OVER;
+    blend.SourceConstantAlpha = actOverlayType == ActOverlayType::Start ? 70 : 120;
+    blend.AlphaFormat = 0;
+    AlphaBlend(hdc, backgroundRect.left, backgroundRect.top, screenWidth, screenHeight,
+        cachedDimDC, 0, 0, screenWidth, screenHeight, blend);
 
     if (overlayImage != nullptr && !overlayImage->IsNull())
     {
@@ -303,15 +304,7 @@ void BattleScene::DrawActOverlay(HDC hdc)
         {
             subtitleHeight = 18;
         }
-        HFONT titleFont = CreateFont(
-            titleHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            HANGUL_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Arita Buri KR");
-        HFONT subtitleFont = CreateFont(
-            subtitleHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            HANGUL_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Arita Buri KR");
-        HFONT oldFont = (HFONT)SelectObject(hdc, titleFont);
+        HFONT oldFont = (HFONT)SelectObject(hdc, cachedTitleFont);
 
         std::wstring titleText = L"제 " + std::to_wstring(turn) + L" 막";
         int titleCenterY = backgroundRect.top + screenHeight * 50 / 100;
@@ -335,7 +328,7 @@ void BattleScene::DrawActOverlay(HDC hdc)
         SetTextColor(hdc, RGB(255, 238, 198));
         DrawText(hdc, titleText.c_str(), -1, &titleRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
-        SelectObject(hdc, subtitleFont);
+        SelectObject(hdc, cachedSubtitleFont);
         std::wstring subtitleText = L"총류의 층 - " + std::to_wstring(stage) + L"번째 무대";
         int subtitleCenterY = backgroundRect.top + screenHeight * 60 / 100;
         RECT shadowSubtitleRect =
@@ -358,8 +351,6 @@ void BattleScene::DrawActOverlay(HDC hdc)
         DrawText(hdc, subtitleText.c_str(), -1, &subtitleRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
         SelectObject(hdc, oldFont);
-        DeleteObject(subtitleFont);
-        DeleteObject(titleFont);
         SetTextColor(hdc, RGB(0, 0, 0));
         return;
     }
@@ -406,11 +397,15 @@ void BattleScene::DrawClashOverlay(HDC hdc)
         (viewState != BattleViewState::MovingToClash || hasArrivedForActiveAction);
     if (showCombatFocus)
     {
-        Renderer::FillRectAlpha(
-            hdc,
-            backgroundRect,
-            RGB(0, 0, 0),
-            125);
+        int screenWidth = backgroundRect.right - backgroundRect.left;
+        int screenHeight = backgroundRect.bottom - backgroundRect.top;
+
+        BLENDFUNCTION blend{};
+        blend.BlendOp = AC_SRC_OVER;
+        blend.SourceConstantAlpha = 125;
+        blend.AlphaFormat = 0;
+        AlphaBlend(hdc, backgroundRect.left, backgroundRect.top, screenWidth, screenHeight,
+            cachedDimDC, 0, 0, screenWidth, screenHeight, blend);
 
         HPEN focusPen = CreatePen(PS_SOLID, 2, RGB(80, 70, 55));
         HPEN oldFocusPen = (HPEN)SelectObject(hdc, focusPen);

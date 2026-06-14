@@ -246,6 +246,7 @@ private:
     Vec2 staggerPopupPosition{};
     float staggerPopupTimer = 0.0f;
     float hitEffectStartTime = 0.0f;
+    float hitStopRemaining = 0.0f;
     int currentBattleBgmTier = -1;
     BattleUnitMotion pendingActorMotion = BattleUnitMotion::Standing;
     BattleUnitMotion pendingTargetMotion = BattleUnitMotion::Standing;
@@ -317,6 +318,7 @@ private:
     BattlePage* GetEquippedPage(BattleUnit& unit, int slotIndex = 0);
     const SpeedDiceSlot* GetSpeedDiceSlot(const BattleUnit& unit, int slotIndex = 0) const;
     SpeedDiceSlot* GetSpeedDiceSlot(BattleUnit& unit, int slotIndex = 0);
+    const wchar_t* GetPhaseText() const;
     void AdvanceBattle();
     void RunClash();
     void StartClashAnimation();
@@ -404,6 +406,14 @@ private:
         BattleUnit& user,
         BattleUnit& target);
     bool ResolveAreaAttackDice(BattleUnit& actor, BattleUnit& primaryTarget);
+    void LogCombatEvent(
+        const wchar_t* eventName,
+        const BattleUnit* unit = nullptr,
+        int slotIndex = -1,
+        const BattlePage* page = nullptr,
+        int actorRoll = -1,
+        int targetRoll = -1,
+        bool massDestroyed = false) const;
     void DrawTopBattleFrame(HDC hdc);
     void DrawActOverlay(HDC hdc);
     void DrawClashOverlay(HDC hdc);
@@ -452,7 +462,11 @@ private:
     Vec2 GetPlayerSpeedDiceCenter() const;
     bool HasLivingUnit(const std::vector<BattleUnit>& units) const;
     BattleUnit* GetFirstLivingUnit(std::vector<BattleUnit>& units);
-    const wchar_t* GetPhaseText() const;
+    HFONT cachedTitleFont = nullptr;
+    HFONT cachedSubtitleFont = nullptr;
+    HDC cachedDimDC = nullptr;
+    HBITMAP cachedDimBitmap = nullptr;
+    HBITMAP cachedOldDimBitmap = nullptr;
 
 public:
     BattleScene(

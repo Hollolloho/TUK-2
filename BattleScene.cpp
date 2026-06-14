@@ -14,6 +14,8 @@
 
 namespace
 {
+    constexpr bool kUseImpactPause = true;
+
     std::wstring GetXiaoTaotieFramePath(int frameIndex)
     {
         wchar_t fileName[32]{};
@@ -98,6 +100,34 @@ void BattleScene::Enter(const RECT& rt)
     actStartImage = resourceManager->GetImage(L"ui.act.start");
     actVictoryImage = resourceManager->GetImage(L"ui.act.victory");
     actDefeatImage = resourceManager->GetImage(L"ui.act.defeat");
+
+    int screenWidth = rt.right - rt.left;
+    int screenHeight = rt.bottom - rt.top;
+    int titleHeight = screenHeight * 9 / 100;
+    int subtitleHeight = screenHeight * 4 / 100;
+    if (titleHeight < 36) titleHeight = 36;
+    if (subtitleHeight < 18) subtitleHeight = 18;
+
+    cachedTitleFont = CreateFont(
+        titleHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+        HANGUL_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+        ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Arita Buri KR");
+    cachedSubtitleFont = CreateFont(
+        subtitleHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+        HANGUL_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+        ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Arita Buri KR");
+
+    HDC tempHDC = GetDC(NULL);
+    cachedDimDC = CreateCompatibleDC(tempHDC);
+    cachedDimBitmap = CreateCompatibleBitmap(tempHDC, screenWidth, screenHeight);
+    ReleaseDC(NULL, tempHDC);
+
+    cachedOldDimBitmap = (HBITMAP)SelectObject(cachedDimDC, cachedDimBitmap);
+    HBRUSH dimBrush = CreateSolidBrush(RGB(0, 0, 0));
+    RECT dimRect = { 0, 0, screenWidth, screenHeight };
+    FillRect(cachedDimDC, &dimRect, dimBrush);
+    DeleteObject(dimBrush);
+
     SetupStage();
     UpdateBattleBgm();
 }
@@ -110,6 +140,27 @@ void BattleScene::Finish()
         soundManager->StopBgm();
     }
     Renderer::ClearCachedResources();
+
+    if (cachedDimDC != nullptr)
+    {
+        SelectObject(cachedDimDC, cachedOldDimBitmap);
+        DeleteObject(cachedDimBitmap);
+        DeleteDC(cachedDimDC);
+        cachedDimDC = nullptr;
+        cachedDimBitmap = nullptr;
+        cachedOldDimBitmap = nullptr;
+    }
+    if (cachedTitleFont != nullptr)
+    {
+        DeleteObject(cachedTitleFont);
+        cachedTitleFont = nullptr;
+    }
+    if (cachedSubtitleFont != nullptr)
+    {
+        DeleteObject(cachedSubtitleFont);
+        cachedSubtitleFont = nullptr;
+    }
+
     battleBackground = nullptr;
     cardImage = nullptr;
     diceImage = nullptr;
@@ -146,6 +197,12 @@ void BattleScene::Update(DeltaTime deltaTime)
     UpdateBattleBgm();
     UpdateBattleCinematic(deltaTime);
     UpdateXiaoBattleState();
+
+    if (kUseImpactPause && hitStopRemaining > 0.0f)
+    {
+        hitStopRemaining = (std::max)(0.0f, hitStopRemaining - deltaTime);
+        return;
+    }
 
     for (BattleUnit& ally : allies)
     {

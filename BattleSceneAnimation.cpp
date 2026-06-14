@@ -10,6 +10,10 @@
 
 namespace
 {
+    constexpr bool kUseImpactPause = true;
+    constexpr float kNormalHitStop = 0.07f;
+    constexpr float kHeavyHitStop = 0.11f;
+    constexpr float kGuardHitStop = 0.04f;
     constexpr float kApproachEndTime = 0.28f;
     constexpr float kDiceRollTime = 0.32f;
     constexpr float kMotionStartTime = 0.36f;
@@ -334,6 +338,18 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
             lastDamage >= 6 ||
             lastActorRoll >= 8 ||
             lastTargetRoll >= 8;
+        if (kUseImpactPause && !evadeResult)
+        {
+            if (lastDamage > 0)
+            {
+                hitStopRemaining = lastHitWasHeavy ? kHeavyHitStop : kNormalHitStop;
+            }
+            else if (guardResult)
+            {
+                hitStopRemaining = kGuardHitStop;
+            }
+        }
+
         if (evadeResult)
         {
             SpawnBattleEffect(
@@ -736,6 +752,7 @@ bool BattleScene::UpdateFuriosoCinematic(
         case FuriosoStep::GreatSword:
             setPageMotion(2009, 0, DiceFaceType::Hit, BattleUnitMotion::BlackSilenceS10);
             spawnStepEffect(L"휠스 인더스트리", DiceFaceType::Hit, 0);
+            hitStopRemaining = 0.08f;
             break;
         case FuriosoStep::Delay:
             SetUnitMotion(actor, BattleUnitMotion::Standing);
@@ -748,6 +765,7 @@ bool BattleScene::UpdateFuriosoCinematic(
         case FuriosoStep::Shotgun:
             setPageMotion(2006, 2, DiceFaceType::Hit, BattleUnitMotion::BlackSilenceS11);
             spawnStepEffect(L"로직 아틀리에", DiceFaceType::Penetrate, 2);
+            hitStopRemaining = 0.08f;
             break;
         case FuriosoStep::Durandal1:
             setPageMotion(2007, 0, DiceFaceType::Slash, BattleUnitMotion::BlackSilenceS12);
@@ -777,6 +795,7 @@ bool BattleScene::UpdateFuriosoCinematic(
                             DiceFaceType::Slash,
                             1);
                         SpawnBattleEffect(BattleEffectType::Hit, target, 0.45f);
+                        hitStopRemaining = 0.14f;
                     }
                 }
             }
@@ -938,7 +957,7 @@ void BattleScene::SpawnBattleEffect(BattleEffectType type, const Vec2& position,
     effect.duration = (std::max)(0.01f, duration);
     if (type == BattleEffectType::ReturnHome)
     {
-        effect.imagePath = L"Asset\\return_home_sheet.png";
+        effect.imagePath = L"test\\return_home_sheet.png";
         effect.frameColumns = 4;
         effect.frameRows = 4;
         effect.totalFrames = 16;
@@ -960,23 +979,23 @@ const BattleEffectPreset* BattleScene::FindBattleEffectPreset(
     };
 
     static const BattleEffectPreset blackSilenceGuard =
-        { L"Asset\\검은침묵_가드.png", 0.38f, 1.0f, 0, 0, true, false };
+        { L"test\\검은침묵_가드.png", 0.38f, 1.0f, 0, 0, true, false };
     static const BattleEffectPreset gauntlet1 =
-        { L"Asset\\검은침묵_건틀릿1.png", 0.38f, 1.0f, 0, 0, true, false };
+        { L"test\\검은침묵_건틀릿1.png", 0.38f, 1.0f, 0, 0, true, false };
     static const BattleEffectPreset gauntlet2 =
-        { L"Asset\\검은침묵_건틀릿2.png", 0.38f, 1.0f, 0, 0, true, true };
+        { L"test\\검은침묵_건틀릿2.png", 0.38f, 1.0f, 0, 0, true, true };
     static const BattleEffectPreset axe =
-        { L"Asset\\검은침묵_도끼.png", 0.38f, 1.0f, 0, 0, true, false };
+        { L"test\\검은침묵_도끼.png", 0.38f, 1.0f, 0, 0, true, false };
     static const BattleEffectPreset mace =
-        { L"Asset\\검은침묵_메이스.png", 0.38f, 1.0f, 0, 0, true, false };
+        { L"test\\검은침묵_메이스.png", 0.38f, 1.0f, 0, 0, true, false };
     static const BattleEffectPreset lance =
-        { L"Asset\\검은침묵_랜스.png", 0.38f, 1.0f, 0, 0, true, false };
+        { L"test\\검은침묵_랜스.png", 0.38f, 1.0f, 0, 0, true, false };
     static const BattleEffectPreset revolver =
-        { L"Asset\\검은침묵_리볼버.png", 0.36f, 1.0f, 0, 0, true, false };
+        { L"test\\검은침묵_리볼버.png", 0.36f, 1.0f, 0, 0, true, false };
     static const BattleEffectPreset shotgun =
-        { L"Asset\\검은침묵_샷건.png", 0.40f, 1.0f, 0, 0, true, false };
+        { L"test\\검은침묵_샷건.png", 0.40f, 1.0f, 0, 0, true, false };
     static const BattleEffectPreset dualSword =
-        { L"Asset\\검은침묵_쌍검.png", 0.38f, 1.0f, 0, 0, true, true };
+        { L"test\\검은침묵_쌍검.png", 0.38f, 1.0f, 0, 0, true, true };
 
     const std::wstring normalizedName = ResourceManager::NormalizeBattlePageName(pageName);
     if (faceType == DiceFaceType::Block)
@@ -1010,13 +1029,13 @@ const BattleEffectPreset* BattleScene::FindBattleEffectPreset(
 
     static const NamedPreset pagePresets[] =
     {
-        { L"화룡참", { L"Asset\\리우1_샤오_특수올려베기.png", 0.42f, 1.0f, 0, -20, true, true } },
-        { L"불꽃의 윤무", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
-        { L"타오르는 감정", { L"Asset\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
-        { L"휘몰아치기-애", { L"Asset\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
-        { L"포뢰", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
-        { L"애자", { L"Asset\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
-        { L"도철", { L"Asset\\특수-횡베기.png", 0.48f, 1.1f, 0, -15, true, true } }
+        { L"화룡참", { L"test\\리우1_샤오_특수올려베기.png", 0.42f, 1.0f, 0, -20, true, true } },
+        { L"불꽃의 윤무", { L"test\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"타오르는 감정", { L"test\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"휘몰아치기-애", { L"test\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"포뢰", { L"test\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"애자", { L"test\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"도철", { L"test\\특수-횡베기.png", 0.48f, 1.1f, 0, -15, true, true } }
     };
 
     for (const NamedPreset& mapping : pagePresets)
@@ -1028,11 +1047,11 @@ const BattleEffectPreset* BattleScene::FindBattleEffectPreset(
     }
 
     static const BattleEffectPreset slashPreset =
-        { L"Asset\\뒷골목의 참격.png", 0.34f, 1.0f, 0, 0, true, true };
+        { L"test\\뒷골목의 참격.png", 0.34f, 1.0f, 0, 0, true, true };
     static const BattleEffectPreset hitPreset =
-        { L"Asset\\뒷골목의 타격.png", 0.34f, 1.0f, 0, 0, true, true };
+        { L"test\\뒷골목의 타격.png", 0.34f, 1.0f, 0, 0, true, true };
     static const BattleEffectPreset penetratePreset =
-        { L"Asset\\뒷골목의 관통.png", 0.34f, 1.0f, 0, 0, true, true };
+        { L"test\\뒷골목의 관통.png", 0.34f, 1.0f, 0, 0, true, true };
 
     switch (faceType)
     {
@@ -1250,13 +1269,7 @@ const wchar_t* BattleScene::GetBattleEffectAssetPath(BattleEffectType type) cons
 {
     switch (type)
     {
-    case BattleEffectType::ClashStart: return L"Asset\\slash.png";
-    case BattleEffectType::DiceRoll: return L"Asset\\hit.png";
-    case BattleEffectType::Hit: return L"Asset\\hit.png";
-    case BattleEffectType::Guard: return L"Asset\\guard.png";
-    case BattleEffectType::Evade: return L"Asset\\evade.png";
-    case BattleEffectType::Death: return L"Asset\\hit.png";
-    case BattleEffectType::ReturnHome: return L"Asset\\return_home_sheet.png";
+    case BattleEffectType::ReturnHome: return L"test\\return_home_sheet.png";
     default: return L"";
     }
 }
@@ -1640,6 +1653,7 @@ void BattleScene::ApplyStaggerDamageWithPopup(BattleUnit& unit, int damage)
     unit.TakeStaggerDamage(damage);
     if (!wasStaggered && unit.IsStaggered() && !unit.IsDead())
     {
+        LogCombatEvent(L"StaggerInterrupt", &unit);
         CImage* image = GetMotionImage(unit);
         RECT bodyRect = GetBodyRect(unit);
         RECT spriteRect = GetSpriteDrawRect(unit, image);

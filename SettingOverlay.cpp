@@ -294,11 +294,7 @@ void SettingOverlay::RenderPanelImage(HDC hDC, CImage* image) const
 	Renderer::DrawImageClip(hDC, image, sourceRt, overlayRt);
 }
 
-void SettingOverlay::RenderSlider(
-	HDC hDC,
-	const RECT& sliderRt,
-	float volume
-) const
+void SettingOverlay::RenderSlider(HDC hDC, const RECT& sliderRt, float volume) const
 {
 	const int centerY = (sliderRt.top + sliderRt.bottom) / 2;
 	const int knobX = sliderRt.left +

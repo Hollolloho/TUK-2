@@ -64,9 +64,6 @@
     <Filter Include="Game\03. Scene\Battle">
       <UniqueIdentifier>{3dfba9cc-cecb-4c9d-8292-5b4fff3cd339}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\03. Scene\Result">
-      <UniqueIdentifier>{4befc270-914f-4de6-93cb-cbb951e9a9cf}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game\04.Data">
       <UniqueIdentifier>{5393a358-8e71-4126-87de-acc41ebf7d87}</UniqueIdentifier>
     </Filter>
@@ -134,9 +131,6 @@
     </ClInclude>
     <ClInclude Include="BattleScene.h">
       <Filter>Game\03. Scene\Battle</Filter>
-    </ClInclude>
-    <ClInclude Include="ResultScene.h">
-      <Filter>Game\03. Scene\Result</Filter>
     </ClInclude>
     <ClInclude Include="Scene.h">
       <Filter>헤더 파일</Filter>
@@ -238,9 +232,6 @@
     </ClCompile>
     <ClCompile Include="BattleSceneUnits.cpp">
       <Filter>Game\03. Scene\Battle</Filter>
-    </ClCompile>
-    <ClCompile Include="ResultScene.cpp">
-      <Filter>Game\03. Scene\Result</Filter>
     </ClCompile>
     <ClCompile Include="UIButton.cpp">
       <Filter>Game\02. UI\Button</Filter>

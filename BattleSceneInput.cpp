@@ -11,6 +11,7 @@ void BattleScene::OnMouseDown(int x, int y)
     }
     if (actOverlayType == ActOverlayType::Victory || actOverlayType == ActOverlayType::Defeat)
     {
+        AdvanceBattle();
         return;
     }
 
@@ -217,6 +218,58 @@ void BattleScene::OnKeyDown(WPARAM key)
     if (key == VK_ESCAPE)
     {
         PostQuitMessage(0);
+        return;
+    }
+
+    if (key >= VK_F1 && key <= VK_F4)
+    {
+        stagePreset = static_cast<BattleStagePreset>(
+            static_cast<int>(BattleStagePreset::Rats) + (int)(key - VK_F1));
+        if (key == VK_F4)
+        {
+            xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
+        }
+        SetupStage();
+        return;
+    }
+
+    if (key == VK_F5)
+    {
+        stagePreset = BattleStagePreset::XiaoEgo;
+        xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
+        SetupStage();
+        StartXiaoPhase2Transition();
+        return;
+    }
+
+    if (key == VK_F6)
+    {
+        StartXiaoTaotieCinematic();
+        return;
+    }
+
+    if (key == 'P')
+    {
+        if (viewState == BattleViewState::Planning && !isClashAnimating)
+        {
+            AutoAssignPlayerCards();
+        }
+    }
+
+    if (key == 'V')
+    {
+        phase = BattlePhase::Victory;
+        viewState = BattleViewState::Planning;
+        isClashAnimating = false;
+        isReturningToHome = false;
+        activeActionValid = false;
+        actionQueue.clear();
+        actOverlayType = ActOverlayType::Victory;
+        actOverlayTimer = 0.0f;
+        isActOverlayBlocking = true;
+        HideSpeedDicePagePopup();
+        battleLog = L"Presentation victory.";
+        QueueBattleSound(BattleSoundCue::Victory);
     }
 }
 

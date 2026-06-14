@@ -7,6 +7,7 @@
 #include <cmath>
 #include <map>
 #include <random>
+#include <sstream>
 
 namespace
 {
@@ -25,11 +26,33 @@ namespace
     }
 }
 
+void BattleScene::LogCombatEvent(
+    const wchar_t* eventName,
+    const BattleUnit* unit,
+    int slotIndex,
+    const BattlePage* page,
+    int actorRoll,
+    int targetRoll,
+    bool massDestroyed) const
+{
+    std::wstringstream stream;
+    stream << L"[Battle] turn=" << turn
+        << L" phase=" << static_cast<int>(phase)
+        << L" event=" << (eventName != nullptr ? eventName : L"");
+    if (unit != nullptr) stream << L" unit=" << unit->character.name;
+    if (slotIndex >= 0) stream << L" slot=" << slotIndex;
+    if (page != nullptr) stream << L" page=" << page->name;
+    if (actorRoll >= 0) stream << L" actorRoll=" << actorRoll;
+    if (targetRoll >= 0) stream << L" targetRoll=" << targetRoll;
+    stream << L" massDestroyed=" << (massDestroyed ? 1 : 0) << L"\n";
+    OutputDebugStringW(stream.str().c_str());
+}
+
 void BattleScene::AdvanceBattle()
 {
     if (phase == BattlePhase::Victory || phase == BattlePhase::Defeat)
     {
-        sceneManager->ChangeScene(SceneType::Result);
+        sceneManager->ChangeScene(SceneType::Lobby);
         return;
     }
 
@@ -300,6 +323,13 @@ BattlePage BattleScene::BuildRuntimePageForAction(
         }
     }
 
+    std::wstring runtimeLog =
+        L"[RuntimePage] owner=" + owner.character.name +
+        L" page=" + runtime.name +
+        L" powerNull=" + std::to_wstring(powerNullified ? 1 : 0) +
+        L" attackPower=" + std::to_wstring(attackPowerBonus) +
+        L" defencePower=" + std::to_wstring(defencePowerBonus) + L"\n";
+    OutputDebugStringW(runtimeLog.c_str());
     return runtime;
 }
 
@@ -451,10 +481,20 @@ void BattleScene::StartNextAction()
     }
     if (actor->IsStaggered())
     {
+        LogCombatEvent(
+            L"StaggerInterrupt",
+            actor,
+            activeAction.actorSlotIndex,
+            &activeAction.actorPageRuntime);
         battleLog = actor->character.name + L" is staggered.";
         StartNextAction();
         return;
     }
+    LogCombatEvent(
+        L"CombatStart",
+        actor,
+        activeAction.actorSlotIndex,
+        &activeAction.actorPageRuntime);
 
     if (actor->character.corePage.id == 2001 &&
         activeAction.actorPageRuntime.id >= 2001 &&
@@ -602,6 +642,7 @@ void BattleScene::StartNextAction()
     lastTargetRoll = 0;
     lastDamage = 0;
     lastHitWasHeavy = false;
+    hitStopRemaining = 0.0f;
     pendingActorMotion = BattleUnitMotion::Standing;
     pendingTargetMotion = BattleUnitMotion::Standing;
     lastActorPageName = activeAction.actorPageRuntime.name;
@@ -819,6 +860,7 @@ int BattleScene::ApplyBattlePageEffects(
             bonusDamage += effect.amount;
             break;
         }
+        LogCombatEvent(L"TriggeredEffect", &recipient, -1, &page);
     }
     return bonusDamage;
 }
@@ -904,6 +946,11 @@ bool BattleScene::ResolveCurrentActionDice(BattleUnit& actor, BattleUnit& target
             target);
         activeAction.hasAppliedOnUseEffects = true;
         activeAction.actorPageRuntime.used = true;
+        LogCombatEvent(
+            L"OnUse",
+            &actor,
+            activeAction.actorSlotIndex,
+            actorPage);
     }
     if (activeAction.actorDiceCursor >= (int)actorPage->dices.size())
     {
@@ -1009,6 +1056,13 @@ bool BattleScene::ResolveCurrentActionDice(BattleUnit& actor, BattleUnit& target
             actor.AddEmotionCoins(3);
         }
         battleLog = L"One-sided attack: " + std::to_wstring(actorRoll);
+        LogCombatEvent(
+            L"DiceResult",
+            &actor,
+            activeAction.actorSlotIndex,
+            actorPage,
+            actorRoll,
+            0);
         return true;
     }
 
@@ -1034,6 +1088,13 @@ bool BattleScene::ResolveCurrentActionDice(BattleUnit& actor, BattleUnit& target
         actor);
     lastActorRoll = actorRoll;
     lastTargetRoll = targetRoll;
+    LogCombatEvent(
+        L"DiceResult",
+        &actor,
+        activeAction.actorSlotIndex,
+        actorPage,
+        actorRoll,
+        targetRoll);
     lastDamage = 0;
     bool actorDefence = actorDice.IsDefence();
     bool targetDefence = targetDice.IsDefence();
@@ -1060,6 +1121,13 @@ bool BattleScene::ResolveCurrentActionDice(BattleUnit& actor, BattleUnit& target
             loser.pendingStrength += 4;
             loser.pendingEndurance += 4;
             loser.reverseScaleTriggeredThisScene = true;
+            LogCombatEvent(
+                L"ReverseScaleTriggered",
+                &loser,
+                -1,
+                &loserPage,
+                70,
+                0);
         };
 
     if (actorRoll > targetRoll)
@@ -1363,6 +1431,14 @@ bool BattleScene::ResolveAreaAttackDice(BattleUnit& actor, BattleUnit& primaryTa
                         {
                             queued.actorPageRuntime.destroyedByMassAttack = true;
                             queued.actorPageRuntime.consumed = true;
+                            LogCombatEvent(
+                                L"MassAttackDestroyed",
+                                &victims[victimIndex],
+                                slotIndex,
+                                &queued.actorPageRuntime,
+                                -1,
+                                -1,
+                                true);
                             return true;
                         }
                         queued.actorPageRuntime = *survivingPage;
@@ -1520,6 +1596,11 @@ bool BattleScene::ResolveAreaAttackDice(BattleUnit& actor, BattleUnit& primaryTa
             primaryTarget);
         activeAction.hasAppliedOnUseEffects = true;
         activeAction.actorPageRuntime.used = true;
+        LogCombatEvent(
+            L"OnUseAfterMassAttack",
+            &actor,
+            activeAction.actorSlotIndex,
+            &areaPage);
     }
 
     lastActorRoll = areaRolls.front();
@@ -1605,3 +1686,4 @@ const wchar_t* BattleScene::GetPhaseText() const
         return L"Unknown";
     }
 }
+
