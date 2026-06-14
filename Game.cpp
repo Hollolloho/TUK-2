@@ -43,25 +43,42 @@ void Game::InitPlayerData()
     playerData.Clear();
 
     CorePageData* basicPage = gameDataManager.GetCorePage(1);
+    CorePageData* mirisPage = gameDataManager.GetCorePage(1102);
+    CorePageData* xiaoPage = gameDataManager.GetCorePage(1101);
 
-    CharacterData librarian;
-    librarian.id = 1;
-    librarian.name = L"Basic Librarian";
-    librarian.team = Team::Ally;
-
-    if (basicPage != nullptr)
+    CharacterData sedric;
+    sedric.id = 2;
+    sedric.name = L"Sedric";
+    sedric.team = Team::Ally;
+    if (mirisPage != nullptr)
     {
-        librarian.corePage = *basicPage;
+        sedric.corePage = *mirisPage;
     }
+    else if (basicPage != nullptr)
+    {
+        sedric.corePage = *basicPage;
+    }
+    playerData.AddCharacter(sedric);
 
-    playerData.AddCharacter(librarian);
+    CharacterData maricha;
+    maricha.id = 5;
+    maricha.name = L"Maricha";
+    maricha.team = Team::Ally;
+    if (xiaoPage != nullptr)
+    {
+        maricha.corePage = *xiaoPage;
+    }
+    else if (basicPage != nullptr)
+    {
+        maricha.corePage = *basicPage;
+    }
+    playerData.AddCharacter(maricha);
 }
 
 void Game::Update(DeltaTime deltaTime)
 {
-    inputManager.Update();
-    soundManager.Update();
-    sceneManager.Update(deltaTime);
+	soundManager.Update();
+	sceneManager.Update(deltaTime);
 }
 
 void Game::Render(HDC hdc)

@@ -108,36 +108,19 @@ void Renderer::FillRectAlpha(
 		return;
 	}
 
-	HDC layerDC = CreateCompatibleDC(hDC);
-	HBITMAP layerBitmap = CreateCompatibleBitmap(hDC, width, height);
-	HBITMAP oldBitmap = static_cast<HBITMAP>(
-		SelectObject(layerDC, layerBitmap)
-	);
-	HBRUSH brush = CreateSolidBrush(color);
-	RECT layerRt{ 0, 0, width, height };
-	FillRect(layerDC, &layerRt, brush);
-
-	BLENDFUNCTION blend{};
-	blend.BlendOp = AC_SRC_OVER;
-	blend.SourceConstantAlpha = alpha;
-	AlphaBlend(
-		hDC,
+	Gdiplus::Graphics graphics(hDC);
+	Gdiplus::SolidBrush brush(
+		Gdiplus::Color(
+			alpha,
+			GetRValue(color),
+			GetGValue(color),
+			GetBValue(color)));
+	graphics.FillRectangle(
+		&brush,
 		dest.left,
 		dest.top,
 		width,
-		height,
-		layerDC,
-		0,
-		0,
-		width,
-		height,
-		blend
-	);
-
-	DeleteObject(brush);
-	SelectObject(layerDC, oldBitmap);
-	DeleteObject(layerBitmap);
-	DeleteDC(layerDC);
+		height);
 }
 
 Gdiplus::Bitmap* Renderer::GetMirroredSprite(

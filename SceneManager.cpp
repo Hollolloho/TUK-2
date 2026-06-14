@@ -1,4 +1,4 @@
-﻿#include "SceneManager.h"
+#include "SceneManager.h"
 #include "ResourceManager.h"
 #include "GameDataManager.h"
 #include "SoundManager.h"
@@ -92,7 +92,7 @@ void SceneManager::ChangeScene(SceneType type)
         currentScene = new PlacementScene(this, resourceManager);
         break;
     case SceneType::Battle:
-        currentScene = new BattleScene(this, resourceManager);
+        currentScene = new BattleScene(this, resourceManager, currentState);
         break;
     case SceneType::Result:
         currentScene = new ResultScene(this);

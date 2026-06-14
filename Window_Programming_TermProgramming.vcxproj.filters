@@ -31,9 +31,6 @@
     <Filter Include="Game\00. Core">
       <UniqueIdentifier>{5bb194c2-ae47-4354-ac95-01e8c098756b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\00. Core\Application">
-      <UniqueIdentifier>{2a4ea216-65e8-4110-b573-0ba2b611d63f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game\00. Core\Game">
       <UniqueIdentifier>{d47e4672-9f4e-404c-8d02-4221d936c0d0}</UniqueIdentifier>
     </Filter>
@@ -111,9 +108,6 @@
     <ClInclude Include="BattlePage.h">
       <Filter>Game\04.Data\Battle</Filter>
     </ClInclude>
-    <ClInclude Include="Application.h">
-      <Filter>Game\00. Core\Application</Filter>
-    </ClInclude>
     <ClInclude Include="Game.h">
       <Filter>Game\00. Core\Game</Filter>
     </ClInclude>
@@ -124,9 +118,6 @@
       <Filter>Game\01. Manager\Scene</Filter>
     </ClInclude>
     <ClInclude Include="ResourceManager.h">
-      <Filter>Game\01. Manager\Resource</Filter>
-    </ClInclude>
-    <ClInclude Include="AudioManager.h">
       <Filter>Game\01. Manager\Resource</Filter>
     </ClInclude>
     <ClInclude Include="UIManager.h">
@@ -186,9 +177,6 @@
     <ClInclude Include="LibraryScene.h">
       <Filter>Game\03. Scene\Library</Filter>
     </ClInclude>
-    <ClInclude Include="InputManager.h">
-      <Filter>Game\01. Manager\Input</Filter>
-    </ClInclude>
     <ClInclude Include="Sound.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
@@ -206,9 +194,6 @@
     <ClCompile Include="BattlePage.cpp">
       <Filter>Game\04.Data\Battle</Filter>
     </ClCompile>
-    <ClCompile Include="Application.cpp">
-      <Filter>Game\00. Core\Application</Filter>
-    </ClCompile>
     <ClCompile Include="Game.cpp">
       <Filter>Game\00. Core\Game</Filter>
     </ClCompile>
@@ -219,9 +204,6 @@
       <Filter>Game\01. Manager\Scene</Filter>
     </ClCompile>
     <ClCompile Include="ResourceManager.cpp">
-      <Filter>Game\01. Manager\Resource</Filter>
-    </ClCompile>
-    <ClCompile Include="AudioManager.cpp">
       <Filter>Game\01. Manager\Resource</Filter>
     </ClCompile>
     <ClCompile Include="UIManager.cpp">
@@ -286,9 +268,6 @@
     </ClCompile>
     <ClCompile Include="LibraryScene.cpp">
       <Filter>Game\03. Scene\Library</Filter>
-    </ClCompile>
-    <ClCompile Include="InputManager.cpp">
-      <Filter>Game\01. Manager\Input</Filter>
     </ClCompile>
     <ClCompile Include="SoundManager.cpp">
       <Filter>Game\01. Manager\Sound</Filter>

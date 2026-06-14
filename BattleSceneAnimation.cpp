@@ -1,16 +1,13 @@
 ﻿#include "BattleScene.h"
-#include "AudioManager.h"
 #include "ResourceManager.h"
+#include "SceneManager.h"
+#include "SoundManager.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace
 {
-    constexpr bool kUseImpactPause = true;
-    constexpr float kNormalHitStop = 0.07f;
-    constexpr float kHeavyHitStop = 0.11f;
-    constexpr float kGuardHitStop = 0.04f;
     constexpr float kApproachEndTime = 0.28f;
     constexpr float kDiceRollTime = 0.32f;
     constexpr float kMotionStartTime = 0.36f;
@@ -117,23 +114,6 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
         diceRollTime = 0.12f;
         motionStartTime = 0.16f;
         motionEndTime = 0.48f;
-    }
-
-    if (clashTimer <= deltaTime)
-    {
-        std::wstring timingLog =
-            L"[Timing] page=" + activeAction.actorPageRuntime.name +
-            L" approach=" + std::to_wstring(approachEndTime) +
-            L" dice=" + std::to_wstring(diceRollTime) +
-            L" motionStart=" + std::to_wstring(motionStartTime) +
-            L" end=" + std::to_wstring(motionEndTime) +
-            L" followUp=" + std::to_wstring(isFollowUpDice ? 1 : 0) +
-            L" ranged=" +
-                std::to_wstring(activeAction.actorPageRuntime.IsRanged() ? 1 : 0) +
-            L" area=" +
-                std::to_wstring(activeAction.actorPageRuntime.IsAreaAttack() ? 1 : 0) +
-            L"\n";
-        OutputDebugStringW(timingLog.c_str());
     }
 
     if (cinematic.playing && cinematic.damageApplied)
@@ -303,18 +283,6 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
             lastDamage >= 6 ||
             lastActorRoll >= 8 ||
             lastTargetRoll >= 8;
-        if (kUseImpactPause && !evadeResult)
-        {
-            if (lastDamage > 0)
-            {
-                hitStopRemaining = lastHitWasHeavy ? kHeavyHitStop : kNormalHitStop;
-            }
-            else if (guardResult)
-            {
-                hitStopRemaining = kGuardHitStop;
-            }
-        }
-
         if (evadeResult)
         {
             SpawnBattleEffect(
@@ -715,34 +683,56 @@ void BattleScene::SpawnBattleEffectPreset(
 
 void BattleScene::QueueBattleSound(BattleSoundCue cue)
 {
+    SoundManager* soundManager = sceneManager->GetSoundManager();
+    if (soundManager == nullptr)
+    {
+        return;
+    }
+
     const wchar_t* path = GetBattleSoundAssetPath(cue);
     if (cue == BattleSoundCue::BattleBgm)
     {
-        AudioManager::Instance().PlayBgm(path);
+        soundManager->PlayBgm(path);
         return;
     }
-    AudioManager::Instance().Play(path);
+    soundManager->Play(path);
 }
 
 void BattleScene::QueueUnitMotionSound(const BattleUnit& unit, DiceFaceType faceType)
 {
-    AudioManager::Instance().Play(GetUnitMotionSoundAssetPath(unit, faceType));
+    SoundManager* soundManager = sceneManager->GetSoundManager();
+    if (soundManager != nullptr)
+    {
+        soundManager->Play(GetUnitMotionSoundAssetPath(unit, faceType));
+    }
 }
 
 void BattleScene::UpdateBattleBgm()
 {
     int emotionLevel = GetBattleEmotionLevel();
+    int bgmTier = 1;
     const wchar_t* bgmPath = L"Asset\\Audio\\BGM\\케테르_구간1.ogg";
     if (emotionLevel >= 5)
     {
+        bgmTier = 3;
         bgmPath = L"Asset\\Audio\\BGM\\케테르_구간3.ogg";
     }
     else if (emotionLevel >= 3)
     {
+        bgmTier = 2;
         bgmPath = L"Asset\\Audio\\BGM\\케테르_구간2.ogg";
     }
 
-    AudioManager::Instance().PlayBgm(bgmPath);
+    if (currentBattleBgmTier == bgmTier)
+    {
+        return;
+    }
+    currentBattleBgmTier = bgmTier;
+    SoundManager* soundManager = sceneManager->GetSoundManager();
+    if (soundManager != nullptr)
+    {
+        soundManager->PlayBgm(bgmPath);
+    }
 }
 
 int BattleScene::GetBattleEmotionLevel() const
@@ -1230,7 +1220,6 @@ void BattleScene::ApplyStaggerDamageWithPopup(BattleUnit& unit, int damage)
     unit.TakeStaggerDamage(damage);
     if (!wasStaggered && unit.IsStaggered() && !unit.IsDead())
     {
-        LogCombatEvent(L"StaggerInterrupt", &unit);
         CImage* image = GetMotionImage(unit);
         RECT bodyRect = GetBodyRect(unit);
         RECT spriteRect = GetSpriteDrawRect(unit, image);

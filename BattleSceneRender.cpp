@@ -261,24 +261,11 @@ void BattleScene::DrawActOverlay(HDC hdc)
     int screenWidth = backgroundRect.right - backgroundRect.left;
     int screenHeight = backgroundRect.bottom - backgroundRect.top;
 
-    HDC dimDC = CreateCompatibleDC(hdc);
-    HBITMAP dimBitmap = CreateCompatibleBitmap(hdc, screenWidth, screenHeight);
-    HBITMAP oldDimBitmap = (HBITMAP)SelectObject(dimDC, dimBitmap);
-    HBRUSH dimBrush = CreateSolidBrush(RGB(0, 0, 0));
-    RECT dimRect = { 0, 0, screenWidth, screenHeight };
-    FillRect(dimDC, &dimRect, dimBrush);
-
-    BLENDFUNCTION blend{};
-    blend.BlendOp = AC_SRC_OVER;
-    blend.SourceConstantAlpha = actOverlayType == ActOverlayType::Start ? 70 : 120;
-    blend.AlphaFormat = 0;
-    AlphaBlend(hdc, backgroundRect.left, backgroundRect.top, screenWidth, screenHeight,
-        dimDC, 0, 0, screenWidth, screenHeight, blend);
-
-    SelectObject(dimDC, oldDimBitmap);
-    DeleteObject(dimBrush);
-    DeleteObject(dimBitmap);
-    DeleteDC(dimDC);
+    Renderer::FillRectAlpha(
+        hdc,
+        backgroundRect,
+        RGB(0, 0, 0),
+        actOverlayType == ActOverlayType::Start ? 70 : 120);
 
     if (overlayImage != nullptr && !overlayImage->IsNull())
     {
@@ -432,26 +419,11 @@ void BattleScene::DrawClashOverlay(HDC hdc)
         (viewState != BattleViewState::MovingToClash || hasArrivedForActiveAction);
     if (showCombatFocus)
     {
-        int screenWidth = backgroundRect.right - backgroundRect.left;
-        int screenHeight = backgroundRect.bottom - backgroundRect.top;
-        HDC dimDC = CreateCompatibleDC(hdc);
-        HBITMAP dimBitmap = CreateCompatibleBitmap(hdc, screenWidth, screenHeight);
-        HBITMAP oldDimBitmap = (HBITMAP)SelectObject(dimDC, dimBitmap);
-        HBRUSH dimBrush = CreateSolidBrush(RGB(0, 0, 0));
-        RECT dimRect = { 0, 0, screenWidth, screenHeight };
-        FillRect(dimDC, &dimRect, dimBrush);
-
-        BLENDFUNCTION blend{};
-        blend.BlendOp = AC_SRC_OVER;
-        blend.SourceConstantAlpha = 125;
-        blend.AlphaFormat = 0;
-        AlphaBlend(hdc, backgroundRect.left, backgroundRect.top, screenWidth, screenHeight,
-            dimDC, 0, 0, screenWidth, screenHeight, blend);
-
-        SelectObject(dimDC, oldDimBitmap);
-        DeleteObject(dimBrush);
-        DeleteObject(dimBitmap);
-        DeleteDC(dimDC);
+        Renderer::FillRectAlpha(
+            hdc,
+            backgroundRect,
+            RGB(0, 0, 0),
+            125);
 
         HPEN focusPen = CreatePen(PS_SOLID, 2, RGB(80, 70, 55));
         HPEN oldFocusPen = (HPEN)SelectObject(hdc, focusPen);
@@ -469,6 +441,7 @@ void BattleScene::DrawClashOverlay(HDC hdc)
         DeleteObject(focusPen);
 
         bool cameraApplied = BeginBattleCamera(hdc);
+        DrawBattleEffects(hdc);
         DrawUnitSprite(hdc, *actor);
         DrawUnitSprite(hdc, *target);
         EndBattleCamera(hdc, cameraApplied);

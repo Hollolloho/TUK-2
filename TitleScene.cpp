@@ -71,6 +71,7 @@ void TitleScene::Finish()
     getGameFrame.clear();
     currentFrameIndex = 0;
     frameElapsedTime = 0.0f;
+    uiManager.Clear();
 }
 
 void TitleScene::Update(DeltaTime deltaTime)

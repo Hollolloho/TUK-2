@@ -1,5 +1,4 @@
 #include "BattleScene.h"
-#include "AudioManager.h"
 #include "SceneManager.h"
 
 #include <algorithm>
@@ -201,85 +200,6 @@ void BattleScene::OnKeyDown(WPARAM key)
     if (key == VK_ESCAPE)
     {
         PostQuitMessage(0);
-        return;
-    }
-    if (key >= VK_F1 && key <= VK_F4)
-    {
-        stagePreset = static_cast<BattleStagePreset>(
-            static_cast<int>(BattleStagePreset::Rats) + (int)(key - VK_F1));
-        if (key == VK_F4)
-        {
-            xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
-        }
-        SetupStage();
-        return;
-    }
-    if (key == VK_F5)
-    {
-        stagePreset = BattleStagePreset::XiaoEgo;
-        xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
-        SetupStage();
-        StartXiaoPhase2Transition();
-        return;
-    }
-    if (key == VK_F6)
-    {
-        StartXiaoTaotieCinematic();
-        return;
-    }
-    if (key == VK_F9 || key == VK_F12)
-    {
-        isDebugOverlayVisible = !isDebugOverlayVisible;
-        return;
-    }
-    if (cinematic.playing)
-    {
-        return;
-    }
-    if (key == 'R')
-    {
-        ResetBattle();
-        return;
-    }
-    if (key == 'V')
-    {
-        phase = BattlePhase::Victory;
-        viewState = BattleViewState::Planning;
-        isClashAnimating = false;
-        isReturningToHome = false;
-        activeActionValid = false;
-        actionQueue.clear();
-        actOverlayType = ActOverlayType::Victory;
-        actOverlayTimer = 0.0f;
-        isActOverlayBlocking = true;
-        HideSpeedDicePagePopup();
-        battleLog = L"Presentation victory.";
-        QueueBattleSound(BattleSoundCue::Victory);
-        return;
-    }
-    if (key == 'B')
-    {
-        AudioManager::Instance().StopBgm();
-        UpdateBattleBgm();
-        return;
-    }
-
-    if (phase == BattlePhase::Victory || phase == BattlePhase::Defeat)
-    {
-        return;
-    }
-
-    if (key == 'P')
-    {
-        if (viewState == BattleViewState::Planning && !isClashAnimating)
-        {
-            AutoAssignPlayerCards();
-        }
-    }
-    else if (key >= '1' && key <= '4')
-    {
-        stagePreset = static_cast<BattleStagePreset>(key - '0');
-        SetupStage();
     }
 }
 

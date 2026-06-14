@@ -1,6 +1,8 @@
 ﻿#include "LibraryScene.h"
 #include "ResourceManager.h"
 #include "SceneManager.h"
+#include "GameDataManager.h"
+#include "PlayerData.h"
 #include "Renderer.h"
 
 LibraryScene::LibraryScene(SceneManager* manager, ResourceManager* resource)
@@ -77,6 +79,8 @@ void LibraryScene::Enter(const RECT& clientRect)
 	}
 
 	selectedBookIndex = -1;
+	lastClickedBookIndex = -1;
+	lastBookClickTime = 0;
 }
 
 void LibraryScene::Finish()
@@ -95,6 +99,8 @@ void LibraryScene::Finish()
 	XiaoSkillPage = nullptr;
 	blackSilenceSkillPage = nullptr;
 	selectedBookIndex = -1;
+	lastClickedBookIndex = -1;
+	lastBookClickTime = 0;
 
 	for (int i = 0; i < maxBook; ++i)
 	{
@@ -144,6 +150,7 @@ void LibraryScene::Render(HDC hDC)
 				bookSrc[i],
 				bookDest[i]
 			);
+			DrawEquippedBookFrame(hDC, i);
 		}
 	}
 
@@ -153,6 +160,8 @@ void LibraryScene::Render(HDC hDC)
 	{
 		Renderer::DrawImage(hDC, skillPageImages[selectedBookIndex],skillPageDest);
 	}
+
+	DrawLoadoutStatus(hDC);
 }
 
 void LibraryScene::OnMouseDown(int x, int y)
@@ -186,8 +195,148 @@ void LibraryScene::OnMouseUp(int x, int y)
 			selectBook[i]->ConsumeClick())
 		{
 			selectedBookIndex = i;
+
+			const ULONGLONG clickTime = GetTickCount64();
+			if (lastClickedBookIndex == i &&
+				clickTime - lastBookClickTime <= GetDoubleClickTime())
+			{
+				ToggleBossBook(i);
+				lastClickedBookIndex = -1;
+				lastBookClickTime = 0;
+			}
+			else
+			{
+				lastClickedBookIndex = i;
+				lastBookClickTime = clickTime;
+			}
 			return;
 		}
 	}
+}
+
+void LibraryScene::ToggleBossBook(int bookIndex)
+{
+	int librarianId = 0;
+	int bossCorePageId = 0;
+	if (bookIndex == 5)
+	{
+		librarianId = 2;
+		bossCorePageId = 1102;
+	}
+	else if (bookIndex == 4)
+	{
+		librarianId = 5;
+		bossCorePageId = 1101;
+	}
+	else
+	{
+		return;
+	}
+
+	PlayerData* playerData = sceneManager->GetPlayerData();
+	GameDataManager* gameDataManager = sceneManager->GetGameDataManager();
+	if (playerData == nullptr || gameDataManager == nullptr)
+	{
+		return;
+	}
+
+	CharacterData* librarian = playerData->GetCharacterById(librarianId);
+	if (librarian == nullptr)
+	{
+		return;
+	}
+
+	const int nextCorePageId = librarian->corePage.id == bossCorePageId
+		? 1 : bossCorePageId;
+	CorePageData* nextCorePage = gameDataManager->GetCorePage(nextCorePageId);
+	if (nextCorePage != nullptr)
+	{
+		librarian->corePage = *nextCorePage;
+	}
+}
+
+bool LibraryScene::IsBookEquipped(int bookIndex) const
+{
+	const PlayerData* playerData = sceneManager->GetPlayerData();
+	if (playerData == nullptr)
+	{
+		return false;
+	}
+
+	if (bookIndex == 5)
+	{
+		const CharacterData* sedric = playerData->GetCharacterById(2);
+		return sedric != nullptr && sedric->corePage.id == 1102;
+	}
+	if (bookIndex == 4)
+	{
+		const CharacterData* maricha = playerData->GetCharacterById(5);
+		return maricha != nullptr && maricha->corePage.id == 1101;
+	}
+
+	return false;
+}
+
+void LibraryScene::DrawEquippedBookFrame(HDC hDC, int bookIndex) const
+{
+	if (!IsBookEquipped(bookIndex))
+	{
+		return;
+	}
+
+	HPEN pen = CreatePen(PS_SOLID, 4, RGB(255, 210, 90));
+	HPEN oldPen = static_cast<HPEN>(SelectObject(hDC, pen));
+	HBRUSH oldBrush = static_cast<HBRUSH>(
+		SelectObject(hDC, GetStockObject(HOLLOW_BRUSH)));
+	Rectangle(
+		hDC,
+		bookDest[bookIndex].left - 3,
+		bookDest[bookIndex].top - 3,
+		bookDest[bookIndex].right + 3,
+		bookDest[bookIndex].bottom + 3);
+	SelectObject(hDC, oldBrush);
+	SelectObject(hDC, oldPen);
+	DeleteObject(pen);
+}
+
+void LibraryScene::DrawLoadoutStatus(HDC hDC) const
+{
+	const PlayerData* playerData = sceneManager->GetPlayerData();
+	if (playerData == nullptr)
+	{
+		return;
+	}
+
+	const CharacterData* sedric = playerData->GetCharacterById(2);
+	const CharacterData* maricha = playerData->GetCharacterById(5);
+	const bool sedricUsesMiris =
+		sedric != nullptr && sedric->corePage.id == 1102;
+	const bool marichaUsesXiao =
+		maricha != nullptr && maricha->corePage.id == 1101;
+
+	const std::wstring status =
+		L"더블클릭으로 변경\nSedric : " +
+		std::wstring(sedricUsesMiris ? L"미리스의 책장" : L"총류의 층 지정사서 책장") +
+		L"\nMaricha : " +
+		std::wstring(marichaUsesXiao ? L"샤오의 책장" : L"총류의 층 지정사서 책장");
+
+	RECT statusRt{ 1425, 780, 1845, 910 };
+	const int oldBkMode = SetBkMode(hDC, TRANSPARENT);
+	const COLORREF oldTextColor = SetTextColor(hDC, RGB(238, 205, 125));
+	HFONT font = CreateFont(
+		24, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+		HANGUL_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+		ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Malgun Gothic");
+	HFONT oldFont = static_cast<HFONT>(SelectObject(hDC, font));
+	DrawText(
+		hDC,
+		status.c_str(),
+		-1,
+		&statusRt,
+		DT_LEFT | DT_TOP | DT_WORDBREAK);
+	SelectObject(hDC, oldFont);
+	DeleteObject(font);
+	SetTextColor(hDC, oldTextColor);
+	SetBkMode(hDC, oldBkMode);
 }
 

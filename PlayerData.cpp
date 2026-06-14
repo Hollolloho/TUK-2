@@ -19,3 +19,29 @@ CharacterData* PlayerData::GetCharacter(int index)
 
 	return &characters[index];
 }
+
+CharacterData* PlayerData::GetCharacterById(int id)
+{
+	for (CharacterData& character : characters)
+	{
+		if (character.id == id)
+		{
+			return &character;
+		}
+	}
+
+	return nullptr;
+}
+
+const CharacterData* PlayerData::GetCharacterById(int id) const
+{
+	for (const CharacterData& character : characters)
+	{
+		if (character.id == id)
+		{
+			return &character;
+		}
+	}
+
+	return nullptr;
+}

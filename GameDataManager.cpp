@@ -186,10 +186,8 @@ bool GameDataManager::GetStageConfiguration(
 	const BodyMetric peteBody = { 88, 96, 0, -18, 24, 0 };
 	const SpriteMetric indexUnitSprite = { { 450, 235, 744, 650 }, 68, 96, 34, 96 };
 	const BodyMetric indexUnitBody = { 88, 96, 0, -18, 18, 0 };
-	constexpr bool useMirisInAllySlot2 = true;
 	constexpr bool usePeteInAllySlot3 = true;
 	constexpr bool useIndexInAllySlot4 = true;
-	constexpr bool useXiaoInAllySlot5 = true;
 
 	auto makePlaceholderEnemy = [&](const std::wstring& name, int slotIndex, int corePageId)
 		{
@@ -306,7 +304,7 @@ bool GameDataManager::GetStageConfiguration(
 
 	if (preset == BattleStagePreset::IndexProselytes)
 	{
-		addConfiguredAlly(2, useMirisInAllySlot2, L"미리스",
+		addConfiguredAlly(2, false, L"미리스",
 			L"miris.standing", L"miris", 1102,
 			peteSprite, { 96, 108, 0, -18, 24, 0 });
 		addConfiguredAlly(3, usePeteInAllySlot3, L"피트",
@@ -318,7 +316,7 @@ bool GameDataManager::GetStageConfiguration(
 	else if (preset == BattleStagePreset::XiaoAndMiris ||
 		preset == BattleStagePreset::XiaoEgo)
 	{
-		addConfiguredAlly(2, useMirisInAllySlot2, L"미리스",
+		addConfiguredAlly(2, false, L"미리스",
 			L"miris.standing", L"miris", 1102,
 			peteSprite, { 96, 108, 0, -18, 24, 0 });
 		addConfiguredAlly(3, usePeteInAllySlot3, L"피트",
@@ -326,7 +324,7 @@ bool GameDataManager::GetStageConfiguration(
 		addConfiguredAlly(4, useIndexInAllySlot4, L"검지 수행자",
 			L"indexunit.standing", L"indexunit", 4001,
 			indexUnitSprite, indexUnitBody);
-		addConfiguredAlly(5, useXiaoInAllySlot5, L"샤오",
+		addConfiguredAlly(5, false, L"샤오",
 			L"xiaodistort.standing", L"xiaodistort", 1101,
 			peteSprite, { 96, 112, 0, -18, 24, 0 });
 	}

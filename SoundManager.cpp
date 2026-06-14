@@ -1,5 +1,6 @@
 #include "SoundManager.h"
 #include <algorithm>
+#include <filesystem>
 #include <windows.h>
 
 SoundManager::~SoundManager()
@@ -69,6 +70,16 @@ void SoundManager::Clear()
 		}
 	}
 	sfxMap.clear();
+
+	for (auto& pair : soundCache)
+	{
+		if (pair.second != nullptr)
+		{
+			pair.second->release();
+		}
+	}
+	soundCache.clear();
+	failedSoundPaths.clear();
 
 	system->close();
 	system->release();
@@ -196,6 +207,90 @@ void SoundManager::PlaySfx(const std::string& key, float volume)
 	channel->setVolume(std::clamp(volume, 0.0f, 1.0f) * sfxVolume);
 }
 
+void SoundManager::Play(const wchar_t* path)
+{
+	if (!initialized || system == nullptr || path == nullptr || path[0] == L'\0')
+	{
+		return;
+	}
+
+	std::error_code error;
+	std::filesystem::path absolutePath = std::filesystem::absolute(path, error);
+	if (error || !std::filesystem::exists(absolutePath))
+	{
+		std::wstring failedPath = error ? std::wstring(path) : absolutePath.wstring();
+		if (failedSoundPaths.insert(failedPath).second)
+		{
+			OutputDebugStringW((L"[FMOD] Sound file not found: " + failedPath + L"\n").c_str());
+		}
+		return;
+	}
+
+	FMOD::Sound* sound = GetOrCreateSound(absolutePath.wstring());
+	if (sound == nullptr)
+	{
+		return;
+	}
+
+	FMOD::Channel* channel = nullptr;
+	if (!CheckResult(system->playSound(sound, nullptr, false, &channel), "System::playSound(path)") ||
+		channel == nullptr)
+	{
+		return;
+	}
+
+	channel->setVolume(sfxVolume);
+}
+
+void SoundManager::PlayBgm(const wchar_t* path)
+{
+	if (!initialized || system == nullptr || path == nullptr || path[0] == L'\0')
+	{
+		StopBgm();
+		return;
+	}
+
+	std::error_code error;
+	std::filesystem::path absolutePath = std::filesystem::absolute(path, error);
+	if (error || !std::filesystem::exists(absolutePath))
+	{
+		std::wstring failedPath = error ? std::wstring(path) : absolutePath.wstring();
+		if (failedSoundPaths.insert(failedPath).second)
+		{
+			OutputDebugStringW((L"[FMOD] BGM file not found: " + failedPath + L"\n").c_str());
+		}
+		return;
+	}
+
+	std::wstring fullPath = absolutePath.wstring();
+	bool isPlaying = false;
+	if (bgmChannel != nullptr)
+	{
+		bgmChannel->isPlaying(&isPlaying);
+	}
+	if (isPlaying && currentBgmPath == fullPath)
+	{
+		return;
+	}
+
+	FMOD::Sound* sound = GetOrCreateSound(fullPath);
+	if (sound == nullptr)
+	{
+		return;
+	}
+
+	StopBgm();
+	sound->setMode(FMOD_LOOP_NORMAL);
+	if (!CheckResult(system->playSound(sound, nullptr, false, &bgmChannel), "System::playSound(BGM path)"))
+	{
+		bgmChannel = nullptr;
+		return;
+	}
+
+	currentBgmPath = fullPath;
+	bgmChannel->setVolume(bgmVolume);
+}
+
 void SoundManager::StopBgm()
 {
 	if (bgmChannel != nullptr)
@@ -203,6 +298,7 @@ void SoundManager::StopBgm()
 		bgmChannel->stop();
 		bgmChannel = nullptr;
 	}
+	currentBgmPath.clear();
 }
 
 void SoundManager::SetMasterVolume(float volume)
@@ -258,6 +354,32 @@ void SoundManager::PlayCurrentBgm()
 	}
 
 	bgmChannel->setVolume(bgmVolume);
+}
+
+FMOD::Sound* SoundManager::GetOrCreateSound(const std::wstring& path)
+{
+	auto cached = soundCache.find(path);
+	if (cached != soundCache.end())
+	{
+		return cached->second;
+	}
+
+	std::filesystem::path filesystemPath(path);
+	std::u8string utf8Path = filesystemPath.u8string();
+	FMOD::Sound* sound = nullptr;
+	FMOD_RESULT result = system->createSound(
+		reinterpret_cast<const char*>(utf8Path.c_str()),
+		FMOD_2D | FMOD_DEFAULT,
+		nullptr,
+		&sound);
+	if (!CheckResult(result, "System::createSound(path)"))
+	{
+		failedSoundPaths.insert(path);
+		return nullptr;
+	}
+
+	soundCache.emplace(path, sound);
+	return sound;
 }
 
 bool SoundManager::CheckResult(FMOD_RESULT result, const char* action) const

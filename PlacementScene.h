@@ -42,6 +42,11 @@ private:
     RECT sedricMirisXiaoSrc[5]{};
     CImage* marichaBaseXiaoImages[5]{};
     RECT marichaBaseXiaoSrc[5]{};
+    CImage* allBaseXiaoImages[5]{};
+    RECT allBaseXiaoSrc[5]{};
+
+    bool sedricUsesMiris = false;
+    bool marichaUsesXiao = false;
 
     int enemyCount = 0;
     int allyCount = 0;
@@ -50,9 +55,7 @@ private:
 
     StageState stage = StageState::None;
 
-    float duration = 0.6f;
-    float t = 0.0f;
-    float elapsedTime = 0.0f;
+    void DrawSelectedAllyOverlay(HDC hDC);
 
 public:
     PlacementScene(SceneManager* manager, ResourceManager* resource);

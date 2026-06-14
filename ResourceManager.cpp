@@ -385,6 +385,11 @@ void ResourceManager::LoadAll()
 	LoadPng(L"MarichaBaseXiao.SedricMiris", L"image\\placement\\Xiao\\Maricha_base\\SedriMiris_Maricha_base.png");
 	LoadPng(L"MarichaBaseXiao.Eden", L"image\\placement\\Xiao\\Maricha_base\\SedricMiris_MarichaBase_Eden.png");
 	LoadPng(L"MarichaBaseXiao.Maxim", L"image\\placement\\Xiao\\Maricha_base\\SedricMiris_MarichaBase_Maxim.png");
+	LoadPng(L"AllBaseXiao.basePlacement", L"image\\placement\\Xiao\\Maricha,Sedric_Base\\placementXiao_Maricha,SedricBase.png");
+	LoadPng(L"AllBaseXiao.Sedric", L"image\\placement\\Xiao\\Maricha,Sedric_Base\\Sedric_AllBase.png");
+	LoadPng(L"AllBaseXiao.Maxim", L"image\\placement\\Xiao\\Maricha,Sedric_Base\\Maxim_AllBase.png");
+	LoadPng(L"AllBaseXiao.Eden", L"image\\placement\\Xiao\\Maricha,Sedric_Base\\Eden_AllBase.png");
+	LoadPng(L"AllBaseXiao.Maricha", L"image\\placement\\Xiao\\Maricha,Sedric_Base\\Maraicha_Allbase.png");
 
 	// 전투 리소스
 	if (!LoadPng(L"battle.bg", L"Asset\\KetherMap.png"))

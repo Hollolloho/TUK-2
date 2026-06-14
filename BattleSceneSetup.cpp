@@ -3,6 +3,7 @@
 #include "SceneManager.h"
 #include "ResourceManager.h"
 #include "GameDataManager.h"
+#include "PlayerData.h"
 
 #include <algorithm>
 #include <random>
@@ -43,6 +44,43 @@ void BattleScene::SetupStage()
         stage,
         allyTemplates,
         enemyTemplates);
+
+    PlayerData* playerData = sceneManager->GetPlayerData();
+    if (playerData != nullptr)
+    {
+        const CharacterData* sedric = playerData->GetCharacterById(2);
+        const CharacterData* maricha = playerData->GetCharacterById(5);
+
+        for (BattleUnitTemplate& allyTemplate : allyTemplates)
+        {
+            if (allyTemplate.slotIndex == 2 && sedric != nullptr)
+            {
+                allyTemplate.name = sedric->name;
+                if (sedric->corePage.id == 1102)
+                {
+                    allyTemplate.imageKey = L"miris.standing";
+                    allyTemplate.imagePrefix = L"miris";
+                    allyTemplate.corePageId = 1102;
+                    allyTemplate.standingSprite = {
+                        { 440, 405, 600, 599 }, 79, 96, 40, 96 };
+                    allyTemplate.bodyMetric = { 96, 108, 0, -18, 24, 0 };
+                }
+            }
+            else if (allyTemplate.slotIndex == 5 && maricha != nullptr)
+            {
+                allyTemplate.name = maricha->name;
+                if (maricha->corePage.id == 1101)
+                {
+                    allyTemplate.imageKey = L"xiaodistort.standing";
+                    allyTemplate.imagePrefix = L"xiaodistort";
+                    allyTemplate.corePageId = 1101;
+                    allyTemplate.standingSprite = {
+                        { 440, 405, 600, 599 }, 79, 96, 40, 96 };
+                    allyTemplate.bodyMetric = { 96, 112, 0, -18, 24, 0 };
+                }
+            }
+        }
+    }
     if (stagePreset == BattleStagePreset::XiaoEgo)
     {
         stage = 4;
@@ -84,7 +122,7 @@ void BattleScene::SetupStage()
     clashEnemyIndex = -1;
     currentDiceIndex = 0;
     clashTimer = 0.0f;
-    hitStopRemaining = 0.0f;
+    currentBattleBgmTier = -1;
     lastHitWasHeavy = false;
     actionQueue.clear();
     battleEffects.clear();
@@ -851,7 +889,6 @@ bool BattleScene::ShouldAutoUseXiaoTaotie(const BattleUnit& unit) const
 
 void BattleScene::ProcessSceneEndStatuses()
 {
-    LogCombatEvent(L"SceneEnd");
     auto processUnits = [](std::vector<BattleUnit>& units)
         {
             for (BattleUnit& unit : units)
@@ -923,7 +960,6 @@ void BattleScene::StartNewTurn()
 
     const bool isFirstScene = turn == 0;
     ++turn;
-    LogCombatEvent(L"SceneStart");
     if (xiaoPhase == XiaoBattlePhase::Phase2_XiaoEgo)
     {
         ++xiaoPhaseTurn;
@@ -1085,23 +1121,6 @@ void BattleScene::StartNewTurn()
             applyPendingStatuses(ally);
         }
     }
-    auto logHandCounts = [&](const std::vector<BattleUnit>& units)
-        {
-            for (const BattleUnit& unit : units)
-            {
-                if (unit.IsDead())
-                {
-                    continue;
-                }
-                std::wstring message =
-                    L"[HandCount] turn=" + std::to_wstring(turn) +
-                    L" unit=" + unit.character.name +
-                    L" hand=" + std::to_wstring(unit.hand.size()) + L"\n";
-                OutputDebugStringW(message.c_str());
-            }
-        };
-    logHandCounts(allies);
-    logHandCounts(enemies);
     for (BattleUnit& enemy : enemies)
     {
         if (!enemy.IsDead())

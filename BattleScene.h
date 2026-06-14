@@ -191,7 +191,6 @@ private:
     bool isClashAnimating = false;
     bool isReturningToHome = false;
     bool isClashButtonHovered = false;
-    bool isDebugOverlayVisible = false;
     bool hasResolvedActionDice = false;
     bool hasStartedDiceMotion = false;
     bool hasArrivedForActiveAction = false;
@@ -211,7 +210,7 @@ private:
     Vec2 staggerPopupPosition{};
     float staggerPopupTimer = 0.0f;
     float hitEffectStartTime = 0.0f;
-    float hitStopRemaining = 0.0f;
+    int currentBattleBgmTier = -1;
     BattleUnitMotion pendingActorMotion = BattleUnitMotion::Standing;
     BattleUnitMotion pendingTargetMotion = BattleUnitMotion::Standing;
     DiceFaceType lastActorFaceType = DiceFaceType::Slash;
@@ -270,14 +269,6 @@ private:
     void ResetBattle();
     void StartNewTurn();
     void ProcessSceneEndStatuses();
-    void LogCombatEvent(
-        const wchar_t* eventName,
-        const BattleUnit* unit = nullptr,
-        int slotIndex = -1,
-        const BattlePage* page = nullptr,
-        int actorRoll = -1,
-        int targetRoll = -1,
-        bool massDestroyed = false) const;
     void BuildActionQueue();
     BattlePage CreateRuntimePage(const BattleUnit& unit, int handPageIndex) const;
     BattlePage BuildRuntimePageForAction(
@@ -323,8 +314,6 @@ private:
     void DrawUnitBase(HDC hdc, const BattleUnit& unit);
     void DrawUnitSprite(HDC hdc, const BattleUnit& unit);
     void DrawUnitBattleHud(HDC hdc, const BattleUnit& unit);
-    void DrawDebugOverlay(HDC hdc);
-    void DrawUnitDebugOverlay(HDC hdc, const BattleUnit& unit);
     bool BeginBattleCamera(HDC hdc);
     void EndBattleCamera(HDC hdc, bool cameraApplied);
     Vec2 GetBattleCameraFocus() const;
@@ -421,7 +410,10 @@ private:
     const wchar_t* GetPhaseText() const;
 
 public:
-    BattleScene(SceneManager* manager, ResourceManager* resource);
+    BattleScene(
+        SceneManager* manager,
+        ResourceManager* resource,
+        StageState selectedStage);
 
     void Enter(const RECT& rt) override;
     void Finish() override;

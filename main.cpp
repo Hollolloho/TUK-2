@@ -1,12 +1,11 @@
 ﻿// △time  -> 값 * 현재 시간 을 해줘서 어떤 환경에서도 같은 상황으로 구동되게
 // bgm, 효과음 Scene같은 곳에 fmod의 채널을 넣어줌
-// 충돌처리에는 aabb obb 가 있다 근데 aabb를 쓰자 그냥
 
 
 #include <windows.h>
 #include <atlimage.h>
 #include <gdiplus.h>
-#include "Application.h"
+#include "Game.h"
 
 #pragma comment(lib, "Gdiplus.lib")
 
@@ -17,8 +16,8 @@ using namespace std;
 // ===============================
 HINSTANCE g_hInst;
 LPCTSTR lpszClass = L"TermProject";
-LPCTSTR lpszWindowName = L"Library of Ruina";
-Application g_app;
+LPCTSTR lpszWindowName = L"Library of Babel";
+Game g_game;
 HDC g_hMemDC = NULL;
 HBITMAP g_hBitmap = NULL;
 HBITMAP g_hOldBitmap = NULL;
@@ -52,7 +51,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         Gdiplus::GdiplusStartupInput gdiplusStartupInput;
         Gdiplus::GdiplusStartup(&g_gdiplusToken, &gdiplusStartupInput, nullptr);
-        g_app.Init(hWnd);
+        g_game.Init(hWnd);
         ShowCursor(FALSE);
 
         AddFontResourceEx(
@@ -60,8 +59,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
             FR_PRIVATE,
             0
         );
-        g_defaultCursorImage = g_app.GetImage(L"ui.cursor.default");
-        g_clickCursorImage = g_app.GetImage(L"ui.cursor.click");
+        g_defaultCursorImage = g_game.GetImage(L"ui.cursor.default");
+        g_clickCursorImage = g_game.GetImage(L"ui.cursor.click");
         GetCursorPos(&g_mousePosition);
         ScreenToClient(hWnd, &g_mousePosition);
 
@@ -104,7 +103,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         SetCapture(hWnd);
         g_mousePosition = { x, y };
         g_isMouseDown = true;
-        g_app.OnMouseDown(x, y);
+        g_game.OnMouseDown(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }
@@ -114,7 +113,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         int y = HIWORD(lParam);
         g_mousePosition = { x, y };
         g_isMouseDown = false;
-        g_app.OnMouseUp(x, y);
+        g_game.OnMouseUp(x, y);
         ReleaseCapture();
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
@@ -124,7 +123,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
         g_mousePosition = { x, y };
-        g_app.OnRightMouseDown(x, y);
+        g_game.OnRightMouseDown(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }
@@ -133,13 +132,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
         g_mousePosition = { x, y };
-        g_app.OnMouseMove(x, y);
+        g_game.OnMouseMove(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }
     case WM_KEYDOWN:
     {
-        g_app.OnKeyDown(wParam);
+        g_game.OnKeyDown(wParam);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }
@@ -164,7 +163,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
     {
         ShowCursor(TRUE);
-        g_app.Finish();
+        g_game.Finish();
 
         if (g_hMemDC != NULL && g_hOldFont != NULL)
         {
@@ -312,10 +311,10 @@ int WINAPI WinMain(
         {
             prevTime = currentTime;
 
-            g_app.Update(deltaTime);
+            g_game.Update(deltaTime);
 
             FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
-            g_app.Render(g_hMemDC);
+            g_game.Render(g_hMemDC);
 
             CImage* cursorImage = g_isMouseDown ? g_clickCursorImage : g_defaultCursorImage;
             if (cursorImage != nullptr && !cursorImage->IsNull() &&
@@ -328,8 +327,16 @@ int WINAPI WinMain(
         }
         else
         {
-            std::chrono::duration<DeltaTime> sleepTime(targetFrameTime - deltaTime);
-            std::this_thread::sleep_for(sleepTime);
+            DeltaTime remainingTime = targetFrameTime - deltaTime;
+            if (remainingTime > 0.002f)
+            {
+                std::this_thread::sleep_for(
+                    std::chrono::duration<DeltaTime>(remainingTime - 0.001f));
+            }
+            else
+            {
+                std::this_thread::yield();
+            }
         }
     }
 

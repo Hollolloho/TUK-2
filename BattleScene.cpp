@@ -1,6 +1,6 @@
-﻿#include "BattleScene.h"
-#include "AudioManager.h"
+#include "BattleScene.h"
 #include "SceneManager.h"
+#include "SoundManager.h"
 #include "ResourceManager.h"
 #include "Renderer.h"
 
@@ -14,8 +14,6 @@
 
 namespace
 {
-    constexpr bool kUseImpactPause = true;
-
     std::wstring GetXiaoTaotieFramePath(int frameIndex)
     {
         wchar_t fileName[32]{};
@@ -34,9 +32,27 @@ namespace
         return (std::filesystem::path(L"Asset\\XiaoTaotieFrames") / fileName).wstring();
     }
 }
-BattleScene::BattleScene(SceneManager* manager, ResourceManager* resource)
-    : sceneManager(manager), resourceManager(resource)
+BattleScene::BattleScene(
+    SceneManager* manager,
+    ResourceManager* resource,
+    StageState selectedStage)
+    : sceneManager(manager),
+      resourceManager(resource)
 {
+    switch (selectedStage)
+    {
+    case StageState::Command:
+        stagePreset = BattleStagePreset::IndexProselytes;
+        break;
+    case StageState::Xiao:
+        stagePreset = BattleStagePreset::XiaoAndMiris;
+        break;
+    case StageState::Mouse:
+    case StageState::None:
+    default:
+        stagePreset = BattleStagePreset::Rats;
+        break;
+    }
 }
 
 void BattleScene::Enter(const RECT& rt)
@@ -76,7 +92,11 @@ void BattleScene::Enter(const RECT& rt)
 
 void BattleScene::Finish()
 {
-    AudioManager::Instance().StopBgm();
+    SoundManager* soundManager = sceneManager->GetSoundManager();
+    if (soundManager != nullptr)
+    {
+        soundManager->StopBgm();
+    }
     Renderer::ClearCachedResources();
     battleBackground = nullptr;
     cardImage = nullptr;
@@ -111,16 +131,9 @@ void BattleScene::Finish()
 
 void BattleScene::Update(DeltaTime deltaTime)
 {
-    AudioManager::Instance().Update();
     UpdateBattleBgm();
     UpdateBattleCinematic(deltaTime);
     UpdateXiaoBattleState();
-
-    if (kUseImpactPause && hitStopRemaining > 0.0f)
-    {
-        hitStopRemaining = (std::max)(0.0f, hitStopRemaining - deltaTime);
-        return;
-    }
 
     for (BattleUnit& ally : allies)
     {
@@ -203,7 +216,13 @@ void BattleScene::Render(HDC hdc)
     {
         DrawSpeedDicePagePopup(hdc);
     }
-    DrawBattleEffects(hdc);
+    if (!isClashAnimating ||
+        !activeActionValid ||
+        activeAction.actorPageRuntime.IsAreaAttack() ||
+        (viewState == BattleViewState::MovingToClash && !hasArrivedForActiveAction))
+    {
+        DrawBattleEffects(hdc);
+    }
 
     EndBattleCamera(hdc, cameraApplied);
 
@@ -213,20 +232,6 @@ void BattleScene::Render(HDC hdc)
     if (viewState == BattleViewState::Planning)
     {
         DrawClashButton(hdc);
-        if (isDebugOverlayVisible)
-        {
-        SetBkMode(hdc, TRANSPARENT);
-        SetTextColor(hdc, RGB(215, 195, 150));
-        RECT stageSelectRect =
-        {
-            backgroundRect.left + 32,
-            backgroundRect.top + 92,
-            backgroundRect.left + 620,
-            backgroundRect.top + 126
-        };
-        DrawText(hdc, L"임시 스테이지 선택: 1 쥐 / 2 검지 수행자 / 3 샤오+미리스 / 4 샤오 E.G.O", -1,
-            &stageSelectRect, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-        }
     }
 
     int enemyStatusX = 28;
@@ -257,23 +262,34 @@ void BattleScene::Render(HDC hdc)
         }
     }
 
+    if (!allies.empty() &&
+        viewState == BattleViewState::Planning &&
+        cardCacheWarmupIndex < (int)allies[0].hand.size())
+    {
+        const BattlePage& page = allies[0].hand[cardCacheWarmupIndex];
+        RECT unusedBaseRect = { 0, 0, 150, 199 };
+        RECT unusedDetailRect = { 0, 0, 520, 439 };
+        DrawRuntimeBattleCard(
+            hdc,
+            unusedBaseRect,
+            page,
+            false,
+            0.0f,
+            true);
+        DrawRuntimeBattleCard(
+            hdc,
+            unusedDetailRect,
+            page,
+            true,
+            0.0f,
+            true);
+        ++cardCacheWarmupIndex;
+    }
+
     if (!allies.empty() && viewState == BattleViewState::Planning && isAllyHandVisible)
     {
-        if (cardCacheWarmupIndex < (int)allies[0].hand.size())
-        {
-            RECT unusedRect = { 0, 0, 520, 439 };
-            DrawRuntimeBattleCard(
-                hdc,
-                unusedRect,
-                allies[0].hand[cardCacheWarmupIndex],
-                true,
-                0.0f,
-                true);
-            ++cardCacheWarmupIndex;
-        }
         DrawHand(hdc, allies[0]);
     }
-    DrawDebugOverlay(hdc);
     DrawActOverlay(hdc);
     SetTextColor(hdc, RGB(0, 0, 0));
 }

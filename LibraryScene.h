@@ -5,6 +5,7 @@
 
 class ResourceManager;
 class SceneManager;
+struct CharacterData;
 
 const int maxBook = 9;
 
@@ -62,10 +63,17 @@ class LibraryScene :public Scene {
 	CImage* skillPageImages[maxBook]{};
 	bool bookVisible[maxBook]{
 		true, true, true,
-		true, true, false,
+		true, true, true,
 		false, false, false
 	};
 	int selectedBookIndex = -1;
+	int lastClickedBookIndex = -1;
+	ULONGLONG lastBookClickTime = 0;
+
+	void ToggleBossBook(int bookIndex);
+	bool IsBookEquipped(int bookIndex) const;
+	void DrawEquippedBookFrame(HDC hDC, int bookIndex) const;
+	void DrawLoadoutStatus(HDC hDC) const;
 
 public:
 	LibraryScene(SceneManager* manager, ResourceManager* resource);

@@ -1,6 +1,7 @@
 #include "PlacementScene.h"
 #include "ResourceManager.h"
 #include "SceneManager.h"
+#include "PlayerData.h"
 #include "Renderer.h"
 
 PlacementScene::PlacementScene(SceneManager* manager, ResourceManager* resource)
@@ -21,6 +22,19 @@ void PlacementScene::Enter(const RECT& rt)
     allyCount = 0;
     selectedEnemy = 0;
     selectedAlly = 0;
+    sedricUsesMiris = false;
+    marichaUsesXiao = false;
+
+    PlayerData* playerData = sceneManager->GetPlayerData();
+    if (playerData != nullptr)
+    {
+        const CharacterData* sedric = playerData->GetCharacterById(2);
+        const CharacterData* maricha = playerData->GetCharacterById(5);
+        sedricUsesMiris =
+            sedric != nullptr && sedric->corePage.id == 1102;
+        marichaUsesXiao =
+            maricha != nullptr && maricha->corePage.id == 1101;
+    }
 
     for (int i = 0; i < MaxSelectionCount; ++i)
     {
@@ -83,6 +97,23 @@ void PlacementScene::Enter(const RECT& rt)
     marichaBaseXiaoSrc[2] = { 0, 0, 904, 1740 };
     marichaBaseXiaoSrc[3] = { 0, 0, 497, 987 };
     marichaBaseXiaoSrc[4] = { 0, 0, 511, 990 };
+
+    allBaseXiaoImages[0] =
+        resourceManager->GetImage(L"AllBaseXiao.basePlacement");
+    allBaseXiaoImages[1] =
+        resourceManager->GetImage(L"AllBaseXiao.Sedric");
+    allBaseXiaoImages[2] =
+        resourceManager->GetImage(L"AllBaseXiao.Maxim");
+    allBaseXiaoImages[3] =
+        resourceManager->GetImage(L"AllBaseXiao.Eden");
+    allBaseXiaoImages[4] =
+        resourceManager->GetImage(L"AllBaseXiao.Maricha");
+
+    allBaseXiaoSrc[0] = { 0, 0, 1920, 1080 };
+    allBaseXiaoSrc[1] = { 0, 0, 514, 987 };
+    allBaseXiaoSrc[2] = { 0, 0, 513, 990 };
+    allBaseXiaoSrc[3] = { 0, 0, 501, 987 };
+    allBaseXiaoSrc[4] = { 0, 0, 608, 1151 };
 
     if (stage == StageState::Mouse)
     {
@@ -151,7 +182,18 @@ void PlacementScene::Enter(const RECT& rt)
     }
     else if (stage == StageState::Xiao)
     {
-        placementScene = resourceManager->GetImage(L"placementXiao.bg");
+        if (sedricUsesMiris && marichaUsesXiao)
+        {
+            placementScene = sedricMirisXiaoImages[0];
+        }
+        else if (sedricUsesMiris && !marichaUsesXiao)
+        {
+            placementScene = marichaBaseXiaoImages[0];
+        }
+        else
+        {
+            placementScene = allBaseXiaoImages[0];
+        }
 
         enemyCount = 2;
         allyCount = 5;
@@ -235,18 +277,13 @@ void PlacementScene::Finish()
     {
         sedricMirisXiaoImages[i] = nullptr;
         marichaBaseXiaoImages[i] = nullptr;
+        allBaseXiaoImages[i] = nullptr;
     }
 }
 
 void PlacementScene::Update(DeltaTime deltaTime)
 {
-    elapsedTime += deltaTime;
-    t = duration / elapsedTime;
 
-    if (t >= 1.0f)
-    {
-        t = 1.0f;
-    }
 }
 
 void PlacementScene::Render(HDC hDC)
@@ -261,22 +298,68 @@ void PlacementScene::Render(HDC hDC)
 
     if (stage == StageState::Xiao && selectedAlly > 0)
     {
-        Renderer::DrawImageClip(
-            hDC,
-            allyOverlays[selectedAlly],
-            allyOverlaySrc[selectedAlly],
-            allyOverlayDest[selectedAlly]
-        );
+        DrawSelectedAllyOverlay(hDC);
     }
     else if (selectedAlly < allyCount &&
         allyOverlays[selectedAlly] != nullptr)
     {
-        Renderer::DrawImageClip(
-            hDC,
-            allyOverlays[selectedAlly],
-            allyOverlaySrc[selectedAlly],
-            allyOverlayDest[selectedAlly]
-        );
+        DrawSelectedAllyOverlay(hDC);
+    }
+}
+
+void PlacementScene::DrawSelectedAllyOverlay(HDC hDC)
+{
+    CImage* image = allyOverlays[selectedAlly];
+    RECT src = allyOverlaySrc[selectedAlly];
+    RECT dest = allyOverlayDest[selectedAlly];
+
+    if (stage == StageState::Command && sedricUsesMiris)
+    {
+        int imageIndex = 0;
+        if (selectedAlly == 0) imageIndex = 3;
+        else if (selectedAlly == 1) imageIndex = 0;
+        else if (selectedAlly == 2) imageIndex = 2;
+        else if (selectedAlly == 3) imageIndex = 1;
+
+        image = sedricMirisGumjiImages[imageIndex];
+        src = sedricMirisGumjiSrc[imageIndex];
+        dest = { 1360, 0, 1920, 1030 };
+    }
+    else if (stage == StageState::Xiao &&
+        sedricUsesMiris && marichaUsesXiao)
+    {
+        int imageIndex = 1;
+        if (selectedAlly == 1) imageIndex = 1;
+        else if (selectedAlly == 2) imageIndex = 4;
+        else if (selectedAlly == 3) imageIndex = 2;
+        else if (selectedAlly == 4) imageIndex = 3;
+
+        image = sedricMirisXiaoImages[imageIndex];
+        src = sedricMirisXiaoSrc[imageIndex];
+    }
+    else if (stage == StageState::Xiao &&
+        sedricUsesMiris && !marichaUsesXiao)
+    {
+        int imageIndex = 2;
+        if (selectedAlly == 1) imageIndex = 2;
+        else if (selectedAlly == 2) imageIndex = 4;
+        else if (selectedAlly == 3) imageIndex = 3;
+        else if (selectedAlly == 4) imageIndex = 1;
+
+        image = marichaBaseXiaoImages[imageIndex];
+        src = marichaBaseXiaoSrc[imageIndex];
+    }
+    else if (stage == StageState::Xiao &&
+        !sedricUsesMiris && !marichaUsesXiao &&
+        selectedAlly > 0)
+    {
+        image = allBaseXiaoImages[selectedAlly];
+        src = allBaseXiaoSrc[selectedAlly];
+    }
+
+    if (image != nullptr)
+    {
+        Renderer::DrawImageClip(hDC, image, src, dest);
     }
 }
 

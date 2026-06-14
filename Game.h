@@ -5,7 +5,6 @@
 #include "ResourceManager.h"
 #include "GameDataManager.h"
 #include "PlayerData.h"
-#include "InputManager.h"
 #include "SettingOverlay.h"
 #include "SoundManager.h"
 
@@ -15,7 +14,6 @@ private:
 	SceneManager sceneManager;
 	ResourceManager resourceManager;
 	GameDataManager gameDataManager;
-	InputManager inputManager;
 	SoundManager soundManager;
 	SettingOverlay settingOverlay;
 	PlayerData playerData;

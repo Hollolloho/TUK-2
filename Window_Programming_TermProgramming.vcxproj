@@ -157,12 +157,9 @@
     <ClInclude Include="BattleUnit.h" />
     <ClInclude Include="CharacterData.h" />
     <ClInclude Include="Common.h" />
-    <ClInclude Include="Application.h" />
-    <ClInclude Include="AudioManager.h" />
     <ClInclude Include="CorePageData.h" />
     <ClInclude Include="GameDataManager.h" />
     <ClInclude Include="InvitationScene.h" />
-    <ClInclude Include="InputManager.h" />
     <ClInclude Include="LibraryScene.h" />
     <ClInclude Include="PlayerData.h" />
     <ClInclude Include="Game.h" />
@@ -188,8 +185,6 @@
     <ClInclude Include="UIManager.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Application.cpp" />
-    <ClCompile Include="AudioManager.cpp" />
     <ClCompile Include="BattleDice.cpp" />
     <ClCompile Include="BattlePage.cpp" />
     <ClCompile Include="BattleScene.cpp" />
@@ -204,7 +199,6 @@
     <ClCompile Include="GameDataManager.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="InvitationScene.cpp" />
-    <ClCompile Include="InputManager.cpp" />
     <ClCompile Include="LibraryScene.cpp" />
     <ClCompile Include="LobbyScene.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
