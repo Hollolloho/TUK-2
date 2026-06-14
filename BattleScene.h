@@ -106,6 +106,13 @@ struct BattleEffectPreset
 class BattleScene : public Scene
 {
 private:
+    struct SpeedDiceLayout
+    {
+        RECT hitRect{};
+        RECT visualRect{};
+        Vec2 center{};
+    };
+
     struct BattleEffectEvent
     {
         BattleEffectType type = BattleEffectType::Hit;
@@ -334,6 +341,15 @@ private:
     bool ShouldMoveActorForActiveAction() const;
     bool ShouldMoveTargetForActiveAction() const;
     int GetApproachGapForCurrentDice(const BattleUnit& actor) const;
+    enum class KnockbackType
+    {
+        None,
+        Small,
+        Normal,
+        Large,
+        AttackerMotionOnly
+    };
+    KnockbackType GetKnockbackTypeForCurrentDice(const BattleUnit& attacker) const;
     int GetKnockbackDistanceForCurrentDice(const BattleUnit& attacker) const;
     void ApplyHitKnockback(BattleUnit& attacker, BattleUnit& damagedUnit);
     BattleUnitMotion GetAttackMotion(DiceFaceType faceType) const;
@@ -364,6 +380,9 @@ private:
     void DrawImpactLines(HDC hdc, const BattleUnit& actor, const BattleUnit& target);
     void DrawSpeedDice(HDC hdc, const BattleUnit& unit);
     void DrawNumberImages(HDC hdc, int value, const RECT& rect, int maxDigitHeight);
+    SpeedDiceLayout GetSpeedDiceLayout(
+        const BattleUnit& unit,
+        int slotIndex = 0) const;
     RECT GetSpeedDiceRect(const BattleUnit& unit, int slotIndex = 0) const;
     void DrawEnemyIntentPage(HDC hdc);
     void DrawSelectedAllyPage(HDC hdc);

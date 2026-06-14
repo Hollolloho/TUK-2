@@ -580,7 +580,7 @@ void BattleScene::DrawRuntimeBattleCard(
             Gdiplus::SolidBrush costOutlineBrush(Gdiplus::Color(255, 18, 14, 8));
             Gdiplus::SolidBrush costBrush(Gdiplus::Color(255, 255, 220, 90));
             std::wstring costText = std::to_wstring(page.cost);
-            Gdiplus::RectF costRect(52.0f, 38.0f, 126.0f, 116.0f);
+            Gdiplus::RectF costRect(58.0f, 44.0f, 126.0f, 116.0f);
             Gdiplus::StringFormat costFormat;
             costFormat.SetAlignment(Gdiplus::StringAlignmentCenter);
             costFormat.SetLineAlignment(Gdiplus::StringAlignmentCenter);
@@ -710,7 +710,7 @@ void BattleScene::DrawBattlePageCard(HDC hdc, const BattlePage& page, int x, int
         return;
     }
 
-    RECT costRect = { x + 10, y + 6, x + 36, y + 32 };
+    RECT costRect = { x + 16, y + 12, x + 42, y + 38 };
     HBRUSH costBrush = CreateSolidBrush(RGB(16, 64, 130));
     oldBrush = (HBRUSH)SelectObject(hdc, costBrush);
     Ellipse(hdc, costRect.left, costRect.top, costRect.right, costRect.bottom);

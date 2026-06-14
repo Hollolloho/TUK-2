@@ -9,6 +9,7 @@
 
 void BattleScene::SetupStage()
 {
+    battleBackground = resourceManager->GetImage(L"battle.bg");
     allies.clear();
     enemies.clear();
 
@@ -198,10 +199,10 @@ Vec2 BattleScene::GetSlotPosition(Team team, int slotIndex) const
     static const Vec2 allySlots[5] =
     {
         { 1536, 710 },
-        { 1344, 760 },
-        { 1344, 660 },
-        { 1728, 660 },
-        { 1152, 710 },
+        { 1360, 620 },
+        { 1360, 800 },
+        { 1710, 620 },
+        { 1710, 800 },
     };
 
     int index = slotIndex - 1;
@@ -768,6 +769,11 @@ void BattleScene::StartXiaoPhase2Transition()
 
     for (BattleUnit& ally : allies)
     {
+        ally.position = GetSlotPosition(Team::Ally, ally.character.id);
+        ally.worldX = ally.position.x;
+        ally.worldY = ally.position.y;
+        ally.homePosition = ally.position;
+        ally.targetPosition = ally.position;
         if (ally.IsDead())
         {
             continue;
@@ -800,7 +806,7 @@ void BattleScene::StartXiaoPhase2Transition()
         L"xiaoego.standing", L"xiaoego", 1103,
         { 0, 0 }, { 0, 0 }, { 0, 0 },
         { { 440, 405, 600, 599 }, 88, 107, 44, 107 },
-        { 96, 132, 0, -18, 24, 0 },
+        { 108, 130, 0, -18, 24, 0 },
         true,
         4103
     };
@@ -808,6 +814,11 @@ void BattleScene::StartXiaoPhase2Transition()
     BattleUnit& xiaoEgo = enemies.back();
 
     xiaoPhase = XiaoBattlePhase::Phase2_XiaoEgo;
+    CImage* xiaoMap = resourceManager->GetImage(L"battle.xiao.bg");
+    if (xiaoMap != nullptr && !xiaoMap->IsNull())
+    {
+        battleBackground = xiaoMap;
+    }
     xiaoPhaseTurn = 0;
     lastXiaoTaotieTurn = -100;
     turn = 0;

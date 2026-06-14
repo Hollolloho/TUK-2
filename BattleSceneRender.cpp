@@ -511,8 +511,8 @@ void BattleScene::DrawSpeedDice(HDC hdc, const BattleUnit& unit)
             continue;
         }
 
-        RECT dest = GetSpeedDiceRect(unit, slotIndex);
-        RECT imageDest = { dest.left - 6, dest.top - 6, dest.right + 6, dest.bottom + 6 };
+        const SpeedDiceLayout layout = GetSpeedDiceLayout(unit, slotIndex);
+        const RECT dest = layout.visualRect;
 
         CImage* selectedDiceImage = nullptr;
         if (unit.character.team == Team::Ally)
@@ -534,11 +534,23 @@ void BattleScene::DrawSpeedDice(HDC hdc, const BattleUnit& unit)
 
         if (selectedDiceImage != nullptr && !selectedDiceImage->IsNull())
         {
-            Renderer::DrawImage(hdc, selectedDiceImage, imageDest);
+            RECT sourceRect = resourceManager->GetOpaqueBounds(selectedDiceImage);
+            if (sourceRect.right <= sourceRect.left ||
+                sourceRect.bottom <= sourceRect.top)
+            {
+                sourceRect =
+                {
+                    0,
+                    0,
+                    selectedDiceImage->GetWidth(),
+                    selectedDiceImage->GetHeight()
+                };
+            }
+            Renderer::DrawImageClip(hdc, selectedDiceImage, sourceRect, dest);
         }
         else
         {
-            Ellipse(hdc, imageDest.left, imageDest.top, imageDest.right, imageDest.bottom);
+            Ellipse(hdc, dest.left, dest.top, dest.right, dest.bottom);
         }
 
         if (unit.character.team == Team::Enemy && selectedDiceImage == diceImage)
@@ -705,35 +717,49 @@ void BattleScene::DrawNumberImages(HDC hdc, int value, const RECT& rect, int max
     RestoreDC(hdc, savedDc);
 }
 
-RECT BattleScene::GetSpeedDiceRect(const BattleUnit& unit, int slotIndex) const
+BattleScene::SpeedDiceLayout BattleScene::GetSpeedDiceLayout(
+    const BattleUnit& unit,
+    int slotIndex) const
 {
-    const int diceSize = 84;
-    const int slotStep = 68;
-    const int rowStep = 70;
+    constexpr int visualSize = 40;
+    constexpr int hitPadding = 6;
+    const int slotStep = visualSize + 2;
+    const int rowStep = visualSize + 3;
     const int maxPerRow = 5;
-    CImage* image = GetMotionImage(unit);
-    SpriteRenderMeta meta = GetSpriteRenderMeta(unit, image);
-    const int visibleHeight = meta.visibleBounds.bottom - meta.visibleBounds.top;
+    const RECT bodyRect = GetBodyRect(unit);
     const int slotCount = (int)unit.speedDiceSlots.size();
     const int row = slotIndex / maxPerRow;
     const int column = slotIndex % maxPerRow;
     const int rowCount = (std::min)(maxPerRow, slotCount - row * maxPerRow);
     const int rowWidth = (std::max)(0, rowCount - 1) * slotStep;
     const int centerX =
-        unit.position.x + meta.diceOffsetX - rowWidth / 2 + column * slotStep;
+        (bodyRect.left + bodyRect.right) / 2 +
+        unit.speedDiceOffset.x -
+        rowWidth / 2 +
+        column * slotStep;
     const int top =
-        unit.position.y -
-        (int)std::lround(visibleHeight * meta.scale) +
-        meta.diceOffsetY -
-        diceSize +
+        bodyRect.top -
+        22 -
+        visualSize +
+        unit.speedDiceOffset.y -
         row * rowStep;
-    return
+    SpeedDiceLayout layout;
+    layout.visualRect =
     {
-        centerX - diceSize / 2,
+        centerX - visualSize / 2,
         top,
-        centerX + diceSize / 2,
-        top + diceSize
+        centerX + visualSize / 2,
+        top + visualSize
     };
+    layout.hitRect = layout.visualRect;
+    InflateRect(&layout.hitRect, hitPadding, hitPadding);
+    layout.center = { centerX, top + visualSize / 2 };
+    return layout;
+}
+
+RECT BattleScene::GetSpeedDiceRect(const BattleUnit& unit, int slotIndex) const
+{
+    return GetSpeedDiceLayout(unit, slotIndex).visualRect;
 }
 
 Vec2 BattleScene::GetSpeedDiceCenter(const BattleUnit& unit) const

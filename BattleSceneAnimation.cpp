@@ -1012,12 +1012,12 @@ int BattleScene::GetApproachGapForCurrentDice(const BattleUnit& actor) const
     }
 }
 
-int BattleScene::GetKnockbackDistanceForCurrentDice(const BattleUnit& attacker) const
+BattleScene::KnockbackType BattleScene::GetKnockbackTypeForCurrentDice(
+    const BattleUnit& attacker) const
 {
-    constexpr int defaultKnockback = 78;
-    if (!activeActionValid || attacker.character.corePage.id != 2001)
+    if (!activeActionValid)
     {
-        return defaultKnockback;
+        return KnockbackType::Normal;
     }
 
     const std::vector<BattleUnit>& actorUnits = activeAction.actorIsAlly ? allies : enemies;
@@ -1035,45 +1035,60 @@ int BattleScene::GetKnockbackDistanceForCurrentDice(const BattleUnit& attacker) 
 
     if (page == nullptr || page->dices.empty())
     {
-        return defaultKnockback;
+        return KnockbackType::Normal;
     }
 
     diceIndex = (std::min)(diceIndex, (int)page->dices.size() - 1);
     const BattleDice& dice = page->dices[diceIndex];
-    BattleUnitMotion motion = GetPageDiceMotion(attacker, *page, diceIndex, dice.faceType);
-
-    switch (motion)
+    if (page->IsAreaAttack() || dice.skillType == SkillType::AreaAttack)
     {
-    case BattleUnitMotion::BlackSilenceS1:
-    case BattleUnitMotion::BlackSilenceS2:
-        return 65;
-    case BattleUnitMotion::BlackSilenceS3:
-    case BattleUnitMotion::BlackSilenceS4:
-        return 55;
-    case BattleUnitMotion::BlackSilenceS5:
-    case BattleUnitMotion::BlackSilenceS6:
-    case BattleUnitMotion::BlackSilenceS7:
-        return 150;
-    case BattleUnitMotion::BlackSilenceS8:
-    case BattleUnitMotion::BlackSilenceS9:
-        return 95;
-    case BattleUnitMotion::BlackSilenceS10:
-        return 165;
-    case BattleUnitMotion::BlackSilenceS11:
-        return 220;
-    case BattleUnitMotion::BlackSilenceS12:
-    case BattleUnitMotion::BlackSilenceS13:
-    case BattleUnitMotion::BlackSilenceS15:
-    case BattleUnitMotion::Slash:
-    case BattleUnitMotion::Penetrate:
-        return 140;
+        return KnockbackType::None;
+    }
+
+    switch (page->id)
+    {
+    case 2002: // 랑아 공방
+    case 2008: // 크리스탈 아틀리에
+    case 3004: // 화룡참
+        return KnockbackType::AttackerMotionOnly;
+    case 2005: // 묵 공방
+    case 2006: // 로직 아틀리에
+        return KnockbackType::Small;
+    case 2009: // 휠스 인더스트리
+    case 3021: // 염룡권
+        return KnockbackType::Large;
     default:
-        return defaultKnockback;
+        return KnockbackType::Normal;
+    }
+}
+
+int BattleScene::GetKnockbackDistanceForCurrentDice(const BattleUnit& attacker) const
+{
+    switch (GetKnockbackTypeForCurrentDice(attacker))
+    {
+    case KnockbackType::Small:
+        return 28;
+    case KnockbackType::Normal:
+        return 58;
+    case KnockbackType::Large:
+        return 92;
+    case KnockbackType::None:
+    case KnockbackType::AttackerMotionOnly:
+    default:
+        return 0;
     }
 }
 
 void BattleScene::ApplyHitKnockback(BattleUnit& attacker, BattleUnit& damagedUnit)
 {
+    const KnockbackType knockbackType = GetKnockbackTypeForCurrentDice(attacker);
+    if (knockbackType == KnockbackType::None ||
+        knockbackType == KnockbackType::AttackerMotionOnly)
+    {
+        damagedUnit.targetPosition = damagedUnit.position;
+        return;
+    }
+
     int direction = damagedUnit.position.x >= attacker.position.x ? 1 : -1;
     Vec2 knockbackTarget =
     {

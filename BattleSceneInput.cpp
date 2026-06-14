@@ -495,19 +495,13 @@ int BattleScene::HitTestAllySpeedDiceSlot(int x, int y, int* outSlotIndex) const
                 continue;
             }
 
-            RECT diceRect = GetSpeedDiceRect(ally, slotIndex);
-            RECT hitRect =
-            {
-                diceRect.left - 22,
-                diceRect.top - 28,
-                diceRect.right + 22,
-                diceRect.bottom + 24
-            };
-            int centerX = (diceRect.left + diceRect.right) / 2;
-            int centerY = (diceRect.top + diceRect.bottom) / 2;
+            const SpeedDiceLayout layout = GetSpeedDiceLayout(ally, slotIndex);
+            const RECT hitRect = layout.hitRect;
+            int centerX = layout.center.x;
+            int centerY = layout.center.y;
             int dx = x - centerX;
             int dy = y - centerY;
-            const int hitRadius = 74;
+            const int hitRadius = 59;
             if (IsPointInRect(x, y, hitRect) || dx * dx + dy * dy <= hitRadius * hitRadius)
             {
                 int distanceSquared = dx * dx + dy * dy;
@@ -548,19 +542,13 @@ int BattleScene::HitTestEnemySpeedDiceSlot(int x, int y, int* outSlotIndex) cons
                 continue;
             }
 
-            RECT diceRect = GetSpeedDiceRect(enemy, slotIndex);
-            RECT hitRect =
-            {
-                diceRect.left - 22,
-                diceRect.top - 28,
-                diceRect.right + 22,
-                diceRect.bottom + 24
-            };
-            int centerX = (diceRect.left + diceRect.right) / 2;
-            int centerY = (diceRect.top + diceRect.bottom) / 2;
+            const SpeedDiceLayout layout = GetSpeedDiceLayout(enemy, slotIndex);
+            const RECT hitRect = layout.hitRect;
+            int centerX = layout.center.x;
+            int centerY = layout.center.y;
             int dx = x - centerX;
             int dy = y - centerY;
-            const int hitRadius = 74;
+            const int hitRadius = 59;
             if (IsPointInRect(x, y, hitRect) || dx * dx + dy * dy <= hitRadius * hitRadius)
             {
                 int distanceSquared = dx * dx + dy * dy;

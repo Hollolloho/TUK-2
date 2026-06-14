@@ -273,6 +273,15 @@ void ResourceManager::LoadAll()
 	{
 		LoadPng(L"battle.bg", L"test\\TitleBackground.png");
 	}
+	LoadPng(L"battle.xiao.bg", L"test\\XiaoMap.png");
+	LoadPng(L"ketherlibrarian.standing", L"test\\KetherUnit1\\KetherUnit1_Standing.png");
+	LoadPng(L"ketherlibrarian.move", L"test\\KetherUnit1\\KetherUnit1_Move.png");
+	LoadPng(L"ketherlibrarian.slash", L"test\\KetherUnit1\\KetherUnit1_Slash.png");
+	LoadPng(L"ketherlibrarian.penetrate", L"test\\KetherUnit1\\KetherUnit1_Penetrate.png");
+	LoadPng(L"ketherlibrarian.hit", L"test\\KetherUnit1\\KetherUnit1_Hit.png");
+	LoadPng(L"ketherlibrarian.guard", L"test\\KetherUnit1\\KetherUnit1_Guard.png");
+	LoadPng(L"ketherlibrarian.evade", L"test\\KetherUnit1\\KetherUnit1_Evade.png");
+	LoadPng(L"ketherlibrarian.damaged", L"test\\KetherUnit1\\KetherUnit1_Damaged.png");
 	LoadPng(L"pete.standing", L"test\\Pete\\Pete_Standing.png");
 	LoadPng(L"pete.move", L"test\\Pete\\Pete_Move.png");
 	LoadPng(L"pete.slash", L"test\\Pete\\Pete_Slash.png");

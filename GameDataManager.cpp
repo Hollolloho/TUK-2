@@ -183,10 +183,14 @@ bool GameDataManager::GetStageConfiguration(
 	std::vector<BattleUnitTemplate>& allies,
 	std::vector<BattleUnitTemplate>& enemies) const
 {
-	const SpriteMetric peteSprite = { { 440, 405, 600, 599 }, 88, 107, 44, 107 };
-	const BodyMetric peteBody = { 96, 132, 0, -18, 24, 0 };
-	const SpriteMetric indexUnitSprite = { { 450, 235, 744, 650 }, 82, 116, 41, 116 };
-	const BodyMetric indexUnitBody = { 96, 132, 0, -18, 18, 0 };
+	const SpriteMetric peteSprite = { { 440, 405, 600, 599 }, 79, 96, 40, 96 };
+	const BodyMetric peteBody = { 88, 96, 0, -18, 24, 0 };
+	const SpriteMetric indexUnitSprite = { { 450, 235, 744, 650 }, 68, 96, 34, 96 };
+	const BodyMetric indexUnitBody = { 88, 96, 0, -18, 18, 0 };
+	constexpr bool useMirisInAllySlot2 = true;
+	constexpr bool usePeteInAllySlot3 = true;
+	constexpr bool useIndexInAllySlot4 = true;
+	constexpr bool useXiaoInAllySlot5 = true;
 
 	auto makePlaceholderEnemy = [&](const std::wstring& name, int slotIndex, int corePageId)
 		{
@@ -225,11 +229,11 @@ bool GameDataManager::GetStageConfiguration(
 			{ L"샤오", Team::Enemy, 1,
 				L"xiaodistort.standing", L"xiaodistort", 1101,
 				{ 0, 0 }, { 0, 0 }, { 0, 0 },
-				peteSprite, peteBody, true, 4101 },
+				peteSprite, { 96, 112, 0, -18, 24, 0 }, true, 4101 },
 			{ L"미리스", Team::Enemy, 2,
 				L"miris.standing", L"miris", 1102,
 				{ 0, 0 }, { 0, 0 }, { 0, 0 },
-				peteSprite, peteBody, true, 4102 },
+				peteSprite, { 96, 108, 0, -18, 24, 0 }, true, 4102 },
 		};
 		break;
 	case BattleStagePreset::XiaoEgo:
@@ -238,7 +242,7 @@ bool GameDataManager::GetStageConfiguration(
 			{ L"샤오", Team::Enemy, 1,
 				L"xiaoego.standing", L"xiaoego", 1103,
 				{ 0, 0 }, { 0, 0 }, { 0, 0 },
-				peteSprite, peteBody, true, 4103 }
+				peteSprite, { 108, 130, 0, -18, 24, 0 }, true, 4103 }
 		};
 		break;
 	case BattleStagePreset::Rats:
@@ -249,12 +253,12 @@ bool GameDataManager::GetStageConfiguration(
 				{ 0, 0 }, { 0, 0 }, { 0, 0 }, peteSprite, peteBody, true },
 			{ L"레니", Team::Enemy, 2, L"lenny.standing", L"lenny", 1002,
 				{ 0, 0 }, { 0, 0 }, { 0, 0 },
-				{ { 496, 409, 619, 598 }, 68, 104, 34, 104 },
-				{ 96, 132, 0, 0, 0, 0 }, true },
+				{ { 496, 409, 619, 598 }, 63, 96, 32, 96 },
+				{ 88, 96, 0, 0, 0, 0 }, true },
 			{ L"망치", Team::Enemy, 3, L"mangchi.standing", L"mangchi", 1003,
 				{ 0, 0 }, { 0, 0 }, { 0, 0 },
-				{ { 439, 417, 608, 598 }, 93, 100, 47, 100 },
-				{ 96, 132, 0, 0, 26, -8 }, true },
+				{ { 439, 417, 608, 598 }, 89, 96, 45, 96 },
+				{ 88, 96, 0, 0, 26, -8 }, true },
 		};
 		break;
 	}
@@ -263,15 +267,69 @@ bool GameDataManager::GetStageConfiguration(
 		{ L"롤랑", Team::Ally, 1, L"roland.standing", L"roland",
 			preset == BattleStagePreset::Rats ? 1 : 2001,
 			{ 0, 0 }, { 0, 0 }, { 0, 0 },
-			{ { 521, 389, 695, 600 }, 96, 116, 48, 116 },
-			{ 96, 132, 0, -18, -28, 0 }, false },
+			{ { 521, 389, 695, 600 }, 84, 102, 42, 102 },
+			{ 88, 102, 0, -18, -28, 0 }, false },
 	};
 
 	if (preset != BattleStagePreset::Rats)
 	{
 		allies[0].imageKey = L"blacksilence.default";
 		allies[0].imagePrefix = L"blacksilence";
-		allies[0].standingSprite = { { 478, 195, 640, 656 }, 54, 155, 27, 155 };
+		allies[0].standingSprite = { { 478, 195, 640, 656 }, 36, 102, 18, 102 };
+	}
+
+	auto makeKetherLibrarian = [&](int slotIndex)
+		{
+			return BattleUnitTemplate{
+				L"케테르 사서", Team::Ally, slotIndex,
+				L"ketherlibrarian.standing", L"ketherlibrarian", 1,
+				{ 0, 0 }, { 0, 0 }, { 0, 0 },
+				peteSprite, peteBody, false, 0
+			};
+		};
+	auto addConfiguredAlly = [&](int slotIndex, bool replace,
+		const std::wstring& name, const std::wstring& imageKey,
+		const std::wstring& imagePrefix, int corePageId,
+		const SpriteMetric& sprite, const BodyMetric& body)
+		{
+			BattleUnitTemplate ally = makeKetherLibrarian(slotIndex);
+			if (replace)
+			{
+				ally.name = name;
+				ally.imageKey = imageKey;
+				ally.imagePrefix = imagePrefix;
+				ally.corePageId = corePageId;
+				ally.standingSprite = sprite;
+				ally.bodyMetric = body;
+			}
+			allies.push_back(ally);
+		};
+
+	if (preset == BattleStagePreset::IndexProselytes)
+	{
+		addConfiguredAlly(2, useMirisInAllySlot2, L"미리스",
+			L"miris.standing", L"miris", 1102,
+			peteSprite, { 96, 108, 0, -18, 24, 0 });
+		addConfiguredAlly(3, usePeteInAllySlot3, L"피트",
+			L"pete.standing", L"pete", 1, peteSprite, peteBody);
+		addConfiguredAlly(4, useIndexInAllySlot4, L"검지 수행자",
+			L"indexunit.standing", L"indexunit", 4001,
+			indexUnitSprite, indexUnitBody);
+	}
+	else if (preset == BattleStagePreset::XiaoAndMiris ||
+		preset == BattleStagePreset::XiaoEgo)
+	{
+		addConfiguredAlly(2, useMirisInAllySlot2, L"미리스",
+			L"miris.standing", L"miris", 1102,
+			peteSprite, { 96, 108, 0, -18, 24, 0 });
+		addConfiguredAlly(3, usePeteInAllySlot3, L"피트",
+			L"pete.standing", L"pete", 1, peteSprite, peteBody);
+		addConfiguredAlly(4, useIndexInAllySlot4, L"검지 수행자",
+			L"indexunit.standing", L"indexunit", 4001,
+			indexUnitSprite, indexUnitBody);
+		addConfiguredAlly(5, useXiaoInAllySlot5, L"샤오",
+			L"xiaodistort.standing", L"xiaodistort", 1101,
+			peteSprite, { 96, 112, 0, -18, 24, 0 });
 	}
 	return true;
 }

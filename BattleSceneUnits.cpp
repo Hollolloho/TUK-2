@@ -1,6 +1,7 @@
 #include "BattleScene.h"
 #include "ResourceManager.h"
 #include "Renderer.h"
+#include "BattleUnit.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,6 +13,23 @@ namespace
     constexpr float kBattleSpriteScale = 0.55f;
     constexpr bool kUseDissolveDeath = true;
     constexpr float kImpactShakeDuration = 0.13f;
+
+    float GetTargetBodyHeight(const BattleUnit& unit)
+    {
+        if (unit.enemyId == 4103) return 130.0f;
+        if (unit.enemyId == 4101) return 112.0f;
+        if (unit.enemyId == 4102) return 108.0f;
+        if (unit.character.corePage.id == 2001) return 102.0f;
+        return 96.0f;
+    }
+
+    float GetStandingBodyRatio(const BattleUnit& unit)
+    {
+        if (unit.enemyId == 4103) return 0.58f;
+        if (unit.enemyId == 4101) return 0.82f;
+        if (unit.enemyId == 4102) return 0.86f;
+        return 1.0f;
+    }
 
     struct MotionAnchorOffset
     {
@@ -369,14 +387,21 @@ void BattleScene::DrawUnitBattleHud(HDC hdc, const BattleUnit& unit)
         return;
     }
 
+    constexpr int maxDicePerRow = 5;
     RECT diceRect = GetSpeedDiceRect(unit);
-    int centerX = (diceRect.left + diceRect.right) / 2;
-    int pipSize = 10;
-    int gap = 4;
-    int rowGap = 5;
+    int diceRows =
+        ((int)unit.speedDiceSlots.size() + maxDicePerRow - 1) / maxDicePerRow;
+    int speedGroupTop =
+        diceRect.top - (std::max)(0, diceRows - 1) * (40 + 3);
+    RECT bodyRect = GetBodyRect(unit);
+    int centerX =
+        (bodyRect.left + bodyRect.right) / 2 + unit.speedDiceOffset.x;
+    int pipSize = 7;
+    int gap = 1;
+    int rowGap = 2;
     constexpr int maxPerRow = 5;
     int rowCountTotal = (unit.maxLight + maxPerRow - 1) / maxPerRow;
-    int baseY = diceRect.top - pipSize - 4 -
+    int baseY = speedGroupTop - pipSize - 3 -
         (std::max)(0, rowCountTotal - 1) * (pipSize + rowGap);
 
     HPEN outlinePen = CreatePen(PS_SOLID, 1, RGB(240, 210, 95));
@@ -530,27 +555,39 @@ void BattleScene::DrawUnitDebugOverlay(HDC hdc, const BattleUnit& unit)
             (meta.visibleBounds.bottom - meta.sourceRect.top) * meta.scale)
     };
     RECT bodyRect = GetBodyRect(unit);
-    int pipSize = 10;
-    int gap = 4;
+    int pipSize = 7;
+    int gap = 1;
+    constexpr int pipRowGap = 2;
     constexpr int maxPipsPerRow = 5;
     int firstPipRowCount = (std::min)(maxPipsPerRow, unit.maxLight);
     int pipTotalWidth =
         firstPipRowCount * pipSize + (std::max)(0, firstPipRowCount - 1) * gap;
     RECT firstDiceRect = GetSpeedDiceRect(unit, 0);
-    int pipCenterX = (firstDiceRect.left + firstDiceRect.right) / 2;
+    LONG groupVisualTop = firstDiceRect.top;
+    LONG groupVisualLeft = firstDiceRect.left;
+    LONG groupVisualRight = firstDiceRect.right;
+    for (int slotIndex = 1; slotIndex < (int)unit.speedDiceSlots.size(); ++slotIndex)
+    {
+        const RECT visualRect = GetSpeedDiceRect(unit, slotIndex);
+        groupVisualTop = (std::min)(groupVisualTop, visualRect.top);
+        groupVisualLeft = (std::min)(groupVisualLeft, visualRect.left);
+        groupVisualRight = (std::max)(groupVisualRight, visualRect.right);
+    }
+    int pipCenterX = (int)((groupVisualLeft + groupVisualRight) / 2);
     int pipRows = (unit.maxLight + maxPipsPerRow - 1) / maxPipsPerRow;
-    int pipY = firstDiceRect.top - pipSize - 4 -
-        (std::max)(0, pipRows - 1) * (pipSize + 5);
+    int pipY = groupVisualTop - pipSize - 3 -
+        (std::max)(0, pipRows - 1) * (pipSize + pipRowGap);
     RECT pipRect =
     {
         pipCenterX - pipTotalWidth / 2,
         pipY,
         pipCenterX + pipTotalWidth / 2,
-        firstDiceRect.top - 4
+        groupVisualTop - 3
     };
 
     HPEN spritePen = CreatePen(PS_SOLID, 2, RGB(0, 255, 0));
-    HPEN dicePen = CreatePen(PS_SOLID, 2, RGB(255, 0, 255));
+    HPEN diceHitPen = CreatePen(PS_SOLID, 1, RGB(105, 45, 120));
+    HPEN diceVisualPen = CreatePen(PS_SOLID, 2, RGB(255, 220, 70));
     HPEN pipPen = CreatePen(PS_SOLID, 2, RGB(255, 230, 0));
     HPEN footPen = CreatePen(PS_SOLID, 2, RGB(0, 210, 255));
     HPEN visiblePen = CreatePen(PS_SOLID, 2, RGB(255, 120, 20));
@@ -561,16 +598,34 @@ void BattleScene::DrawUnitDebugOverlay(HDC hdc, const BattleUnit& unit)
     Rectangle(hdc, spriteRect.left, spriteRect.top, spriteRect.right, spriteRect.bottom);
     SelectObject(hdc, visiblePen);
     Rectangle(hdc, visibleRect.left, visibleRect.top, visibleRect.right, visibleRect.bottom);
-    SelectObject(hdc, footPen);
+    SelectObject(hdc, spritePen);
     Rectangle(hdc, bodyRect.left, bodyRect.top, bodyRect.right, bodyRect.bottom);
-    SelectObject(hdc, dicePen);
     for (int slotIndex = 0; slotIndex < (int)unit.speedDiceSlots.size(); ++slotIndex)
     {
-        RECT diceRect = GetSpeedDiceRect(unit, slotIndex);
-        Rectangle(hdc, diceRect.left, diceRect.top, diceRect.right, diceRect.bottom);
+        const SpeedDiceLayout layout = GetSpeedDiceLayout(unit, slotIndex);
+        SelectObject(hdc, diceHitPen);
+        Rectangle(
+            hdc,
+            layout.hitRect.left,
+            layout.hitRect.top,
+            layout.hitRect.right,
+            layout.hitRect.bottom);
+        SelectObject(hdc, diceVisualPen);
+        Rectangle(
+            hdc,
+            layout.visualRect.left,
+            layout.visualRect.top,
+            layout.visualRect.right,
+            layout.visualRect.bottom);
     }
     SelectObject(hdc, pipPen);
     Rectangle(hdc, pipRect.left, pipRect.top, pipRect.right, pipRect.bottom);
+    Ellipse(
+        hdc,
+        pipCenterX - 3,
+        pipRect.bottom - 3,
+        pipCenterX + 3,
+        pipRect.bottom + 3);
     SelectObject(hdc, footPen);
     MoveToEx(hdc, unit.position.x - 14, unit.position.y, nullptr);
     LineTo(hdc, unit.position.x + 14, unit.position.y);
@@ -586,20 +641,21 @@ void BattleScene::DrawUnitDebugOverlay(HDC hdc, const BattleUnit& unit)
 
     SetBkMode(hdc, TRANSPARENT);
     SetTextColor(hdc, RGB(0, 255, 0));
-    RECT firstSpeedDiceRect = GetSpeedDiceRect(unit, 0);
+    const SpeedDiceLayout firstDiceLayout = GetSpeedDiceLayout(unit, 0);
+    std::wstring scaleText = std::to_wstring(meta.scale);
+    if (scaleText.size() > 4)
+    {
+        scaleText.resize(4);
+    }
     std::wstring label =
         unit.character.name +
-        L" pos=(" + std::to_wstring(unit.position.x) + L"," +
-        std::to_wstring(unit.position.y) + L")" +
-        L" pivot=(" + std::to_wstring(sprite.pivotX) + L"," +
-        std::to_wstring(sprite.pivotY) + L")" +
-        L" dice=(" + std::to_wstring(firstSpeedDiceRect.left) + L"," +
-        std::to_wstring(firstSpeedDiceRect.top) + L")" +
-        L" light=" + std::to_wstring(unit.light) + L"/" +
-        std::to_wstring(unit.maxLight) +
-        L" hand=" + std::to_wstring(unit.hand.size()) +
-        L" scale=" + std::to_wstring(meta.scale);
-    TextOut(hdc, spriteRect.left, spriteRect.top - 20, label.c_str(), (int)label.length());
+        L" scale=" + scaleText +
+        L" targetH=" + std::to_wstring((int)GetTargetBodyHeight(unit)) +
+        L" hit=(" + std::to_wstring(firstDiceLayout.hitRect.left) + L"," +
+        std::to_wstring(firstDiceLayout.hitRect.top) + L")" +
+        L" visual=(" + std::to_wstring(firstDiceLayout.visualRect.left) + L"," +
+        std::to_wstring(firstDiceLayout.visualRect.top) + L")";
+    TextOut(hdc, bodyRect.left, bodyRect.top - 18, label.c_str(), (int)label.length());
 
     SelectObject(hdc, oldBrush);
     SelectObject(hdc, oldPen);
@@ -607,7 +663,8 @@ void BattleScene::DrawUnitDebugOverlay(HDC hdc, const BattleUnit& unit)
     DeleteObject(visiblePen);
     DeleteObject(footPen);
     DeleteObject(pipPen);
-    DeleteObject(dicePen);
+    DeleteObject(diceVisualPen);
+    DeleteObject(diceHitPen);
     DeleteObject(spritePen);
 }
 
@@ -799,7 +856,7 @@ SpriteMetric BattleScene::GetMotionSpriteMetric(const BattleUnit& unit, CImage* 
 {
     if (image != nullptr && !image->IsNull() && unit.character.corePage.id == 2001)
     {
-        constexpr float standingHeight = 155.0f;
+        constexpr float standingHeight = 102.0f;
         RECT standingBounds = resourceManager->GetOpaqueBounds(unit.standingImage);
         int standingSourceHeight = standingBounds.bottom - standingBounds.top;
         if (standingSourceHeight <= 0 && unit.standingImage != nullptr)
@@ -823,9 +880,18 @@ SpriteMetric BattleScene::GetMotionSpriteMetric(const BattleUnit& unit, CImage* 
         return unit.standingSprite;
     }
 
+    if (unit.standingImage == resourceManager->GetImage(L"ketherlibrarian.standing"))
+    {
+        RECT standingBounds = resourceManager->GetOpaqueBounds(unit.standingImage);
+        const int standingHeight = standingBounds.bottom - standingBounds.top;
+        const float scale = standingHeight > 0
+            ? 96.0f / standingHeight
+            : kBattleSpriteScale;
+        return MakeAlphaCroppedSpriteMetric(resourceManager, image, scale);
+    }
+
     if (unit.character.corePage.id >= 1101 && unit.character.corePage.id <= 1103)
     {
-        constexpr float targetVisibleHeight = 155.0f;
         RECT standingBounds = resourceManager->GetOpaqueBounds(unit.standingImage);
         if (standingBounds.right <= standingBounds.left ||
             standingBounds.bottom <= standingBounds.top)
@@ -833,8 +899,10 @@ SpriteMetric BattleScene::GetMotionSpriteMetric(const BattleUnit& unit, CImage* 
             standingBounds = { 0, 0, unit.standingImage->GetWidth(), unit.standingImage->GetHeight() };
         }
         const int standingHeight = standingBounds.bottom - standingBounds.top;
-        const float scale = standingHeight > 0
-            ? targetVisibleHeight / standingHeight
+        const float bodySourceHeight =
+            standingHeight * GetStandingBodyRatio(unit);
+        const float scale = bodySourceHeight > 0.0f
+            ? GetTargetBodyHeight(unit) / bodySourceHeight
             : kBattleSpriteScale;
         return MakeAlphaCroppedSpriteMetric(
             resourceManager,
@@ -844,7 +912,7 @@ SpriteMetric BattleScene::GetMotionSpriteMetric(const BattleUnit& unit, CImage* 
 
     if (unit.character.corePage.id == 4001)
     {
-        constexpr float indexUnitScale = 116.0f / 415.0f;
+        constexpr float indexUnitScale = 96.0f / 415.0f;
         constexpr int anchorX = 597;
         constexpr int anchorY = 650;
         if (image == unit.standingImage) { return unit.standingSprite; }
