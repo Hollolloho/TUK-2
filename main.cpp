@@ -4,8 +4,11 @@
 
 
 #include <windows.h>
+#include <atlimage.h>
+#include <gdiplus.h>
 #include "Application.h"
 
+#pragma comment(lib, "Gdiplus.lib")
 
 using namespace std;
 
@@ -20,44 +23,19 @@ HDC g_hMemDC = NULL;
 HBITMAP g_hBitmap = NULL;
 HBITMAP g_hOldBitmap = NULL;
 HBRUSH g_hBackBrush = NULL;
+HFONT g_hGameFont = NULL;
+HFONT g_hOldFont = NULL;
 RECT g_clientRect = {};
-int g_mouseX = 0;
-int g_mouseY = 0;
+CImage* g_defaultCursorImage = nullptr;
+CImage* g_clickCursorImage = nullptr;
+POINT g_mousePosition = {};
+bool g_isMouseDown = false;
+ULONG_PTR g_gdiplusToken = 0;
 
 // ===============================
 // 함수 선언
 // ===============================
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-void DrawMousePosition(HDC hDC);
-
-// 임시 디버그용 (F1 눌렀을 때 마우스의 위치 및 캐릭터의 위치 표시됨)
-void DrawDebugRect(HDC hDC, const RECT& rt)
-{
-    HPEN redPen = CreatePen(PS_SOLID, 2, RGB(255, 0, 0));
-    HBRUSH nullBrush = (HBRUSH)GetStockObject(NULL_BRUSH);
-
-    HPEN oldPen = (HPEN)SelectObject(hDC, redPen);
-    HBRUSH oldBrush = (HBRUSH)SelectObject(hDC, nullBrush);
-
-    Rectangle(hDC, rt.left, rt.top, rt.right, rt.bottom);
-
-    SelectObject(hDC, oldBrush);
-    SelectObject(hDC, oldPen);
-
-    DeleteObject(redPen);
-}
-
-void DrawMousePosition(HDC hDC)
-{
-    TCHAR currentXY[100]{};
-    wsprintf(currentXY, L"X: %d, Y: %d", g_mouseX, g_mouseY);
-
-    int oldBkMode = SetBkMode(hDC, TRANSPARENT);
-    COLORREF oldTextColor = SetTextColor(hDC, RGB(255, 255, 255));
-    TextOut(hDC, 10, 10, currentXY, lstrlen(currentXY));
-    SetTextColor(hDC, oldTextColor);
-    SetBkMode(hDC, oldBkMode);
-}
 
 
 // ===============================
@@ -72,7 +50,20 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
     case WM_CREATE:
     {
+        Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+        Gdiplus::GdiplusStartup(&g_gdiplusToken, &gdiplusStartupInput, nullptr);
         g_app.Init(hWnd);
+        ShowCursor(FALSE);
+
+        AddFontResourceEx(
+            L"Asset\\font\\Arita_Buri_KR\\Arita Buri KR\\AritaBuriKR-Medium.ttf",
+            FR_PRIVATE,
+            0
+        );
+        g_defaultCursorImage = g_app.GetImage(L"ui.cursor.default");
+        g_clickCursorImage = g_app.GetImage(L"ui.cursor.click");
+        GetCursorPos(&g_mousePosition);
+        ScreenToClient(hWnd, &g_mousePosition);
 
         HDC hDC = GetDC(hWnd);
         GetClientRect(hWnd, &g_clientRect);
@@ -87,6 +78,22 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         g_hBackBrush = CreateSolidBrush(RGB(255, 255, 255));
         FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
 
+        g_hGameFont = CreateFont(
+            22, 0, 0, 0,
+            FW_SEMIBOLD,
+            FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            ANTIALIASED_QUALITY,
+            DEFAULT_PITCH | FF_DONTCARE,
+            L"Arita Buri KR"
+        );
+        if (g_hGameFont != NULL)
+        {
+            g_hOldFont = (HFONT)SelectObject(g_hMemDC, g_hGameFont);
+        }
+
         ReleaseDC(hWnd, hDC);
         break;
     }
@@ -95,6 +102,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
         SetCapture(hWnd);
+        g_mousePosition = { x, y };
+        g_isMouseDown = true;
         g_app.OnMouseDown(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
@@ -103,8 +112,19 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
+        g_mousePosition = { x, y };
+        g_isMouseDown = false;
         g_app.OnMouseUp(x, y);
         ReleaseCapture();
+        InvalidateRect(hWnd, NULL, FALSE);
+        return 0;
+    }
+    case WM_RBUTTONDOWN:
+    {
+        int x = LOWORD(lParam);
+        int y = HIWORD(lParam);
+        g_mousePosition = { x, y };
+        g_app.OnRightMouseDown(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
     }
@@ -112,10 +132,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     {
         int x = LOWORD(lParam);
         int y = HIWORD(lParam);
-
-        g_mouseX = x;
-        g_mouseY = y;
-
+        g_mousePosition = { x, y };
         g_app.OnMouseMove(x, y);
         InvalidateRect(hWnd, NULL, FALSE);
         return 0;
@@ -146,6 +163,30 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     }
     case WM_DESTROY:
     {
+        ShowCursor(TRUE);
+        g_app.Finish();
+
+        if (g_hMemDC != NULL && g_hOldFont != NULL)
+        {
+            SelectObject(g_hMemDC, g_hOldFont);
+            g_hOldFont = NULL;
+        }
+
+        if (g_hGameFont != NULL)
+        {
+            DeleteObject(g_hGameFont);
+            g_hGameFont = NULL;
+        }
+
+        RemoveFontResourceEx(
+            L"Asset\\font\\Arita_Buri_KR\\Arita Buri KR\\AritaBuriKR-Medium.ttf",
+            FR_PRIVATE,
+            0
+        );
+
+        g_defaultCursorImage = nullptr;
+        g_clickCursorImage = nullptr;
+
         if (g_hMemDC != NULL && g_hOldBitmap != NULL)
         {
             SelectObject(g_hMemDC, g_hOldBitmap);
@@ -168,6 +209,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         {
             DeleteDC(g_hMemDC);
             g_hMemDC = NULL;
+        }
+
+        if (g_gdiplusToken != 0)
+        {
+            Gdiplus::GdiplusShutdown(g_gdiplusToken);
+            g_gdiplusToken = 0;
         }
 
         PostQuitMessage(0);
@@ -206,7 +253,7 @@ int WINAPI WinMain(
     WndClass.hInstance = hInstance;
     WndClass.hIcon = LoadIcon(NULL, IDI_APPLICATION);
     WndClass.hCursor = LoadCursor(NULL, IDC_ARROW);
-    WndClass.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
+    WndClass.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     WndClass.lpszClassName = lpszClass;
 
     RegisterClassEx(&WndClass);
@@ -215,7 +262,6 @@ int WINAPI WinMain(
     const int clientHeight = 1080;
     RECT windowRect = { 0, 0, clientWidth, clientHeight };
     AdjustWindowRect(&windowRect, WS_OVERLAPPEDWINDOW, FALSE);
-
     int windowWidth = windowRect.right - windowRect.left;
     int windowHeight = windowRect.bottom - windowRect.top;
 
@@ -223,7 +269,7 @@ int WINAPI WinMain(
         lpszClass,
         lpszWindowName,
         WS_OVERLAPPEDWINDOW,
-        0, 0,
+        100, 100,
         windowWidth, windowHeight,
         NULL,
         NULL,
@@ -270,7 +316,13 @@ int WINAPI WinMain(
 
             FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
             g_app.Render(g_hMemDC);
-            DrawMousePosition(g_hMemDC);
+
+            CImage* cursorImage = g_isMouseDown ? g_clickCursorImage : g_defaultCursorImage;
+            if (cursorImage != nullptr && !cursorImage->IsNull() &&
+                cursorImage->GetWidth() > 0 && cursorImage->GetHeight() > 0)
+            {
+                cursorImage->Draw(g_hMemDC, g_mousePosition.x, g_mousePosition.y);
+            }
 
             InvalidateRect(hWnd, NULL, FALSE);
         }

@@ -31,6 +31,7 @@ public:
         SoundManager* soundManager,
         SettingOverlay* settingOverlay
     );
+    void Finish();
     void ChangeScene(SceneType type);
 
     ResourceManager* GetResourceManager();
@@ -44,6 +45,7 @@ public:
 
     void OnMouseDown(int x, int y);
     void OnMouseUp(int x, int y);
+    void OnRightMouseDown(int x, int y);
     void OnMouseMove(int x, int y);
     void OnKeyDown(WPARAM wParam);
 

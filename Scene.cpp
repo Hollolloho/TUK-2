@@ -21,6 +21,10 @@ void Scene::OnMouseUp(int x, int y)
 {
 }
 
+void Scene::OnRightMouseDown(int x, int y)
+{
+}
+
 void Scene::OnMouseMove(int x, int y)
 {
 }

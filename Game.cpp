@@ -32,6 +32,12 @@ void Game::Init(HWND hWnd)
     );
 }
 
+void Game::Finish()
+{
+    sceneManager.Finish();
+    resourceManager.Clear();
+}
+
 void Game::InitPlayerData()
 {
     playerData.Clear();
@@ -73,6 +79,11 @@ void Game::OnMouseUp(int x, int y)
     sceneManager.OnMouseUp(x, y);
 }
 
+void Game::OnRightMouseDown(int x, int y)
+{
+    sceneManager.OnRightMouseDown(x, y);
+}
+
 void Game::OnMouseMove(int x, int y)
 {
     sceneManager.OnMouseMove(x, y);
@@ -81,4 +92,9 @@ void Game::OnMouseMove(int x, int y)
 void Game::OnKeyDown(WPARAM key)
 {
     sceneManager.OnKeyDown(key);
+}
+
+CImage* Game::GetImage(const std::wstring& key)
+{
+    return resourceManager.GetImage(key);
 }

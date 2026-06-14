@@ -151,11 +151,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="BattleDice.h" />
+    <ClInclude Include="BattlePage.h" />
     <ClInclude Include="BattleScene.h" />
     <ClInclude Include="BattleUnit.h" />
     <ClInclude Include="CharacterData.h" />
     <ClInclude Include="Common.h" />
     <ClInclude Include="Application.h" />
+    <ClInclude Include="AudioManager.h" />
     <ClInclude Include="CorePageData.h" />
     <ClInclude Include="GameDataManager.h" />
     <ClInclude Include="InvitationScene.h" />
@@ -186,8 +189,18 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
+    <ClCompile Include="AudioManager.cpp" />
+    <ClCompile Include="BattleDice.cpp" />
+    <ClCompile Include="BattlePage.cpp" />
     <ClCompile Include="BattleScene.cpp" />
-    <ClCompile Include="CorePageData.cpp" />
+    <ClCompile Include="BattleSceneAnimation.cpp" />
+    <ClCompile Include="BattleSceneCards.cpp" />
+    <ClCompile Include="BattleSceneCombat.cpp" />
+    <ClCompile Include="BattleSceneInput.cpp" />
+    <ClCompile Include="BattleSceneRender.cpp" />
+    <ClCompile Include="BattleSceneSetup.cpp" />
+    <ClCompile Include="BattleSceneUnits.cpp" />
+    <ClCompile Include="BattleUnit.cpp" />
     <ClCompile Include="GameDataManager.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="InvitationScene.cpp" />
@@ -209,6 +222,7 @@
     <ClCompile Include="SettingOverlay.cpp" />
     <ClCompile Include="SkillData.cpp" />
     <ClCompile Include="SoundManager.cpp" />
+    <ClCompile Include="CorePageData.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="UIBase.cpp" />
     <ClCompile Include="UIButton.cpp" />

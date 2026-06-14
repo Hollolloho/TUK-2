@@ -30,6 +30,16 @@ void SceneManager::Init(
     ChangeScene(SceneType::Title);
 }
 
+void SceneManager::Finish()
+{
+    if (currentScene != nullptr)
+    {
+        currentScene->Finish();
+        delete currentScene;
+        currentScene = nullptr;
+    }
+}
+
 ResourceManager* SceneManager::GetResourceManager()
 {
     return resourceManager;
@@ -82,7 +92,7 @@ void SceneManager::ChangeScene(SceneType type)
         currentScene = new PlacementScene(this, resourceManager);
         break;
     case SceneType::Battle:
-        currentScene = new BattleScene(this);
+        currentScene = new BattleScene(this, resourceManager);
         break;
     case SceneType::Result:
         currentScene = new ResultScene(this);
@@ -161,6 +171,14 @@ void SceneManager::OnMouseUp(int x, int y)
     else if (currentScene != nullptr)
     {
         currentScene->OnMouseUp(x, y);
+    }
+}
+
+void SceneManager::OnRightMouseDown(int x, int y)
+{
+    if (currentScene != nullptr)
+    {
+        currentScene->OnRightMouseDown(x, y);
     }
 }
 
