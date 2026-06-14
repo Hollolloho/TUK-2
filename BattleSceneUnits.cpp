@@ -392,7 +392,7 @@ void BattleScene::DrawUnitBattleHud(HDC hdc, const BattleUnit& unit)
     int diceRows =
         ((int)unit.speedDiceSlots.size() + maxDicePerRow - 1) / maxDicePerRow;
     int speedGroupTop =
-        diceRect.top - (std::max)(0, diceRows - 1) * (40 + 3);
+        diceRect.top - (std::max)(0, diceRows - 1) * 48;
     RECT bodyRect = GetBodyRect(unit);
     int centerX =
         (bodyRect.left + bodyRect.right) / 2 + unit.speedDiceOffset.x;

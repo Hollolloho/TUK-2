@@ -1,7 +1,9 @@
-﻿#include "BattleScene.h"
+#include "BattleScene.h"
 #include "ResourceManager.h"
 #include "SceneManager.h"
 #include "SoundManager.h"
+#include "GameDataManager.h"
+#include "SkillData.h"
 
 #include <algorithm>
 #include <cmath>
@@ -97,6 +99,18 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
     BattleUnit& actor = *actorPtr;
     BattleUnit& target = *targetPtr;
 
+    if (activeAction.actorPageRuntime.id == 2010)
+    {
+        if (!furiosoCinematic.active)
+        {
+            StartFuriosoCinematic(actor, target);
+        }
+        if (UpdateFuriosoCinematic(deltaTime, actor, target))
+        {
+            return;
+        }
+    }
+
     const bool shouldMoveActor = ShouldMoveActorForActiveAction();
     const bool shouldMoveTarget = ShouldMoveTargetForActiveAction();
     const bool hasApproachMovement = shouldMoveActor || shouldMoveTarget;
@@ -114,6 +128,23 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
         diceRollTime = 0.12f;
         motionStartTime = 0.16f;
         motionEndTime = 0.48f;
+    }
+
+    if (clashTimer <= deltaTime)
+    {
+        std::wstring timingLog =
+            L"[Timing] page=" + activeAction.actorPageRuntime.name +
+            L" approach=" + std::to_wstring(approachEndTime) +
+            L" dice=" + std::to_wstring(diceRollTime) +
+            L" motionStart=" + std::to_wstring(motionStartTime) +
+            L" end=" + std::to_wstring(motionEndTime) +
+            L" followUp=" + std::to_wstring(isFollowUpDice ? 1 : 0) +
+            L" ranged=" +
+                std::to_wstring(activeAction.actorPageRuntime.IsRanged() ? 1 : 0) +
+            L" area=" +
+                std::to_wstring(activeAction.actorPageRuntime.IsAreaAttack() ? 1 : 0) +
+            L"\n";
+        OutputDebugStringW(timingLog.c_str());
     }
 
     if (cinematic.playing && cinematic.damageApplied)
@@ -170,6 +201,18 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
                     cinematic.totalFrames
                 : cinematic.duration;
             if (cinematic.playing && cinematic.elapsed < damageTime)
+            {
+                clashTimer = diceRollTime;
+                return;
+            }
+        }
+        else if (IsActiveActionXiaoPo())
+        {
+            if (!cinematic.started)
+            {
+                StartXiaoPoCinematic();
+            }
+            if (cinematic.playing)
             {
                 clashTimer = diceRollTime;
                 return;
@@ -262,6 +305,14 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
     if (hasResolvedActionDice && !hasStartedDiceMotion && clashTimer >= motionStartTime)
     {
         hasStartedDiceMotion = true;
+        if (!activeAction.actorPageRuntime.IsAreaAttack())
+        {
+            FaceUnitToward(actor, target);
+            if (activeAction.isClash)
+            {
+                FaceUnitToward(target, actor);
+            }
+        }
         actor.motion = pendingActorMotion;
         target.motion = pendingTargetMotion;
         if (lastActorRoll > lastTargetRoll)
@@ -435,6 +486,18 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
 
     if (activeAction.actorDiceCursor < (int)activeAction.actorPageRuntime.dices.size())
     {
+        if (IsActiveActionXiaoPo())
+        {
+            cinematic = BattleCinematic();
+        }
+        if (!activeAction.actorPageRuntime.IsAreaAttack())
+        {
+            FaceUnitToward(actor, target);
+            if (activeAction.isClash)
+            {
+                FaceUnitToward(target, actor);
+            }
+        }
         SetApproachTargets(actor, target, false);
         SetUnitMotion(
             actor,
@@ -510,6 +573,332 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
         }
     }
 
+    StartNextAction();
+}
+
+void BattleScene::StartFuriosoCinematic(BattleUnit& actor, BattleUnit& target)
+{
+    furiosoCinematic = FuriosoCinematic();
+    furiosoCinematic.active = true;
+    furiosoCinematic.stepStartPosition = actor.position;
+    furiosoCinematic.stepEndPosition = actor.position;
+    FaceUnitToward(actor, target);
+    SetUnitMotion(actor, BattleUnitMotion::Standing);
+    SetUnitMotion(target, BattleUnitMotion::Standing);
+    viewState = BattleViewState::PlayingMotion;
+    battleLog = L"Furioso";
+}
+
+bool BattleScene::UpdateFuriosoCinematic(
+    DeltaTime deltaTime,
+    BattleUnit& actor,
+    BattleUnit& target)
+{
+    if (!furiosoCinematic.active)
+    {
+        return false;
+    }
+
+    constexpr float stepTimes[] =
+    {
+        0.00f, 0.15f, 0.35f, 0.55f, 0.80f,
+        1.00f, 1.20f, 1.40f, 1.62f, 1.84f,
+        2.06f, 2.30f, 2.55f, 2.85f, 3.05f,
+        3.35f, 3.60f, 3.85f, 4.15f, 4.50f
+    };
+    constexpr int stepCount = (int)(sizeof(stepTimes) / sizeof(stepTimes[0]));
+
+    furiosoCinematic.timer += deltaTime;
+    int stepIndex = 0;
+    while (stepIndex + 1 < stepCount &&
+        furiosoCinematic.timer >= stepTimes[stepIndex + 1])
+    {
+        ++stepIndex;
+    }
+    const int maxStepIndex = (std::min)(stepCount - 1, static_cast<int>(FuriosoStep::End));
+    stepIndex = (std::max)(0, (std::min)(stepIndex, maxStepIndex));
+
+    FuriosoStep nextStep = static_cast<FuriosoStep>(stepIndex);
+
+    auto setMotion = [&](BattleUnitMotion motion, DiceFaceType faceType)
+        {
+            SetUnitMotion(actor, motion);
+            QueueUnitMotionSound(actor, faceType);
+        };
+    auto setPageMotion = [&](
+        int pageId,
+        int diceIndex,
+        DiceFaceType faceType,
+        BattleUnitMotion fallbackMotion)
+        {
+            SkillData* skill = sceneManager->GetGameDataManager()->GetSkill(pageId);
+            if (skill == nullptr)
+            {
+                setMotion(fallbackMotion, faceType);
+                return;
+            }
+
+            BattlePage page =
+                sceneManager->GetGameDataManager()->CreateBattlePage(*skill);
+            BattleUnitMotion motion =
+                diceIndex >= 0 && diceIndex < (int)page.dices.size()
+                ? GetPageDiceMotion(actor, page, diceIndex, page.dices[diceIndex].faceType)
+                : fallbackMotion;
+            setMotion(motion, faceType);
+        };
+    auto setPassDestination = [&](int distance)
+        {
+            const int side = actor.worldX < target.worldX ? 1 : -1;
+            furiosoCinematic.stepStartPosition = actor.position;
+            furiosoCinematic.stepEndPosition =
+            {
+                target.position.x + side * distance,
+                target.position.y
+            };
+        };
+    auto spawnStepEffect = [&](const wchar_t* pageName, DiceFaceType faceType, int diceIndex)
+        {
+            SpawnBattleEffectPreset(actor, target, pageName, faceType, diceIndex);
+        };
+
+    constexpr int playedStepCount =
+        sizeof(furiosoCinematic.playedStep) / sizeof(furiosoCinematic.playedStep[0]);
+
+    const bool validPlayedStepIndex =
+        stepIndex >= 0 && stepIndex < playedStepCount;
+
+    if (nextStep != furiosoCinematic.step ||
+        (validPlayedStepIndex && !furiosoCinematic.playedStep[stepIndex]))
+    {
+        furiosoCinematic.step = nextStep;
+
+        if (validPlayedStepIndex)
+        {
+            furiosoCinematic.playedStep[stepIndex] = true;
+        }
+        FaceUnitToward(actor, target);
+        furiosoCinematic.stepStartPosition = actor.position;
+        furiosoCinematic.stepEndPosition = actor.position;
+
+        switch (nextStep)
+        {
+        case FuriosoStep::Prepare:
+            SetUnitMotion(actor, BattleUnitMotion::Standing);
+            break;
+        case FuriosoStep::Revolver1:
+            setPageMotion(2006, 0, DiceFaceType::Penetrate, BattleUnitMotion::BlackSilenceS1);
+            spawnStepEffect(L"로직 아틀리에", DiceFaceType::Penetrate, 0);
+            break;
+        case FuriosoStep::Revolver2:
+            setPageMotion(2006, 1, DiceFaceType::Penetrate, BattleUnitMotion::BlackSilenceS2);
+            spawnStepEffect(L"로직 아틀리에", DiceFaceType::Penetrate, 1);
+            break;
+        case FuriosoStep::Penetrate:
+            setPassDestination(95);
+            setPageMotion(2004, 0, DiceFaceType::Penetrate, BattleUnitMotion::Penetrate);
+            spawnStepEffect(L"알라스 공방", DiceFaceType::Penetrate, 0);
+            break;
+        case FuriosoStep::HitBack:
+            setPageMotion(2003, 1, DiceFaceType::Hit, BattleUnitMotion::Hit);
+            spawnStepEffect(L"늙은소년 공방", DiceFaceType::Hit, 1);
+            break;
+        case FuriosoStep::Lance:
+            setPageMotion(2005, 0, DiceFaceType::Slash, BattleUnitMotion::BlackSilenceS3);
+            spawnStepEffect(L"묵 공방", DiceFaceType::Slash, 0);
+            break;
+        case FuriosoStep::Sword:
+            setMotion(BattleUnitMotion::BlackSilenceS4, DiceFaceType::Slash);
+            spawnStepEffect(L"묵 공방", DiceFaceType::Slash, 0);
+            break;
+        case FuriosoStep::Gauntlet1:
+            setPassDestination(95);
+            setPageMotion(2002, 0, DiceFaceType::Penetrate, BattleUnitMotion::BlackSilenceS5);
+            spawnStepEffect(L"랑아 공방", DiceFaceType::Penetrate, 0);
+            break;
+        case FuriosoStep::Gauntlet2:
+            setPassDestination(95);
+            setPageMotion(2002, 1, DiceFaceType::Penetrate, BattleUnitMotion::BlackSilenceS6);
+            spawnStepEffect(L"랑아 공방", DiceFaceType::Penetrate, 1);
+            break;
+        case FuriosoStep::Dagger:
+            setPassDestination(95);
+            setPageMotion(2002, 2, DiceFaceType::Slash, BattleUnitMotion::BlackSilenceS7);
+            spawnStepEffect(L"랑아 공방", DiceFaceType::Slash, 2);
+            break;
+        case FuriosoStep::Axe:
+            setPageMotion(2001, 0, DiceFaceType::Slash, BattleUnitMotion::BlackSilenceS8);
+            spawnStepEffect(L"느티나무 공방", DiceFaceType::Slash, 0);
+            break;
+        case FuriosoStep::Mace:
+            setPageMotion(2001, 1, DiceFaceType::Hit, BattleUnitMotion::BlackSilenceS9);
+            spawnStepEffect(L"느티나무 공방", DiceFaceType::Hit, 1);
+            break;
+        case FuriosoStep::GreatSword:
+            setPageMotion(2009, 0, DiceFaceType::Hit, BattleUnitMotion::BlackSilenceS10);
+            spawnStepEffect(L"휠스 인더스트리", DiceFaceType::Hit, 0);
+            break;
+        case FuriosoStep::Delay:
+            SetUnitMotion(actor, BattleUnitMotion::Standing);
+            break;
+        case FuriosoStep::DualWield:
+            setPassDestination(95);
+            setPageMotion(2008, 1, DiceFaceType::Slash, BattleUnitMotion::BlackSilenceS15);
+            spawnStepEffect(L"크리스탈 아틀리에", DiceFaceType::Slash, 1);
+            break;
+        case FuriosoStep::Shotgun:
+            setPageMotion(2006, 2, DiceFaceType::Hit, BattleUnitMotion::BlackSilenceS11);
+            spawnStepEffect(L"로직 아틀리에", DiceFaceType::Penetrate, 2);
+            break;
+        case FuriosoStep::Durandal1:
+            setPageMotion(2007, 0, DiceFaceType::Slash, BattleUnitMotion::BlackSilenceS12);
+            spawnStepEffect(L"뒤랑달", DiceFaceType::Slash, 0);
+            break;
+        case FuriosoStep::DurandalDash:
+            setPassDestination(95);
+            setPageMotion(2007, 1, DiceFaceType::Slash, BattleUnitMotion::BlackSilenceS13);
+            spawnStepEffect(L"뒤랑달", DiceFaceType::Slash, 1);
+            break;
+        case FuriosoStep::DurandalStrong:
+            setMotion(BattleUnitMotion::BlackSilenceS14, DiceFaceType::Slash);
+            if (!furiosoCinematic.damageApplied)
+            {
+                furiosoCinematic.damageApplied = true;
+                FaceUnitToward(actor, target);
+                if (ResolveCurrentActionDice(actor, target))
+                {
+                    if (lastDamage > 0)
+                    {
+                        lastHitWasHeavy = true;
+                        hitEffectStartTime = clashTimer;
+                        SpawnBattleEffectPreset(
+                            actor,
+                            target,
+                            L"뒤랑달",
+                            DiceFaceType::Slash,
+                            1);
+                        SpawnBattleEffect(BattleEffectType::Hit, target, 0.45f);
+                    }
+                }
+            }
+            break;
+        case FuriosoStep::End:
+            FinishFuriosoCinematic(actor, target);
+            return true;
+        }
+    }
+
+    int currentIndex = (int)furiosoCinematic.step;
+    if (currentIndex < 0) currentIndex = 0;
+    if (currentIndex >= stepCount) currentIndex = stepCount - 1;
+    int nextIndex = currentIndex + 1;
+    if (nextIndex >= stepCount) nextIndex = stepCount - 1;
+    const float stepDuration =
+        (std::max)(0.01f, stepTimes[nextIndex] - stepTimes[currentIndex]);
+    const float stepProgress = (std::clamp)(
+        (furiosoCinematic.timer - stepTimes[currentIndex]) / stepDuration,
+        0.0f,
+        1.0f);
+    if (furiosoCinematic.stepStartPosition.x != furiosoCinematic.stepEndPosition.x ||
+        furiosoCinematic.stepStartPosition.y != furiosoCinematic.stepEndPosition.y)
+    {
+        actor.position.x = (int)std::lround(
+            furiosoCinematic.stepStartPosition.x +
+            (furiosoCinematic.stepEndPosition.x - furiosoCinematic.stepStartPosition.x) *
+            stepProgress);
+        actor.position.y = (int)std::lround(
+            furiosoCinematic.stepStartPosition.y +
+            (furiosoCinematic.stepEndPosition.y - furiosoCinematic.stepStartPosition.y) *
+            stepProgress);
+        actor.worldX = actor.position.x;
+        actor.worldY = actor.position.y;
+    }
+
+    target.motion = furiosoCinematic.step == FuriosoStep::Prepare ||
+        furiosoCinematic.step == FuriosoStep::Delay
+        ? BattleUnitMotion::Standing
+        : BattleUnitMotion::Damaged;
+    viewState = BattleViewState::PlayingMotion;
+    return true;
+}
+
+void BattleScene::FinishFuriosoCinematic(BattleUnit& actor, BattleUnit& target)
+{
+    const Vec2 returnStart = actor.position;
+    actor.position = actor.homePosition;
+    actor.worldX = actor.position.x;
+    actor.worldY = actor.position.y;
+    RestoreDefaultFacing(actor);
+    SetUnitMotion(actor, BattleUnitMotion::Standing);
+    if (!target.IsDead())
+    {
+        SetUnitMotion(target, target.IsStaggered()
+            ? BattleUnitMotion::Damaged
+            : BattleUnitMotion::Standing);
+    }
+
+    constexpr int returnEffects = 4;
+    for (int i = 0; i < returnEffects; ++i)
+    {
+        const float t = i / (float)(returnEffects - 1);
+        Vec2 position
+        {
+            (int)std::lround(returnStart.x + (actor.homePosition.x - returnStart.x) * t),
+            (int)std::lround(returnStart.y + (actor.homePosition.y - returnStart.y) * t)
+        };
+        SpawnBattleEffect(BattleEffectType::ReturnHome, position, 0.28f);
+        battleEffects.back().startDelay = i * 0.04f;
+    }
+
+    SpeedDiceSlot* actorSlot = GetSpeedDiceSlot(actor, activeAction.actorSlotIndex);
+    activeAction.actorPageRuntime.consumed = true;
+    if (actorSlot != nullptr)
+    {
+        if (actorSlot->equippedPage.id > 0)
+        {
+            actor.discardPile.push_back(actorSlot->equippedPage);
+        }
+        actorSlot->ClearAssignment();
+        actorSlot->resolved = true;
+    }
+    if (activeAction.isClash)
+    {
+        if (activeAction.targetUsesStoredCounter)
+        {
+            target.storedCounterDices.clear();
+            target.storedCounterPage = BattlePage();
+        }
+        else if (activeAction.targetUsesStoredDefence)
+        {
+            const int consumedCount = (std::min)(
+                activeAction.targetDiceCursor,
+                (int)target.storedDefenceDices.size());
+            target.storedDefenceDices.erase(
+                target.storedDefenceDices.begin(),
+                target.storedDefenceDices.begin() + consumedCount);
+            target.storedDefencePage.dices = target.storedDefenceDices;
+            if (target.storedDefenceDices.empty())
+            {
+                target.storedDefencePage = BattlePage();
+            }
+        }
+        else
+        {
+            target.StoreDefenceDice(
+                activeAction.targetPageRuntime,
+                activeAction.targetDiceCursor);
+            SpeedDiceSlot* targetSlot =
+                GetSpeedDiceSlot(target, activeAction.targetSlotIndex);
+            if (targetSlot != nullptr && targetSlot->equippedPage.id > 0)
+            {
+                target.discardPile.push_back(targetSlot->equippedPage);
+                targetSlot->ClearAssignment();
+                targetSlot->resolved = true;
+            }
+        }
+    }
+
+    furiosoCinematic = FuriosoCinematic();
+    activeActionValid = false;
     StartNextAction();
 }
 
@@ -676,8 +1065,15 @@ void BattleScene::SpawnBattleEffectPreset(
     effect.duration = (std::max)(0.01f, preset->duration);
     effect.scale = (std::max)(0.01f, preset->scale);
     effect.path = preset->path;
-    effect.mirrored = preset->flipByAttackerDirection &&
-        attacker.position.x > target.position.x;
+    const bool attackDirectionRight = target.worldX > attacker.worldX;
+    effect.mirrored =
+        preset->flipByAttackerDirection && !attackDirectionRight;
+    std::wstring effectLog =
+        L"[EffectFlip] effect=" + preset->path +
+        L" attackRight=" + std::to_wstring(attackDirectionRight ? 1 : 0) +
+        L" flip=" + std::to_wstring(effect.mirrored ? 1 : 0) +
+        L"\n";
+    OutputDebugStringW(effectLog.c_str());
     battleEffects.push_back(effect);
 }
 
@@ -728,6 +1124,7 @@ void BattleScene::UpdateBattleBgm()
         return;
     }
     currentBattleBgmTier = bgmTier;
+
     SoundManager* soundManager = sceneManager->GetSoundManager();
     if (soundManager != nullptr)
     {
@@ -795,6 +1192,8 @@ const wchar_t* BattleScene::GetUnitMotionSoundAssetPath(
             return L"Asset\\Audio\\Roland\\Roland_Duralandal_Down.ogg";
         case BattleUnitMotion::BlackSilenceS13:
             return L"Asset\\Audio\\Roland\\Roland_Duralandal_Up.ogg";
+        case BattleUnitMotion::BlackSilenceS14:
+            return L"Asset\\Audio\\Roland\\Roland_Duralandal_Stong.ogg";
         case BattleUnitMotion::BlackSilenceS15:
         case BattleUnitMotion::Slash:
             return L"Asset\\Audio\\Roland\\Roland_DuelSword.ogg";
@@ -851,15 +1250,36 @@ const wchar_t* BattleScene::GetBattleEffectAssetPath(BattleEffectType type) cons
 {
     switch (type)
     {
-    case BattleEffectType::ClashStart: return L"Asset\\effects\\battle\\clash_start.png";
-    case BattleEffectType::DiceRoll: return L"Asset\\effects\\battle\\dice_roll.png";
-    case BattleEffectType::Hit: return L"Asset\\effects\\battle\\hit.png";
-    case BattleEffectType::Guard: return L"Asset\\effects\\battle\\guard.png";
-    case BattleEffectType::Evade: return L"Asset\\effects\\battle\\evade.png";
-    case BattleEffectType::Death: return L"Asset\\effects\\battle\\death.png";
+    case BattleEffectType::ClashStart: return L"Asset\\slash.png";
+    case BattleEffectType::DiceRoll: return L"Asset\\hit.png";
+    case BattleEffectType::Hit: return L"Asset\\hit.png";
+    case BattleEffectType::Guard: return L"Asset\\guard.png";
+    case BattleEffectType::Evade: return L"Asset\\evade.png";
+    case BattleEffectType::Death: return L"Asset\\hit.png";
     case BattleEffectType::ReturnHome: return L"Asset\\return_home_sheet.png";
     default: return L"";
     }
+}
+
+void BattleScene::FaceUnitToward(BattleUnit& actor, const BattleUnit& target)
+{
+    const bool targetIsRight = target.worldX > actor.worldX;
+    actor.flipHorizontal = targetIsRight;
+
+    std::wstring facingLog =
+        L"[Facing] page=" + activeAction.actorPageRuntime.name +
+        L" dice=" + std::to_wstring(activeAction.actorDiceCursor) +
+        L" actorX=" + std::to_wstring(actor.worldX) +
+        L" targetX=" + std::to_wstring(target.worldX) +
+        L" targetRight=" + std::to_wstring(targetIsRight ? 1 : 0) +
+        L" flip=" + std::to_wstring(actor.flipHorizontal ? 1 : 0) +
+        L"\n";
+    OutputDebugStringW(facingLog.c_str());
+}
+
+void BattleScene::RestoreDefaultFacing(BattleUnit& unit)
+{
+    unit.flipHorizontal = unit.character.team == Team::Enemy;
 }
 
 void BattleScene::SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool moveTargetForClash)

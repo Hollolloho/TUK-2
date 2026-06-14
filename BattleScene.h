@@ -71,7 +71,8 @@ enum class BattleEffectType
 enum class BattleCinematicType
 {
     None,
-    XiaoTaotie
+    XiaoTaotie,
+    XiaoPo
 };
 
 enum class XiaoBattlePhase
@@ -91,6 +92,41 @@ struct BattleCinematic
     float duration = 4.0f;
     int fps = 30;
     int totalFrames = 45;
+};
+
+enum class FuriosoStep
+{
+    Prepare,
+    Revolver1,
+    Revolver2,
+    Penetrate,
+    HitBack,
+    Lance,
+    Sword,
+    Gauntlet1,
+    Gauntlet2,
+    Dagger,
+    Axe,
+    Mace,
+    GreatSword,
+    Delay,
+    DualWield,
+    Shotgun,
+    Durandal1,
+    DurandalDash,
+    DurandalStrong,
+    End
+};
+
+struct FuriosoCinematic
+{
+    bool active = false;
+    bool damageApplied = false;
+    float timer = 0.0f;
+    FuriosoStep step = FuriosoStep::Prepare;
+    bool playedStep[32]{};
+    Vec2 stepStartPosition{};
+    Vec2 stepEndPosition{};
 };
 
 struct BattleEffectPreset
@@ -220,6 +256,7 @@ private:
     int selectedCardIndex = -1;
     int hoveredCardIndex = -1;
     int cardCacheWarmupIndex = 0;
+    int selectedAllyIndex = 0;
     int selectedAllySlotIndex = 0;
     bool isAllySlotExplicitlySelected = false;
     bool isAllyHandVisible = false;
@@ -248,6 +285,7 @@ private:
     std::vector<BattleAction> actionQueue;
     std::vector<BattleEffectEvent> battleEffects;
     BattleCinematic cinematic;
+    FuriosoCinematic furiosoCinematic;
     XiaoBattlePhase xiaoPhase = XiaoBattlePhase::None;
     int xiaoPhaseTurn = 0;
     int lastXiaoTaotieTurn = -100;
@@ -286,9 +324,14 @@ private:
     void UpdateBattleEffects(DeltaTime deltaTime);
     void DrawBattleEffects(HDC hdc);
     void StartXiaoTaotieCinematic();
+    void StartXiaoPoCinematic();
+    void StartFuriosoCinematic(BattleUnit& actor, BattleUnit& target);
+    bool UpdateFuriosoCinematic(DeltaTime deltaTime, BattleUnit& actor, BattleUnit& target);
+    void FinishFuriosoCinematic(BattleUnit& actor, BattleUnit& target);
     void UpdateBattleCinematic(DeltaTime deltaTime);
     void DrawBattleCinematic(HDC hdc);
     bool IsActiveActionXiaoTaotie() const;
+    bool IsActiveActionXiaoPo() const;
     void SpawnBattleEffect(BattleEffectType type, const BattleUnit& unit, float duration = 0.3f);
     void SpawnBattleEffect(BattleEffectType type, const Vec2& position, float duration = 0.3f);
     void SpawnBattleEffectPreset(
@@ -327,6 +370,8 @@ private:
         const BattleUnit& unit,
         Vec2 position,
         CImage* image) const;
+    void FaceUnitToward(BattleUnit& actor, const BattleUnit& target);
+    void RestoreDefaultFacing(BattleUnit& unit);
     void SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool moveTargetForClash = true);
     bool ShouldMoveActorForActiveAction() const;
     bool ShouldMoveTargetForActiveAction() const;

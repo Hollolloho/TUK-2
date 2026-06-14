@@ -32,8 +32,18 @@ void BattleScene::OnMouseDown(int x, int y)
 
     int allySlotIndex = 0;
     int allyIndex = HitTestAllySpeedDiceSlot(x, y, &allySlotIndex);
-    if (allyIndex == 0)
+    if (allyIndex >= 0 && allyIndex < (int)allies.size())
     {
+        if (selectedAllyIndex != allyIndex)
+        {
+            selectedCardIndex = -1;
+            hoveredCardIndex = -1;
+            isTargeting = false;
+            isTargetLocked = false;
+            selectedTargetEnemyIndex = -1;
+            cardCacheWarmupIndex = 0;
+        }
+        selectedAllyIndex = allyIndex;
         selectedAllySlotIndex = allySlotIndex;
         isAllySlotExplicitlySelected = true;
         isAllyHandVisible = true;
@@ -119,7 +129,9 @@ void BattleScene::OnRightMouseDown(int x, int y)
     int allyIndex = HitTestAllySpeedDiceSlot(x, y, &allySlotIndex);
     if (cancelingPendingCard && allyIndex < 0)
     {
-        allyIndex = allies.empty() ? -1 : 0;
+        allyIndex = selectedAllyIndex >= 0 && selectedAllyIndex < (int)allies.size()
+            ? selectedAllyIndex
+            : -1;
         allySlotIndex = selectedAllySlotIndex;
     }
     if (allyIndex < 0 || allyIndex >= (int)allies.size())
@@ -131,6 +143,7 @@ void BattleScene::OnRightMouseDown(int x, int y)
     isTargetLocked = false;
     isClashButtonHovered = false;
     selectedCardIndex = -1;
+    selectedAllyIndex = allyIndex;
     selectedAllySlotIndex = allySlotIndex;
     isAllySlotExplicitlySelected = true;
     selectedTargetEnemyIndex = -1;
@@ -156,8 +169,11 @@ void BattleScene::OnMouseMove(int x, int y)
     }
     isClashButtonHovered = viewState == BattleViewState::Planning && IsPointInRect(x, y, clashButtonRect);
     const int previousHoveredCardIndex = hoveredCardIndex;
-    hoveredCardIndex = viewState == BattleViewState::Planning && !allies.empty()
-        ? (isAllyHandVisible ? HitTestHandCard(allies[0], x, y) : -1)
+    hoveredCardIndex =
+        viewState == BattleViewState::Planning &&
+        selectedAllyIndex >= 0 &&
+        selectedAllyIndex < (int)allies.size()
+        ? (isAllyHandVisible ? HitTestHandCard(allies[selectedAllyIndex], x, y) : -1)
         : -1;
     if (hoveredCardIndex >= 0 && hoveredCardIndex != previousHoveredCardIndex)
     {
@@ -170,7 +186,8 @@ void BattleScene::OnMouseMove(int x, int y)
     this->hoveredAllyUnitIndex = hoveredAllyIndex;
     this->hoveredAllySlotIndex = hoveredAllySlotIndex;
     isSelectedAllySpeedDiceHovered =
-        hoveredAllyIndex == 0 && hoveredAllySlotIndex == selectedAllySlotIndex;
+        hoveredAllyIndex == selectedAllyIndex &&
+        hoveredAllySlotIndex == selectedAllySlotIndex;
 
     if (viewState == BattleViewState::Planning && !isSpeedPagePopupPinned)
     {
@@ -242,7 +259,11 @@ bool BattleScene::TrySelectCard(int x, int y)
         return false;
     }
 
-    BattleUnit& unit = allies[0];
+    if (selectedAllyIndex < 0 || selectedAllyIndex >= (int)allies.size())
+    {
+        return false;
+    }
+    BattleUnit& unit = allies[selectedAllyIndex];
     if (unit.IsDead() || unit.IsStaggered())
     {
         battleLog = L"Cannot act while staggered.";
@@ -286,12 +307,12 @@ bool BattleScene::TrySelectCard(int x, int y)
             hoveredCardIndex = -1;
             int targetSlotIndex = selectedAllySlotIndex;
             if (!isAllySlotExplicitlySelected ||
-                targetSlotIndex < 0 || targetSlotIndex >= (int)allies[0].speedDiceSlots.size())
+                targetSlotIndex < 0 || targetSlotIndex >= (int)unit.speedDiceSlots.size())
             {
                 targetSlotIndex = 0;
-                for (int slotIndex = 0; slotIndex < (int)allies[0].speedDiceSlots.size(); ++slotIndex)
+                for (int slotIndex = 0; slotIndex < (int)unit.speedDiceSlots.size(); ++slotIndex)
                 {
-                    if (!allies[0].speedDiceSlots[slotIndex].hasPage)
+                    if (!unit.speedDiceSlots[slotIndex].hasPage)
                     {
                         targetSlotIndex = slotIndex;
                         break;
@@ -327,8 +348,10 @@ bool BattleScene::TrySelectCard(int x, int y)
 bool BattleScene::TrySelectTargetDice(int x, int y)
 {
     if (allies.empty() ||
+        selectedAllyIndex < 0 ||
+        selectedAllyIndex >= (int)allies.size() ||
         selectedCardIndex < 0 ||
-        selectedCardIndex >= (int)allies[0].hand.size())
+        selectedCardIndex >= (int)allies[selectedAllyIndex].hand.size())
     {
         battleLog = L"Select a card first.";
         return false;
@@ -342,7 +365,7 @@ bool BattleScene::TrySelectTargetDice(int x, int y)
         return false;
     }
 
-    BattleUnit& unit = allies[0];
+    BattleUnit& unit = allies[selectedAllyIndex];
     BattlePage selectedPage = unit.hand[selectedCardIndex];
     const int selectedHandIndex = selectedCardIndex;
     unit.CancelAssignedPage(selectedAllySlotIndex, true);
@@ -369,11 +392,11 @@ bool BattleScene::TrySelectTargetDice(int x, int y)
     {
         bool alreadyClashing =
             targetSlotMutable->hasTarget &&
-            targetSlotMutable->targetUnitIndex == 0 &&
+            targetSlotMutable->targetUnitIndex == selectedAllyIndex &&
             targetSlotMutable->targetDiceIndex == selectedAllySlotIndex;
         if (!alreadyClashing && slot->speedValue > targetSlotMutable->speedValue)
         {
-            targetSlotMutable->targetUnitIndex = 0;
+            targetSlotMutable->targetUnitIndex = selectedAllyIndex;
             targetSlotMutable->targetDiceIndex = selectedAllySlotIndex;
             targetSlotMutable->hasTarget = true;
             battleLog = L"Clash intercepted.";
@@ -421,8 +444,7 @@ int BattleScene::HitTestAllySpeedDiceSlot(int x, int y, int* outSlotIndex) const
             int centerY = layout.center.y;
             int dx = x - centerX;
             int dy = y - centerY;
-            const int hitRadius = 59;
-            if (IsPointInRect(x, y, hitRect) || dx * dx + dy * dy <= hitRadius * hitRadius)
+            if (IsPointInRect(x, y, hitRect))
             {
                 int distanceSquared = dx * dx + dy * dy;
                 if (distanceSquared < bestDistanceSquared)
@@ -468,8 +490,7 @@ int BattleScene::HitTestEnemySpeedDiceSlot(int x, int y, int* outSlotIndex) cons
             int centerY = layout.center.y;
             int dx = x - centerX;
             int dy = y - centerY;
-            const int hitRadius = 59;
-            if (IsPointInRect(x, y, hitRect) || dx * dx + dy * dy <= hitRadius * hitRadius)
+            if (IsPointInRect(x, y, hitRect))
             {
                 int distanceSquared = dx * dx + dy * dy;
                 if (distanceSquared < bestDistanceSquared)
