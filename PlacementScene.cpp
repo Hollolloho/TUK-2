@@ -36,6 +36,54 @@ void PlacementScene::Enter(const RECT& rt)
         allyOverlayDest[i] = {};
     }
 
+    sedricMirisGumjiImages[0] =
+        resourceManager->GetImage(L"SedricMirisGumji.base");
+    sedricMirisGumjiImages[1] =
+        resourceManager->GetImage(L"SedricMirisGumji.Eden");
+    sedricMirisGumjiImages[2] =
+        resourceManager->GetImage(L"SedricMirisGumji.Maxim");
+    sedricMirisGumjiImages[3] =
+        resourceManager->GetImage(L"SedricMirisGumji.Rolland");
+
+    sedricMirisGumjiSrc[0] = { 0, 0, 904, 1740 };
+    sedricMirisGumjiSrc[1] = { 0, 0, 496, 987 };
+    sedricMirisGumjiSrc[2] = { 0, 0, 511, 990 };
+    sedricMirisGumjiSrc[3] = { 0, 0, 480, 892 };
+
+    sedricMirisXiaoImages[0] =
+        resourceManager->GetImage(L"SedricMirisXiao.basePlacement");
+    sedricMirisXiaoImages[1] =
+        resourceManager->GetImage(L"SedricMirisXiao.base");
+    sedricMirisXiaoImages[2] =
+        resourceManager->GetImage(L"SedricMirisXiao.Eden");
+    sedricMirisXiaoImages[3] =
+        resourceManager->GetImage(L"SedricMirisXiao.Maricha");
+    sedricMirisXiaoImages[4] =
+        resourceManager->GetImage(L"SedricMirisXiao.Maxim");
+
+    sedricMirisXiaoSrc[0] = { 0, 0, 1920, 1080 };
+    sedricMirisXiaoSrc[1] = { 0, 0, 904, 1740 };
+    sedricMirisXiaoSrc[2] = { 0, 0, 496, 987 };
+    sedricMirisXiaoSrc[3] = { 0, 0, 510, 993 };
+    sedricMirisXiaoSrc[4] = { 0, 0, 511, 990 };
+
+    marichaBaseXiaoImages[0] =
+        resourceManager->GetImage(L"MarichaBaseXiao.basePlacement");
+    marichaBaseXiaoImages[1] =
+        resourceManager->GetImage(L"MarichaBaseXiao.base");
+    marichaBaseXiaoImages[2] =
+        resourceManager->GetImage(L"MarichaBaseXiao.SedricMiris");
+    marichaBaseXiaoImages[3] =
+        resourceManager->GetImage(L"MarichaBaseXiao.Eden");
+    marichaBaseXiaoImages[4] =
+        resourceManager->GetImage(L"MarichaBaseXiao.Maxim");
+
+    marichaBaseXiaoSrc[0] = { 0, 0, 1920, 1080 };
+    marichaBaseXiaoSrc[1] = { 0, 0, 608, 1151 };
+    marichaBaseXiaoSrc[2] = { 0, 0, 904, 1740 };
+    marichaBaseXiaoSrc[3] = { 0, 0, 497, 987 };
+    marichaBaseXiaoSrc[4] = { 0, 0, 511, 990 };
+
     if (stage == StageState::Mouse)
     {
         placementScene = resourceManager->GetImage(L"placementMouse.bg");
@@ -126,7 +174,7 @@ void PlacementScene::Enter(const RECT& rt)
         allyOverlaySrc[1] = { 0, 0, 514, 987 };
         allyOverlaySrc[2] = { 0, 0, 512, 990 };
         allyOverlaySrc[3] = { 0, 0, 501, 987 };
-        allyOverlaySrc[4] = { 0, 0, 511, 993 };
+        allyOverlaySrc[4] = { 0, 0, 508, 993 };
 
         enemyButtonRt[0] = { 14, 70, 117, 283 };
         enemyButtonRt[1] = { 120, 70, 221, 283 };
@@ -176,6 +224,17 @@ void PlacementScene::Finish()
         allyButtons[i] = nullptr;
         enemyOverlays[i] = nullptr;
         allyOverlays[i] = nullptr;
+    }
+
+    for (int i = 0; i < 4; ++i)
+    {
+        sedricMirisGumjiImages[i] = nullptr;
+    }
+
+    for (int i = 0; i < 5; ++i)
+    {
+        sedricMirisXiaoImages[i] = nullptr;
+        marichaBaseXiaoImages[i] = nullptr;
     }
 }
 

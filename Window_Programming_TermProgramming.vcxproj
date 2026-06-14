@@ -187,6 +187,7 @@
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="BattleScene.cpp" />
+    <ClCompile Include="CorePageData.cpp" />
     <ClCompile Include="GameDataManager.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="InvitationScene.cpp" />
@@ -206,6 +207,7 @@
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SceneManager.cpp" />
     <ClCompile Include="SettingOverlay.cpp" />
+    <ClCompile Include="SkillData.cpp" />
     <ClCompile Include="SoundManager.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="UIBase.cpp" />

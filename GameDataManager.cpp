@@ -4,34 +4,49 @@ void GameDataManager::LoadAll()
 {
 	Clear();
 
-	SkillData lightAttack;
-	lightAttack.id = 1;
-	lightAttack.name = L"Light Attack";
-	lightAttack.cost = 1;
-	lightAttack.type = SkillType::Attack;
-	lightAttack.minDice = 2;
-	lightAttack.maxDice = 5;
-	skills.push_back(lightAttack);
+	LoadTutorialPages();
+	LoadRatsPages();
+	LoadBlackSilencePages();
+	LoadXiaoPages();
+	LoadIndexPages();
+	LoadCorePages();
+}
 
-	SkillData guard;
-	guard.id = 2;
-	guard.name = L"Guard";
-	guard.cost = 1;
-	guard.type = SkillType::Defense;
-	guard.minDice = 1;
-	guard.maxDice = 4;
-	skills.push_back(guard);
+SkillData& GameDataManager::AddBattlePage(int id, const std::wstring& name, int cost, BattlePageGroup group, std::initializer_list<DiceData> dices)
+{
+	SkillData skill;
+	skill.id = id;
+	skill.name = name;
+	skill.cost = cost;
+	skill.group = group;
+	skill.dices.assign(dices.begin(), dices.end());
 
-	CorePageData basicPage;
-	basicPage.id = 1;
-	basicPage.name = L"Basic Page";
-	basicPage.maxHp = 30;
-	basicPage.maxStagger = 15;
-	basicPage.speedMin = 1;
-	basicPage.speedMax = 3;
-	basicPage.skills.push_back(lightAttack);
-	basicPage.skills.push_back(guard);
-	corePages.push_back(basicPage);
+	skills.push_back(skill);
+	return skills.back();
+}
+
+CorePageData& GameDataManager::AddCorePage(int id, const std::wstring& name, int maxHp, int maxStagger, int speedMin, int speedMax, std::initializer_list<int> skillIds, const CorePageResistanceData& resistance)
+{
+	CorePageData corePage;
+	corePage.id = id;
+	corePage.name = name;
+	corePage.maxHp = maxHp;
+	corePage.maxStagger = maxStagger;
+	corePage.speedMin = speedMin;
+	corePage.speedMax = speedMax;
+	corePage.resistance = resistance;
+
+	for (int skillId : skillIds)
+	{
+		SkillData* skill = GetSkill(skillId);
+		if (skill != nullptr)
+		{
+			corePage.skills.push_back(*skill);
+		}
+	}
+
+	corePages.push_back(corePage);
+	return corePages.back();
 }
 
 void GameDataManager::Clear()
@@ -52,7 +67,6 @@ SkillData* GameDataManager::GetSkill(int id)
 
 	return nullptr;
 }
-
 CorePageData* GameDataManager::GetCorePage(int id)
 {
 	for (int i = 0; i < (int)corePages.size(); i++)

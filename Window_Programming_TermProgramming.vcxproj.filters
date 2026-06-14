@@ -257,5 +257,11 @@
     <ClCompile Include="SettingOverlay.cpp">
       <Filter>Game\02. UI\Overlay</Filter>
     </ClCompile>
+    <ClCompile Include="SkillData.cpp">
+      <Filter>Game\04.Data\SkillData</Filter>
+    </ClCompile>
+    <ClCompile Include="CorePageData.cpp">
+      <Filter>Game\04.Data\CorePageData</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

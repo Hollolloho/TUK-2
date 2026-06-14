@@ -35,6 +35,14 @@ private:
     RECT allyOverlaySrc[MaxSelectionCount]{};
     RECT enemyOverlayDest[MaxSelectionCount]{};
     RECT allyOverlayDest[MaxSelectionCount]{};
+
+    CImage* sedricMirisGumjiImages[4]{};
+    RECT sedricMirisGumjiSrc[4]{};
+    CImage* sedricMirisXiaoImages[5]{};
+    RECT sedricMirisXiaoSrc[5]{};
+    CImage* marichaBaseXiaoImages[5]{};
+    RECT marichaBaseXiaoSrc[5]{};
+
     int enemyCount = 0;
     int allyCount = 0;
     int selectedEnemy = 0;

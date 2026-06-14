@@ -101,6 +101,19 @@ void ResourceManager::LoadAll()
 
 	// 도서관 로드
 	LoadPng(L"library.bg", L"image\\Library\\library.png");
+	LoadPng(L"baseBook.bg", L"image\\Library\\baseBook.png");
+	LoadPng(L"peteBook.bg", L"image\\Library\\peteBook.png");
+	LoadPng(L"gumjiBook.bg", L"image\\Library\\gumjiBook.png");
+	LoadPng(L"mirisBook.bg", L"image\\Library\\MirisBook.png");
+	LoadPng(L"xiaoBook.bg", L"image\\Library\\XiaoBook.png");
+	LoadPng(L"blackSilenceBook.bg", L"image\\Library\\blackSilence.png");
+	LoadPng(L"baseSkillPage.bg", L"image\\Library\\baseSkillPage.png");
+	LoadPng(L"peteSkillPage.bg", L"image\\Library\\peteSkillPage.png");
+	LoadPng(L"gumjiSkillPage.bg", L"image\\Library\\gumjiSkillPage.png");
+	LoadPng(L"mirisSkillPage.bg", L"image\\Library\\mirisSkillPage.png");
+	LoadPng(L"xiaoSkillPage.bg", L"image\\Library\\xiaoSkillPage.png");
+	LoadPng(L"silenceSkillPage.bg", L"image\\Library\\blackSilenceSkillPage.png");
+
 
 	// 설정 화면
 	LoadPng(L"setting.scene", L"image\\Setting\\SettingScene.png");
@@ -120,6 +133,10 @@ void ResourceManager::LoadAll()
 	LoadPng(L"Eden_Gumji.bg", L"image\\placement\\Gumji\\Eden_Gumji.png");
 	LoadPng(L"Maxim_Gumji.bg", L"image\\placement\\Gumji\\Maxim_Gumji.png");
 	LoadPng(L"Sedric_Gumji.bg", L"image\\placement\\Gumji\\Sedric_Gumji.png");
+	LoadPng(L"SedricMirisGumji.base", L"image\\placement\\Gumji\\SedricMiris\\SedricMiris.png");
+	LoadPng(L"SedricMirisGumji.Eden", L"image\\placement\\Gumji\\SedricMiris\\SedricMiris_Eden.png");
+	LoadPng(L"SedricMirisGumji.Maxim", L"image\\placement\\Gumji\\SedricMiris\\SedricMiris_Maxim.png");
+	LoadPng(L"SedricMirisGumji.Rolland", L"image\\placement\\Gumji\\SedricMiris\\SedricMiris_Rolland.png");
 
 	//샤오
 	LoadPng(L"placementXiao.bg", L"image\\placement\\Xiao\\placementXiao_base.png");
@@ -128,6 +145,16 @@ void ResourceManager::LoadAll()
 	LoadPng(L"Maxim_Xiao.bg", L"image\\placement\\Xiao\\Maxim_Xiao.png");
 	LoadPng(L"Sedric_Xiao.bg", L"image\\placement\\Xiao\\Sedric_Xiao.png");
 	LoadPng(L"Miris.bg", L"image\\placement\\Xiao\\Miris.png");
+	LoadPng(L"SedricMirisXiao.basePlacement", L"image\\placement\\Xiao\\Sedric_ver.Miris\\SedricMiris_basePlacement.png");
+	LoadPng(L"SedricMirisXiao.base", L"image\\placement\\Xiao\\Sedric_ver.Miris\\Sedric_ver_miris.png");
+	LoadPng(L"SedricMirisXiao.Eden", L"image\\placement\\Xiao\\Sedric_ver.Miris\\Sedric_Miris_Eden.png");
+	LoadPng(L"SedricMirisXiao.Maricha", L"image\\placement\\Xiao\\Sedric_ver.Miris\\Sedric_Miris_Maricha.png");
+	LoadPng(L"SedricMirisXiao.Maxim", L"image\\placement\\Xiao\\Sedric_ver.Miris\\Sedric_Miris_Maxim.png");
+	LoadPng(L"MarichaBaseXiao.basePlacement", L"image\\placement\\Xiao\\Maricha_base\\placementXiao_Maricha_base.png");
+	LoadPng(L"MarichaBaseXiao.base", L"image\\placement\\Xiao\\Maricha_base\\Maraicha_ver_base.png");
+	LoadPng(L"MarichaBaseXiao.SedricMiris", L"image\\placement\\Xiao\\Maricha_base\\SedriMiris_Maricha_base.png");
+	LoadPng(L"MarichaBaseXiao.Eden", L"image\\placement\\Xiao\\Maricha_base\\SedricMiris_MarichaBase_Eden.png");
+	LoadPng(L"MarichaBaseXiao.Maxim", L"image\\placement\\Xiao\\Maricha_base\\SedricMiris_MarichaBase_Maxim.png");
 
 }
 
