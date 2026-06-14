@@ -25,8 +25,8 @@ HBRUSH g_hBackBrush = NULL;
 HFONT g_hGameFont = NULL;
 HFONT g_hOldFont = NULL;
 RECT g_clientRect = {};
-CImage* g_defaultCursorImage = nullptr;
-CImage* g_clickCursorImage = nullptr;
+Gdiplus::Bitmap* g_defaultCursorBitmap = nullptr;
+Gdiplus::Bitmap* g_clickCursorBitmap = nullptr;
 POINT g_mousePosition = {};
 bool g_isMouseDown = false;
 ULONG_PTR g_gdiplusToken = 0;
@@ -59,8 +59,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
             FR_PRIVATE,
             0
         );
-        g_defaultCursorImage = g_game.GetImage(L"ui.cursor.default");
-        g_clickCursorImage = g_game.GetImage(L"ui.cursor.click");
+        g_defaultCursorBitmap = Gdiplus::Bitmap::FromFile(L"Asset\\MouseCursor1.png");
+        g_clickCursorBitmap = Gdiplus::Bitmap::FromFile(L"Asset\\MouseCursor3.png");
         GetCursorPos(&g_mousePosition);
         ScreenToClient(hWnd, &g_mousePosition);
 
@@ -183,8 +183,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
             0
         );
 
-        g_defaultCursorImage = nullptr;
-        g_clickCursorImage = nullptr;
+        delete g_defaultCursorBitmap;
+        g_defaultCursorBitmap = nullptr;
+        delete g_clickCursorBitmap;
+        g_clickCursorBitmap = nullptr;
 
         if (g_hMemDC != NULL && g_hOldBitmap != NULL)
         {
@@ -316,11 +318,29 @@ int WINAPI WinMain(
             FillRect(g_hMemDC, &g_clientRect, g_hBackBrush);
             g_game.Render(g_hMemDC);
 
-            CImage* cursorImage = g_isMouseDown ? g_clickCursorImage : g_defaultCursorImage;
-            if (cursorImage != nullptr && !cursorImage->IsNull() &&
-                cursorImage->GetWidth() > 0 && cursorImage->GetHeight() > 0)
+            Gdiplus::Bitmap* cursorBitmap =
+                g_isMouseDown ? g_clickCursorBitmap : g_defaultCursorBitmap;
+            if (cursorBitmap != nullptr &&
+                cursorBitmap->GetLastStatus() == Gdiplus::Ok &&
+                cursorBitmap->GetWidth() > 0 &&
+                cursorBitmap->GetHeight() > 0)
             {
-                cursorImage->Draw(g_hMemDC, g_mousePosition.x, g_mousePosition.y);
+                constexpr int cursorSize = 64;
+                constexpr int cursorHotspotX = 4;
+                constexpr int cursorHotspotY = 4;
+                Gdiplus::Graphics cursorGraphics(g_hMemDC);
+                cursorGraphics.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+                cursorGraphics.SetCompositingQuality(
+                    Gdiplus::CompositingQualityHighQuality);
+                cursorGraphics.SetInterpolationMode(
+                    Gdiplus::InterpolationModeNearestNeighbor);
+                cursorGraphics.DrawImage(
+                    cursorBitmap,
+                    Gdiplus::Rect(
+                        g_mousePosition.x - cursorHotspotX,
+                        g_mousePosition.y - cursorHotspotY,
+                        cursorSize,
+                        cursorSize));
             }
 
             InvalidateRect(hWnd, NULL, FALSE);

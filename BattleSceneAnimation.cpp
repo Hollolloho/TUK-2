@@ -38,6 +38,10 @@ void BattleScene::StartClashAnimation()
     isTargeting = false;
     isTargetLocked = false;
     HideSpeedDicePagePopup();
+    if (sceneManager->GetSoundManager() != nullptr)
+    {
+        sceneManager->GetSoundManager()->Play(L"Asset\\Audio\\SpeedDice_Roll.ogg");
+    }
     QueueBattleSound(BattleSoundCue::ClashStart);
     StartNextAction();
 }
@@ -132,6 +136,11 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
         diceRollTime = 0.12f;
         motionStartTime = 0.16f;
         motionEndTime = 0.48f;
+    }
+    if (activeAction.actorPageRuntime.id == 2005)
+    {
+        motionStartTime += 0.25f;
+        motionEndTime += 0.25f;
     }
 
     if (clashTimer <= deltaTime)
@@ -312,10 +321,7 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
         if (!activeAction.actorPageRuntime.IsAreaAttack())
         {
             FaceUnitToward(actor, target);
-            if (activeAction.isClash)
-            {
-                FaceUnitToward(target, actor);
-            }
+            FaceUnitToward(target, actor);
         }
         actor.motion = pendingActorMotion;
         target.motion = pendingTargetMotion;
@@ -436,6 +442,11 @@ void BattleScene::UpdateClashAnimation(DeltaTime deltaTime)
         {
             moveToward(target.position, target.targetPosition, knockbackTimeRemaining);
             syncWorld(target);
+        }
+        if (clashTimer >= motionStartTime && !activeAction.actorPageRuntime.IsAreaAttack())
+        {
+            FaceUnitToward(actor, target);
+            FaceUnitToward(target, actor);
         }
         return;
     }
@@ -617,10 +628,10 @@ bool BattleScene::UpdateFuriosoCinematic(
 
     constexpr float stepTimes[] =
     {
-        0.00f, 0.15f, 0.35f, 0.55f, 0.80f,
-        1.00f, 1.20f, 1.40f, 1.62f, 1.84f,
-        2.06f, 2.30f, 2.55f, 2.85f, 3.05f,
-        3.35f, 3.60f, 3.85f, 4.15f, 4.50f
+        0.00f, 0.32f, 0.66f, 1.00f, 1.34f,
+        1.68f, 2.02f, 2.36f, 2.70f, 3.04f,
+        3.38f, 3.72f, 4.06f, 4.40f, 4.74f,
+        5.08f, 5.42f, 5.76f, 6.10f, 6.50f
     };
     constexpr int stepCount = (int)(sizeof(stepTimes) / sizeof(stepTimes[0]));
 
@@ -665,12 +676,21 @@ bool BattleScene::UpdateFuriosoCinematic(
     auto setPassDestination = [&](int distance)
         {
             const int side = actor.worldX < target.worldX ? 1 : -1;
+            const RECT actorBody = GetBodyRect(actor);
+            const RECT targetBody = GetBodyRect(target);
+            int actorWidth = static_cast<int>(actorBody.right - actorBody.left);
+            int actorHalfWidth = (std::max)(1, actorWidth) / 2;
+            int targetWidth = static_cast<int>(targetBody.right - targetBody.left);
+            int targetHalfWidth = (std::max)(1, targetWidth) / 2;
+            int centerDistance = (std::max)(distance, actorHalfWidth + targetHalfWidth + 16);
             furiosoCinematic.stepStartPosition = actor.position;
-            furiosoCinematic.stepEndPosition =
-            {
-                target.position.x + side * distance,
-                target.position.y
-            };
+            furiosoCinematic.stepEndPosition = ClampUnitPositionToBattleBounds(
+                actor,
+                {
+                    target.position.x + side * centerDistance,
+                    target.position.y
+                },
+                GetMotionImage(actor));
         };
     auto spawnStepEffect = [&](const wchar_t* pageName, DiceFaceType faceType, int diceIndex)
         {
@@ -843,6 +863,10 @@ bool BattleScene::UpdateFuriosoCinematic(
 void BattleScene::FinishFuriosoCinematic(BattleUnit& actor, BattleUnit& target)
 {
     const Vec2 returnStart = actor.position;
+    actor.homePosition = ClampUnitPositionToBattleBounds(
+        actor,
+        actor.homePosition,
+        GetMotionImage(actor));
     actor.position = actor.homePosition;
     actor.worldX = actor.position.x;
     actor.worldY = actor.position.y;
@@ -1027,15 +1051,61 @@ const BattleEffectPreset* BattleScene::FindBattleEffectPreset(
         return &dualSword;
     }
 
+    // Custom static presets for Riu (Xiao & Miris)
+    static const BattleEffectPreset specUpyeo = { L"Asset\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true };
+    static const BattleEffectPreset specHoing = { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true };
+    static const BattleEffectPreset spec1Gyeo = { L"Asset\\특수-1-궤적.png", 0.42f, 1.0f, 0, -10, true, true };
+    static const BattleEffectPreset hoing4 = { L"Asset\\횡_4.png", 0.42f, 1.0f, 0, -10, true, true };
+    static const BattleEffectPreset hoing9 = { L"Asset\\횡_9.png", 0.48f, 1.0f, 0, -15, true, true };
+    static const BattleEffectPreset spec2Yong = { L"Asset\\특수-2-용.png", 0.5f, 1.0f, 0, -10, true, true };
+    static const BattleEffectPreset yeomlyongHit = { L"Asset\\염룡권_타격.png", 0.45f, 1.0f, 0, -10, true, false }; // miris hand position (attached to attacker)
+    static const BattleEffectPreset yeomlyongDmg = { L"Asset\\염룡권_피격.png", 0.45f, 1.0f, 0, -10, true, true }; // reverse-mirror (attached to target)
+    static const BattleEffectPreset hoing5 = { L"Asset\\횡_5.png", 0.42f, 1.0f, 0, -10, true, true };
+    static const BattleEffectPreset xiaoDmg = { L"Asset\\리우1_샤오피격.png", 0.45f, 1.0f, 0, -10, true, true }; // reverse-mirror (attached to target)
+
+    // Check if the current combatant uses Xiao/Miris/XiaoEgo core pages
+    // Since attacker/target are not parameters of FindBattleEffectPreset, we check the page names directly or handle them via mapping.
+    if (normalizedName == L"휘몰아치기-애")
+    {
+        return diceIndex == 0 ? &specUpyeo : &specHoing;
+    }
+    if (normalizedName == L"이문")
+    {
+        if (diceIndex == 0) return &spec1Gyeo;
+    }
+    if (normalizedName == L"금예")
+    {
+        return &spec2Yong;
+    }
+    if (normalizedName == L"염룡권")
+    {
+        if (diceIndex == 1) // second hit (Hit type)
+        {
+            // We can return the Hit preset. If the caller needs both hit/damaged effects, we'll spawn the damage effect during trigger or decide based on the return.
+            // But FindBattleEffectPreset only returns one preset. Let's return the hit preset, and we can handle spawning target effect inside SpawnBattleEffectPreset or map them.
+            // Wait, "염룡권_타격: 염룡권 2번째 주사위 사용시 미리스 손위치 (attacker)", "염룡권_피격: 피격대상 (target)".
+            // Let's return a special composite or check if we can handle this inside SpawnBattleEffectPreset.
+            // To do this, let's let FindBattleEffectPreset return a special preset or make SpawnBattleEffectPreset handle them directly.
+        }
+    }
+
     static const NamedPreset pagePresets[] =
     {
-        { L"화룡참", { L"test\\리우1_샤오_특수올려베기.png", 0.42f, 1.0f, 0, -20, true, true } },
-        { L"불꽃의 윤무", { L"test\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
-        { L"타오르는 감정", { L"test\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
-        { L"휘몰아치기-애", { L"test\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
-        { L"포뢰", { L"test\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
-        { L"애자", { L"test\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
-        { L"도철", { L"test\\특수-횡베기.png", 0.48f, 1.1f, 0, -15, true, true } }
+        { L"화룡참", { L"Asset\\리우1_샤오_특수올려베기.png", 0.42f, 1.0f, 0, -20, true, true } },
+        { L"불꽃의 윤무", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"타오르는 감정", { L"Asset\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"휘몰아치기-애", { L"Asset\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"포뢰", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"애자", { L"Asset\\리우1_샤오_특수올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"도철", { L"Asset\\특수-횡베기.png", 0.48f, 1.1f, 0, -15, true, true } },
+        { L"역린", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"초도", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"비희", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"금예", { L"Asset\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"이문", { L"Asset\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } },
+        { L"염룡권", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"전면전", { L"Asset\\특수-횡베기.png", 0.42f, 1.0f, 0, -10, true, true } },
+        { L"격렬한 불꽃", { L"Asset\\특수-올려베기.png", 0.46f, 1.0f, 0, -20, true, true } }
     };
 
     for (const NamedPreset& mapping : pagePresets)
@@ -1047,11 +1117,11 @@ const BattleEffectPreset* BattleScene::FindBattleEffectPreset(
     }
 
     static const BattleEffectPreset slashPreset =
-        { L"test\\뒷골목의 참격.png", 0.34f, 1.0f, 0, 0, true, true };
+        { L"Asset\\뒷골목의 참격.png", 0.34f, 1.0f, 0, 0, true, true };
     static const BattleEffectPreset hitPreset =
-        { L"test\\뒷골목의 타격.png", 0.34f, 1.0f, 0, 0, true, true };
+        { L"Asset\\뒷골목의 타격.png", 0.34f, 1.0f, 0, 0, true, true };
     static const BattleEffectPreset penetratePreset =
-        { L"test\\뒷골목의 관통.png", 0.34f, 1.0f, 0, 0, true, true };
+        { L"Asset\\뒷골목의 관통.png", 0.34f, 1.0f, 0, 0, true, true };
 
     switch (faceType)
     {
@@ -1069,10 +1139,83 @@ void BattleScene::SpawnBattleEffectPreset(
     DiceFaceType faceType,
     int diceIndex)
 {
+    const std::wstring normalizedName = ResourceManager::NormalizeBattlePageName(pageName);
+    int corePageId = attacker.character.corePage.id;
+    bool isRiuAttacker =
+        corePageId == 1101 || corePageId == 1102 || corePageId == 1103 ||
+        corePageId == 2101 || corePageId == 2102 || corePageId == 2103;
+
+    // Custom interception for Riu attacks
+    if (isRiuAttacker)
+    {
+        if (normalizedName == L"염룡권" && diceIndex == 1)
+        {
+            // Spawn Yeomlyong Hit at attacker
+            RECT attRect = GetBodyRect(attacker);
+            BattleEffectEvent attEffect;
+            attEffect.type = BattleEffectType::Hit;
+            attEffect.position.x = (attRect.left + attRect.right) / 2;
+            attEffect.position.y = (attRect.top + attRect.bottom) / 2 - 10;
+            attEffect.duration = 0.45f;
+            attEffect.scale = 1.0f;
+            attEffect.path = L"Asset\\염룡권_타격.png";
+            attEffect.mirrored = (target.worldX > attacker.worldX);
+            battleEffects.push_back(attEffect);
+
+            // Spawn Yeomlyong Dmg at target with reverse-mirroring
+            RECT trgRect = GetBodyRect(target);
+            BattleEffectEvent trgEffect;
+            trgEffect.type = BattleEffectType::Hit;
+            trgEffect.position.x = (trgRect.left + trgRect.right) / 2;
+            trgEffect.position.y = (trgRect.top + trgRect.bottom) / 2 - 10;
+            trgEffect.duration = 0.45f;
+            trgEffect.scale = 1.0f;
+            trgEffect.path = L"Asset\\염룡권_피격.png";
+            trgEffect.mirrored = !(target.worldX > attacker.worldX); // Reverse mirror
+            battleEffects.push_back(trgEffect);
+            return;
+        }
+
+        // Spawn target damage effect (리우1_샤오피격.png) instead of or in addition to slash/hit/penetrate presets.
+        // According to user request: "리우1_샤오피격 : 샤오의 공격에 피격당한 캐릭터에게 피격이펙트로 나타남. 기존 이펙트와 반대로 좌우반전 필요"
+        // Let's spawn the target damage effect alongside the attack slice effect, or let it override.
+        // Spawning both is usually best for playability, or replacing standard hit. Let's spawn it at the target.
+        RECT trgRect = GetBodyRect(target);
+        BattleEffectEvent dmgEffect;
+        dmgEffect.type = BattleEffectType::Hit;
+        dmgEffect.position.x = (trgRect.left + trgRect.right) / 2;
+        dmgEffect.position.y = (trgRect.top + trgRect.bottom) / 2 - 10;
+        dmgEffect.duration = 0.45f;
+        dmgEffect.scale = 1.0f;
+        dmgEffect.path = L"Asset\\리우1_샤오피격.png";
+        dmgEffect.mirrored = !(target.worldX > attacker.worldX); // Reverse mirror
+        battleEffects.push_back(dmgEffect);
+    }
+
     const BattleEffectPreset* preset = FindBattleEffectPreset(pageName, faceType, diceIndex);
     if (preset == nullptr || preset->path.empty())
     {
         return;
+    }
+
+    // Apply Riu specific overrides to standard presets if attacker is Riu
+    std::wstring presetPath = preset->path;
+    if (attacker.character.team == Team::Enemy &&
+        (corePageId == 1101 || corePageId == 1103) &&
+        faceType == DiceFaceType::Slash)
+    {
+        presetPath = L"Asset\\횡_9.png";
+    }
+    if (isRiuAttacker)
+    {
+        if (presetPath == L"Asset\\뒷골목의 참격.png")
+        {
+            presetPath = (corePageId == 1102) ? L"Asset\\횡_4.png" : L"Asset\\횡_9.png";
+        }
+        else if (presetPath == L"Asset\\뒷골목의 관통.png")
+        {
+            presetPath = L"Asset\\횡_5.png";
+        }
     }
 
     const BattleUnit& anchorUnit = preset->attachToTarget ? target : attacker;
@@ -1083,12 +1226,24 @@ void BattleScene::SpawnBattleEffectPreset(
     effect.position.y = (bodyRect.top + bodyRect.bottom) / 2 + preset->offsetY;
     effect.duration = (std::max)(0.01f, preset->duration);
     effect.scale = (std::max)(0.01f, preset->scale);
-    effect.path = preset->path;
+    effect.path = presetPath;
     const bool attackDirectionRight = target.worldX > attacker.worldX;
+    bool shouldMirror = attackDirectionRight;
+    if (presetPath.find(L"검은침묵_건틀릿") != std::wstring::npos ||
+        presetPath.find(L"랑아공방") != std::wstring::npos ||
+        normalizedName == L"랑아공방")
+    {
+        shouldMirror = false;
+    }
+    // Reverse mirroring rule for specific target assets
+    if (presetPath == L"Asset\\염룡권_피격.png" || presetPath == L"Asset\\리우1_샤오피격.png")
+    {
+        shouldMirror = !attackDirectionRight;
+    }
     effect.mirrored =
-        preset->flipByAttackerDirection && !attackDirectionRight;
+        preset->flipByAttackerDirection && shouldMirror;
     std::wstring effectLog =
-        L"[EffectFlip] effect=" + preset->path +
+        L"[EffectFlip] effect=" + presetPath +
         L" attackRight=" + std::to_wstring(attackDirectionRight ? 1 : 0) +
         L" flip=" + std::to_wstring(effect.mirrored ? 1 : 0) +
         L"\n";
@@ -1118,6 +1273,42 @@ void BattleScene::QueueUnitMotionSound(const BattleUnit& unit, DiceFaceType face
     SoundManager* soundManager = sceneManager->GetSoundManager();
     if (soundManager != nullptr)
     {
+        const BattlePage* page = nullptr;
+        int diceIndex = 0;
+        if (activeActionValid)
+        {
+            const std::vector<BattleUnit>& actorUnits =
+                activeAction.actorIsAlly ? allies : enemies;
+            const bool isActor =
+                activeAction.actorIndex >= 0 &&
+                activeAction.actorIndex < (int)actorUnits.size() &&
+                &unit == &actorUnits[activeAction.actorIndex];
+            page = isActor
+                ? &activeAction.actorPageRuntime
+                : &activeAction.targetPageRuntime;
+            diceIndex = isActor
+                ? activeAction.actorDiceCursor
+                : activeAction.targetDiceCursor;
+        }
+        if (page != nullptr && page->id == 3009)
+        {
+            soundManager->Play(diceIndex == 0
+                ? L"Asset\\Audio\\Riu_Shao_UpperAtk.ogg"
+                : L"Asset\\Audio\\Xiao_Stong_Hori.ogg");
+            return;
+        }
+        if (page != nullptr && page->id == 3011)
+        {
+            soundManager->Play(L"Asset\\Audio\\Xiao_DragonUp_Start.ogg");
+            return;
+        }
+        if (page != nullptr && page->id == 3015)
+        {
+            soundManager->Play(diceIndex == 0
+                ? L"Asset\\Audio\\Xiao_LandHit_Charge.ogg"
+                : L"Asset\\Audio\\Xiao_LandHit_Hit.ogg");
+            return;
+        }
         soundManager->Play(GetUnitMotionSoundAssetPath(unit, faceType));
     }
 }
@@ -1197,6 +1388,9 @@ const wchar_t* BattleScene::GetUnitMotionSoundAssetPath(
             return L"Asset\\Audio\\Roland\\Roland_LongSword_Atk.ogg";
         case BattleUnitMotion::BlackSilenceS4:
             return L"Asset\\Audio\\Roland\\Roland_LongSword_Fin.ogg";
+        case BattleUnitMotion::BlackSilenceS5:
+        case BattleUnitMotion::BlackSilenceS6:
+            return L"Asset\\Audio\\Roland\\Roland_DuelSword_Strong.ogg";
         case BattleUnitMotion::BlackSilenceS7:
             return L"Asset\\Audio\\Roland\\Roland_ShortSword.ogg";
         case BattleUnitMotion::BlackSilenceS8:
@@ -1236,27 +1430,28 @@ const wchar_t* BattleScene::GetUnitMotionSoundAssetPath(
         return L"Asset\\Audio\\Defense_Evasion.ogg";
     }
 
-    bool usesRiuSounds =
-        corePageId == 1101 || corePageId == 1102 || corePageId == 1103;
+    bool usesXiaoSounds =
+        corePageId == 1101 || corePageId == 1102 || corePageId == 1103 ||
+        corePageId == 2101 || corePageId == 2102 || corePageId == 2103;
     bool usesMassSounds =
         corePageId == 1001 || corePageId == 1002 || corePageId == 1003;
     switch (faceType)
     {
     case DiceFaceType::Slash:
-        return usesRiuSounds
-            ? L"Asset\\Audio\\Riu_Hori.ogg"
+        return usesXiaoSounds
+            ? L"Asset\\Audio\\Xiao_Hori.ogg"
             : usesMassSounds
                 ? L"Asset\\Audio\\Mass_Hori.ogg"
                 : L"Asset\\Audio\\Sword_Hori.ogg";
     case DiceFaceType::Penetrate:
-        return usesRiuSounds
-            ? L"Asset\\Audio\\Riu_Stab.ogg"
+        return usesXiaoSounds
+            ? L"Asset\\Audio\\Xiao_Stab.ogg"
             : usesMassSounds
                 ? L"Asset\\Audio\\Mass_Stab.ogg"
                 : L"Asset\\Audio\\Sword_Stab.ogg";
     case DiceFaceType::Hit:
-        return usesRiuSounds
-            ? L"Asset\\Audio\\Riu_Vert.ogg"
+        return usesXiaoSounds
+            ? L"Asset\\Audio\\Xiao_Vert.ogg"
             : usesMassSounds
                 ? L"Asset\\Audio\\Mass_Vert.ogg"
                 : L"Asset\\Audio\\Sword_Vert.ogg";
@@ -1312,14 +1507,27 @@ void BattleScene::SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool
 
     actor.targetPosition = actor.position;
     target.targetPosition = target.position;
+    auto clampTargets = [&]()
+        {
+            actor.targetPosition = ClampUnitPositionToBattleBounds(
+                actor,
+                actor.targetPosition,
+                GetMotionImage(actor));
+            target.targetPosition = ClampUnitPositionToBattleBounds(
+                target,
+                target.targetPosition,
+                GetMotionImage(target));
+        };
 
     if (activeAction.actorPageRuntime.IsAreaAttack())
     {
+        clampTargets();
         return;
     }
 
     if (activeAction.isClash && actorRanged)
     {
+        clampTargets();
         return;
     }
 
@@ -1327,6 +1535,7 @@ void BattleScene::SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool
     {
         if (activeAction.targetDiceCursor < (int)activeAction.targetPageRuntime.dices.size())
         {
+            clampTargets();
             return;
         }
         actor.targetPosition =
@@ -1334,6 +1543,7 @@ void BattleScene::SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool
             target.position.x + actorSide * centerDistance,
             target.position.y
         };
+        clampTargets();
         return;
     }
 
@@ -1341,6 +1551,7 @@ void BattleScene::SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool
     {
         actor.targetPosition = { centerX + actorSide * halfDistance, centerY };
         target.targetPosition = { centerX - actorSide * halfDistance, centerY };
+        clampTargets();
         return;
     }
 
@@ -1352,6 +1563,8 @@ void BattleScene::SetApproachTargets(BattleUnit& actor, BattleUnit& target, bool
             target.position.y
         };
     }
+
+    clampTargets();
 }
 
 bool BattleScene::ShouldMoveActorForActiveAction() const
@@ -1566,6 +1779,25 @@ BattleUnitMotion BattleScene::GetPageDiceMotion(
         return BattleUnitMotion::BlackSilenceS15;
     }
 
+    if (unit.character.corePage.id == 1103 && page.id == 3015)
+    {
+        return diceIndex == 0
+            ? BattleUnitMotion::BlackSilenceS3
+            : BattleUnitMotion::BlackSilenceS4;
+    }
+
+    if (unit.character.corePage.id == 1103 && page.id == 3011)
+    {
+        return BattleUnitMotion::BlackSilenceS3;
+    }
+
+    if (unit.character.corePage.id == 2001 && page.id == 2008 &&
+        diceIndex >= 0 && diceIndex < (int)page.dices.size() &&
+        page.dices[diceIndex].IsCounter())
+    {
+        return BattleUnitMotion::Slash;
+    }
+
     if (unit.character.corePage.id != 2001 || page.name == L"Furioso")
     {
         return fallback();
@@ -1582,6 +1814,12 @@ BattleUnitMotion BattleScene::GetPageDiceMotion(
 
     const std::wstring name = ResourceManager::NormalizeBattlePageName(page.name);
     const int die = diceIndex + 1;
+    bool isCounterDie = false;
+    if (diceIndex >= 0 && diceIndex < (int)page.dices.size())
+    {
+        isCounterDie = page.dices[diceIndex].IsCounter();
+    }
+
     if (name == L"느티나무공방")
     {
         if (die == 1) return special(8);
@@ -1589,6 +1827,7 @@ BattleUnitMotion BattleScene::GetPageDiceMotion(
     }
     else if (name == L"랑아공방")
     {
+        if (isCounterDie) return special(7);
         if (die == 1) return special(5);
         if (die == 2) return special(6);
         if (die == 3) return special(7);
@@ -1619,6 +1858,7 @@ BattleUnitMotion BattleScene::GetPageDiceMotion(
     }
     else if (name == L"크리스탈아틀리에")
     {
+        if (isCounterDie) return BattleUnitMotion::Slash;
         if (die == 1) return BattleUnitMotion::Evade;
         if (die == 2 || die == 3) return special(15);
         if (die == 4) return BattleUnitMotion::Slash;
@@ -1649,6 +1889,10 @@ void BattleScene::SetUnitMotion(BattleUnit& unit, BattleUnitMotion motion)
 
 void BattleScene::ApplyStaggerDamageWithPopup(BattleUnit& unit, int damage)
 {
+    if (unit.cheatInvincible)
+    {
+        return;
+    }
     bool wasStaggered = unit.IsStaggered();
     unit.TakeStaggerDamage(damage);
     if (!wasStaggered && unit.IsStaggered() && !unit.IsDead())

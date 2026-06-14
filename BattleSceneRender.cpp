@@ -52,6 +52,13 @@ void BattleScene::DrawBattleEffects(HDC hdc)
         const float progress = effect.duration > 0.0f
             ? std::clamp(localElapsed / effect.duration, 0.0f, 1.0f)
             : 1.0f;
+        Gdiplus::GraphicsState state = graphics.Save();
+        if (effect.mirrored)
+        {
+            graphics.TranslateTransform((Gdiplus::REAL)(left * 2 + width), 0.0f);
+            graphics.ScaleTransform(-1.0f, 1.0f);
+        }
+
         if (animatedSheet)
         {
             constexpr int startFrame = 4;
@@ -73,22 +80,6 @@ void BattleScene::DrawBattleEffects(HDC hdc)
                 Gdiplus::UnitPixel,
                 nullptr);
         }
-        else if (effect.mirrored)
-        {
-            Gdiplus::GraphicsState state = graphics.Save();
-            graphics.TranslateTransform((Gdiplus::REAL)(left * 2 + width), 0.0f);
-            graphics.ScaleTransform(-1.0f, 1.0f);
-            graphics.DrawImage(
-                bitmap,
-                Gdiplus::Rect(left, top, width, height),
-                0,
-                0,
-                bitmap->GetWidth(),
-                bitmap->GetHeight(),
-                Gdiplus::UnitPixel,
-                nullptr);
-            graphics.Restore(state);
-        }
         else
         {
             graphics.DrawImage(
@@ -101,6 +92,7 @@ void BattleScene::DrawBattleEffects(HDC hdc)
                 Gdiplus::UnitPixel,
                 nullptr);
         }
+        graphics.Restore(state);
     }
 }
 
@@ -457,11 +449,10 @@ void BattleScene::DrawSpeedDice(HDC hdc, const BattleUnit& unit)
     {
         return;
     }
-
     for (int slotIndex = 0; slotIndex < (int)unit.speedDiceSlots.size(); ++slotIndex)
     {
         const SpeedDiceSlot* slot = GetSpeedDiceSlot(unit, slotIndex);
-        if (slot == nullptr || slot->speedValue <= 0)
+        if (slot == nullptr || (slot->speedValue <= 0 && !unit.IsStaggered()))
         {
             continue;
         }
@@ -684,25 +675,19 @@ BattleScene::SpeedDiceLayout BattleScene::GetSpeedDiceLayout(
     constexpr int visualSize = 63;
     constexpr int hitPadding = 6;
     constexpr int slotStep = 49;
-    constexpr int rowStep = 67;
-    const int maxPerRow = 5;
     const RECT bodyRect = GetBodyRect(unit);
     const int slotCount = (int)unit.speedDiceSlots.size();
-    const int row = slotIndex / maxPerRow;
-    const int column = slotIndex % maxPerRow;
-    const int rowCount = (std::min)(maxPerRow, slotCount - row * maxPerRow);
-    const int rowWidth = (std::max)(0, rowCount - 1) * slotStep;
+    const int rowWidth = (std::max)(0, slotCount - 1) * slotStep;
     const int centerX =
         (bodyRect.left + bodyRect.right) / 2 +
         unit.speedDiceOffset.x -
         rowWidth / 2 +
-        column * slotStep;
+        slotIndex * slotStep;
     const int top =
         bodyRect.top -
         22 -
         visualSize +
-        unit.speedDiceOffset.y -
-        row * rowStep;
+        unit.speedDiceOffset.y;
     SpeedDiceLayout layout;
     layout.visualRect =
     {

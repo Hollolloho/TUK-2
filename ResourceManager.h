@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Common.h"
 #include <gdiplus.h>
@@ -32,7 +32,7 @@ public:
 	static const wchar_t* GetBattleCardArtPath(const std::wstring& pageName);
 	static const wchar_t* GetBattleCardArtKey(const std::wstring& pageName);
 	static bool HasRuntimeBattleCardArt(const std::wstring& pageName);
-	static const wchar_t* GetDiceFaceIconPath(DiceFaceType faceType);
+	static const wchar_t* GetDiceFaceIconPath(DiceFaceType faceType, bool isCounter = false);
 
 	void LoadAll();
 	void Clear();

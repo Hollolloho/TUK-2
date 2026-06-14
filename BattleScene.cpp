@@ -194,6 +194,17 @@ void BattleScene::Finish()
 
 void BattleScene::Update(DeltaTime deltaTime)
 {
+    for (BattleUnit& ally : allies)
+    {
+        ally.cheatInvincible = cheatModeEnabled;
+        if (cheatModeEnabled)
+        {
+            ally.hp = ally.maxHp;
+            ally.stagger = ally.maxStagger;
+            ally.staggeredTurns = 0;
+            ally.light = ally.maxLight;
+        }
+    }
     UpdateBattleBgm();
     UpdateBattleCinematic(deltaTime);
     UpdateXiaoBattleState();
@@ -365,8 +376,8 @@ bool BattleScene::IsActiveActionXiaoTaotie() const
 bool BattleScene::IsActiveActionXiaoPo() const
 {
     return activeActionValid &&
-        (activeAction.actorPageRuntime.id == 3011 ||
-            activeAction.actorPageRuntime.id == 3015);
+        activeAction.actorPageRuntime.id == 3015 &&
+        activeAction.actorDiceCursor == 1;
 }
 
 void BattleScene::StartXiaoTaotieCinematic()
@@ -387,6 +398,15 @@ void BattleScene::StartXiaoTaotieCinematic()
     cinematic.totalFrames =
         resourceManager->GetBitmap(frame119) != nullptr ? 120 : 45;
     cinematic.playing = true;
+    BattleUnit* actor = GetActionUnit(activeAction.actorIsAlly, activeAction.actorIndex);
+    if (actor != nullptr)
+    {
+        SetUnitMotion(*actor, BattleUnitMotion::BlackSilenceS3);
+    }
+    if (sceneManager->GetSoundManager() != nullptr)
+    {
+        sceneManager->GetSoundManager()->Play(L"Asset\\Audio\\Xiao_DragonUp_Start.ogg");
+    }
 }
 
 void BattleScene::StartXiaoPoCinematic()
@@ -413,6 +433,28 @@ void BattleScene::UpdateBattleCinematic(DeltaTime deltaTime)
     }
 
     cinematic.elapsed += deltaTime;
+    if (cinematic.type == BattleCinematicType::XiaoTaotie &&
+        !cinematic.transitionApplied)
+    {
+        const int damageFrame = cinematic.totalFrames >= 120 ? 80 : 30;
+        const float damageTime =
+            cinematic.duration * damageFrame / (std::max)(1, cinematic.totalFrames);
+        if (cinematic.elapsed >= damageTime)
+        {
+            cinematic.transitionApplied = true;
+            BattleUnit* actor =
+                GetActionUnit(activeAction.actorIsAlly, activeAction.actorIndex);
+            if (actor != nullptr)
+            {
+                SetUnitMotion(*actor, BattleUnitMotion::BlackSilenceS5);
+            }
+            if (sceneManager->GetSoundManager() != nullptr)
+            {
+                sceneManager->GetSoundManager()->Play(
+                    L"Asset\\Audio\\Xiao_DragonUp_End.ogg");
+            }
+        }
+    }
     if (cinematic.elapsed >= cinematic.duration)
     {
         cinematic.elapsed = cinematic.duration;

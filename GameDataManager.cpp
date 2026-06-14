@@ -205,7 +205,7 @@ bool GameDataManager::GetStageConfiguration(
 		{
 			return BattleUnitTemplate{
 				name, Team::Enemy, slotIndex,
-				L"indexunit.standing", L"indexunit", 4001,
+				L"indexunit.standing", L"indexunit", 1005,
 				{ 0, 0 }, { 0, 0 }, { 0, 0 },
 				indexUnitSprite, indexUnitBody, true
 			};
@@ -311,9 +311,9 @@ bool GameDataManager::GetStageConfiguration(
 			L"miris.standing", L"miris", 1102,
 			peteSprite, { 96, 108, 0, -18, 24, 0 });
 		addConfiguredAlly(3, usePeteInAllySlot3, L"맥심",
-			L"pete.standing", L"pete", 1, peteSprite, peteBody);
+			L"pete.standing", L"pete", 2002, peteSprite, peteBody);
 		addConfiguredAlly(4, useIndexInAllySlot4, L"에덴",
-			L"indexunit.standing", L"indexunit", 4001,
+			L"indexunit.standing", L"indexunit", 2003,
 			indexUnitSprite, indexUnitBody);
 	}
 	else if (preset == BattleStagePreset::XiaoAndMiris ||
@@ -323,9 +323,9 @@ bool GameDataManager::GetStageConfiguration(
 			L"miris.standing", L"miris", 1102,
 			peteSprite, { 96, 108, 0, -18, 24, 0 });
 		addConfiguredAlly(3, usePeteInAllySlot3, L"맥심",
-			L"pete.standing", L"pete", 1, peteSprite, peteBody);
+			L"pete.standing", L"pete", 2002, peteSprite, peteBody);
 		addConfiguredAlly(4, useIndexInAllySlot4, L"에덴",
-			L"indexunit.standing", L"indexunit", 4001,
+			L"indexunit.standing", L"indexunit", 2003,
 			indexUnitSprite, indexUnitBody);
 		addConfiguredAlly(5, useXiaoInAllySlot5, L"마리차",
 			L"xiaodistort.standing", L"xiaodistort", 1101,

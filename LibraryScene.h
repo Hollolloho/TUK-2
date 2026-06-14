@@ -73,8 +73,6 @@ class LibraryScene :public Scene {
 	void ToggleBossBook(int bookIndex);
 	bool IsBookEquipped(int bookIndex) const;
 	void DrawEquippedBookFrame(HDC hDC, int bookIndex) const;
-	void DrawLoadoutStatus(HDC hDC) const;
-
 public:
 	LibraryScene(SceneManager* manager, ResourceManager* resource);
 	~LibraryScene();

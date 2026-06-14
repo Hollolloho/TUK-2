@@ -62,6 +62,45 @@ void GameDataManager::LoadRatsPages()
 			{ SkillType::Attack, DiceFaceType::Slash, 1, 1 },
 			{ SkillType::Defence, DiceFaceType::Evade, 1, 2 },
 		});
+
+	// Upgraded Maxim (Ally Pete) versions
+	AddBattlePage(1501, L"더러운 타격", 2, BattlePageGroup::Rats,
+		{
+			{ SkillType::Attack, DiceFaceType::Hit, 3, 7 },
+			{ SkillType::Defence, DiceFaceType::Block, 1, 3 },
+		});
+
+	AddBattlePage(1502, L"내장 담기", 3, BattlePageGroup::Rats,
+		{
+			{ SkillType::Attack, DiceFaceType::Slash, 3, 6 },
+			{ SkillType::Attack, DiceFaceType::Slash, 3, 5 },
+			{ SkillType::Defence, DiceFaceType::Block, 1, 4 },
+		});
+
+	AddBattlePage(1503, L"물어뜯기", 1, BattlePageGroup::Rats,
+		{
+			{ SkillType::Attack, DiceFaceType::Slash, 1, 4 },
+			{ SkillType::Attack, DiceFaceType::Hit, 1, 4 },
+		});
+
+	AddBattlePage(1504, L"골목 돌파", 1, BattlePageGroup::Rats,
+		{
+			{ SkillType::Attack, DiceFaceType::Penetrate, 1, 8 },
+		});
+
+	AddBattlePage(1505, L"튀어", 1, BattlePageGroup::Rats,
+		{
+			{ SkillType::Defence, DiceFaceType::Evade, 1, 6 },
+			{ SkillType::Defence, DiceFaceType::Evade, 1, 6 },
+			{ SkillType::Attack, DiceFaceType::Slash, 1, 4 },
+		});
+
+	AddBattlePage(1506, L"쥐의 생존법", 2, BattlePageGroup::Rats,
+		{
+			{ SkillType::Defence, DiceFaceType::Block, 1, 6 },
+			{ SkillType::Attack, DiceFaceType::Slash, 3, 4 },
+			{ SkillType::Defence, DiceFaceType::Evade, 1, 7 },
+		});
 }
 
 void GameDataManager::LoadBlackSilencePages()
@@ -134,7 +173,7 @@ void GameDataManager::LoadXiaoPages()
 	AddBattlePage(3001, L"정면 돌파", 0, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Attack, DiceFaceType::Penetrate, 2, 7 },
-			{ SkillType::Attack, DiceFaceType::Penetrate, 3, 6 },
+			{ SkillType::Attack, DiceFaceType::Penetrate, 1, 2 },
 		});
 
 	AddBattlePage(3002, L"일점 찌르기", 0, BattlePageGroup::Xiao,
@@ -152,7 +191,7 @@ void GameDataManager::LoadXiaoPages()
 		{
 			{ SkillType::Attack, DiceFaceType::Slash, 5, 8 },
 			{ SkillType::Attack, DiceFaceType::Penetrate, 3, 7 },
-			{ SkillType::Attack, DiceFaceType::Slash, 4, 7 },
+			{ SkillType::Defence, DiceFaceType::Block, 4, 7 },
 			{ SkillType::Counter, DiceFaceType::Slash, 3, 7 },
 		});
 
@@ -197,13 +236,13 @@ void GameDataManager::LoadXiaoPages()
 			{ SkillType::Defence, DiceFaceType::Block, 4, 7 },
 		});
 
-	AddBattlePage(3022, L"격렬한 불꽃", 3, BattlePageGroup::Xiao,
+	AddBattlePage(3022, L"격렬한 불꽃", 1, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Attack, DiceFaceType::Slash, 3, 8 },
 			{ SkillType::Attack, DiceFaceType::Penetrate, 3, 7 },
 		});
 
-	AddBattlePage(3010, L"역린", 3, BattlePageGroup::Xiao,
+	AddBattlePage(3010, L"역린", 0, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Attack, DiceFaceType::Hit, 5, 5 },
 			{ SkillType::Attack, DiceFaceType::Penetrate, 4, 8 },
@@ -212,7 +251,7 @@ void GameDataManager::LoadXiaoPages()
 		{
 			{ SkillType::AreaAttack, DiceFaceType::Hit, 4, 8 },
 		}).areaAttackType = AreaAttackType::Individual;
-	AddBattlePage(3012, L"폐안", 2, BattlePageGroup::Xiao,
+	AddBattlePage(3012, L"폐안", 3, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Defence, DiceFaceType::Block, 6, 9 },
 			{ SkillType::Defence, DiceFaceType::Block, 5, 8 },
@@ -225,15 +264,15 @@ void GameDataManager::LoadXiaoPages()
 		});
 	AddBattlePage(3014, L"비희", 2, BattlePageGroup::Xiao,
 		{
-			{ SkillType::Defence, DiceFaceType::Evade, 4, 8 },
-			{ SkillType::Attack, DiceFaceType::Slash, 3, 8 },
+			{ SkillType::Attack, DiceFaceType::Slash, 7, 10 },
+			{ SkillType::Defence, DiceFaceType::Block, 4, 8 },
 		});
-	AddBattlePage(3015, L"애자", 3, BattlePageGroup::Xiao,
+	AddBattlePage(3015, L"애자", 4, BattlePageGroup::Xiao,
 		{
 			{ SkillType::AreaAttack, DiceFaceType::Hit, 4, 10 },
 			{ SkillType::AreaAttack, DiceFaceType::Hit, 4, 8 },
 		}).areaAttackType = AreaAttackType::Individual;
-	AddBattlePage(3016, L"금예", 3, BattlePageGroup::Xiao,
+	AddBattlePage(3016, L"금예", 4, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Attack, DiceFaceType::Penetrate, 15, 28 },
 		});
@@ -247,7 +286,7 @@ void GameDataManager::LoadXiaoPages()
 		{
 			{ SkillType::AreaAttack, DiceFaceType::Slash, 25, 30 },
 		}).areaAttackType = AreaAttackType::Summation;
-	AddBattlePage(3021, L"염룡권", 3, BattlePageGroup::Xiao,
+	AddBattlePage(3021, L"염룡권", 4, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Defence, DiceFaceType::Block, 3, 8 },
 			{ SkillType::Attack, DiceFaceType::Hit, 13, 28 },
@@ -262,7 +301,7 @@ void GameDataManager::LoadIndexPages()
 			{ SkillType::Attack, DiceFaceType::Slash, 2, 6 },
 		});
 
-	AddBattlePage(4002, L"기회 포착", 1, BattlePageGroup::Index,
+	AddBattlePage(4002, L"목표 포착", 1, BattlePageGroup::Index,
 		{
 			{ SkillType::Defence, DiceFaceType::Block, 2, 5 },
 			{ SkillType::Defence, DiceFaceType::Block, 2, 5 },
@@ -271,8 +310,8 @@ void GameDataManager::LoadIndexPages()
 
 	AddBattlePage(4003, L"수행자의 검", 1, BattlePageGroup::Index,
 		{
-			{ SkillType::Attack, DiceFaceType::Hit, 7, 11 },
-			{ SkillType::Attack, DiceFaceType::Hit, 7, 10 },
+			{ SkillType::Attack, DiceFaceType::Hit, 4, 8 },
+			{ SkillType::Attack, DiceFaceType::Hit, 4, 7 },
 		});
 
 	AddBattlePage(4004, L"지령이 향하는 곳", 2, BattlePageGroup::Index,

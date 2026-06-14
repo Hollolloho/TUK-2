@@ -161,7 +161,6 @@ void LibraryScene::Render(HDC hDC)
 		Renderer::DrawImage(hDC, skillPageImages[selectedBookIndex],skillPageDest);
 	}
 
-	DrawLoadoutStatus(hDC);
 }
 
 void LibraryScene::OnMouseDown(int x, int y)
@@ -299,44 +298,5 @@ void LibraryScene::DrawEquippedBookFrame(HDC hDC, int bookIndex) const
 	DeleteObject(pen);
 }
 
-void LibraryScene::DrawLoadoutStatus(HDC hDC) const
-{
-	const PlayerData* playerData = sceneManager->GetPlayerData();
-	if (playerData == nullptr)
-	{
-		return;
-	}
 
-	const CharacterData* sedric = playerData->GetCharacterById(2);
-	const CharacterData* maricha = playerData->GetCharacterById(5);
-	const bool sedricUsesMiris =
-		sedric != nullptr && sedric->corePage.id == 1102;
-	const bool marichaUsesXiao =
-		maricha != nullptr && maricha->corePage.id == 1101;
-
-	const std::wstring status =
-		L"더블클릭으로 변경\nSedric : " +
-		std::wstring(sedricUsesMiris ? L"미리스의 책장" : L"총류의 층 지정사서 책장") +
-		L"\nMaricha : " +
-		std::wstring(marichaUsesXiao ? L"샤오의 책장" : L"총류의 층 지정사서 책장");
-
-	RECT statusRt{ 1425, 780, 1845, 910 };
-	const int oldBkMode = SetBkMode(hDC, TRANSPARENT);
-	const COLORREF oldTextColor = SetTextColor(hDC, RGB(238, 205, 125));
-	HFONT font = CreateFont(
-		24, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
-		HANGUL_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-		ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Malgun Gothic");
-	HFONT oldFont = static_cast<HFONT>(SelectObject(hDC, font));
-	DrawText(
-		hDC,
-		status.c_str(),
-		-1,
-		&statusRt,
-		DT_LEFT | DT_TOP | DT_WORDBREAK);
-	SelectObject(hDC, oldFont);
-	DeleteObject(font);
-	SetTextColor(hDC, oldTextColor);
-	SetBkMode(hDC, oldBkMode);
-}
 

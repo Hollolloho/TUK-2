@@ -149,6 +149,10 @@ void SceneManager::Render(HDC hDC)
 
 void SceneManager::OnMouseDown(int x, int y)
 {
+    if (soundManager != nullptr && dynamic_cast<BattleScene*>(currentScene) == nullptr)
+    {
+        soundManager->Play(L"Asset\\Audio\\Ui_Click.ogg");
+    }
     if (settingOverlay != nullptr && settingOverlay->isVisible())
     {
         settingOverlay->OnMouseDown(x, y);
@@ -173,6 +177,10 @@ void SceneManager::OnMouseUp(int x, int y)
 
 void SceneManager::OnRightMouseDown(int x, int y)
 {
+    if (soundManager != nullptr && dynamic_cast<BattleScene*>(currentScene) == nullptr)
+    {
+        soundManager->Play(L"Asset\\Audio\\Ui_Cancel.ogg");
+    }
     if (currentScene != nullptr)
     {
         currentScene->OnRightMouseDown(x, y);

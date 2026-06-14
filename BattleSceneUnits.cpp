@@ -18,7 +18,11 @@ namespace
     {
         if (unit.enemyId == 4103) return 130.0f;
         if (unit.enemyId == 4101) return 112.0f;
-        if (unit.enemyId == 4102) return 108.0f;
+        if (unit.enemyId == 4102) return 96.0f;
+        if (unit.character.team == Team::Ally &&
+            (unit.character.corePage.id == 1101 ||
+                unit.character.corePage.id == 2102 ||
+                unit.character.corePage.id == 2103)) return 112.0f;
         if (unit.character.corePage.id == 2001) return 102.0f;
         return 96.0f;
     }
@@ -662,7 +666,8 @@ SpriteMetric BattleScene::GetMotionSpriteMetric(const BattleUnit& unit, CImage* 
         return MakeAlphaCroppedSpriteMetric(resourceManager, image, scale);
     }
 
-    if (unit.character.corePage.id >= 1101 && unit.character.corePage.id <= 1103)
+    if ((unit.character.corePage.id >= 1101 && unit.character.corePage.id <= 1103) ||
+        (unit.character.corePage.id >= 2101 && unit.character.corePage.id <= 2103))
     {
         RECT standingBounds = resourceManager->GetOpaqueBounds(unit.standingImage);
         if (standingBounds.right <= standingBounds.left ||
@@ -682,7 +687,9 @@ SpriteMetric BattleScene::GetMotionSpriteMetric(const BattleUnit& unit, CImage* 
             scale);
     }
 
-    if (unit.character.corePage.id == 4001)
+    if (unit.character.corePage.id == 4001 ||
+        unit.character.corePage.id == 1005 ||
+        unit.character.corePage.id == 2003)
     {
         constexpr float indexUnitScale = 96.0f / 415.0f;
         constexpr int anchorX = 597;
@@ -890,20 +897,22 @@ Vec2 BattleScene::ClampUnitPositionToBattleBounds(
     Vec2 position,
     CImage* image) const
 {
-    constexpr int horizontalMargin = 72;
+    constexpr int battleLeftWallX = 260;
+    constexpr int battleRightWallX = 1500;
+    constexpr int battleTopFloorY = 590;
+    constexpr int battleBottomFloorY = 760;
     RECT spriteRect = GetSpriteDrawRect(unit, image);
     int deltaX = position.x - unit.position.x;
     int projectedLeft = spriteRect.left + deltaX;
     int projectedRight = spriteRect.right + deltaX;
-    int safeLeft = backgroundRect.left + horizontalMargin;
-    int safeRight = backgroundRect.right - horizontalMargin;
+    int safeLeft = battleLeftWallX;
+    int safeRight = battleRightWallX;
 
     if (projectedRight - projectedLeft > safeRight - safeLeft)
     {
         position.x += (safeLeft + safeRight - projectedLeft - projectedRight) / 2;
-        return position;
     }
-    if (projectedLeft < safeLeft)
+    else if (projectedLeft < safeLeft)
     {
         position.x += safeLeft - projectedLeft;
     }
@@ -911,6 +920,7 @@ Vec2 BattleScene::ClampUnitPositionToBattleBounds(
     {
         position.x -= projectedRight - safeRight;
     }
+    position.y = std::clamp(position.y, battleTopFloorY, battleBottomFloorY);
     return position;
 }
 

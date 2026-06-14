@@ -1,4 +1,4 @@
-﻿#include "ResourceManager.h"
+#include "ResourceManager.h"
 
 #include <cwctype>
 #include "BattleDice.h"
@@ -123,7 +123,7 @@ CImage* ResourceManager::GetImage(const std::wstring& key)
 	// auto : imageMap.find(key)의 결과 타입을 컴파일러가 정해라
 	auto iter = imageMap.find(key);
 
-	// end는 끝이 아닌 못찾았다를 의미하는 위치
+	// end는 못찾았다를 의미하는 위치
 	// 찾지 못했으니 nullptr을 반환한다.
 	if (iter == imageMap.end())
 	{
@@ -227,12 +227,23 @@ const wchar_t* ResourceManager::GetBattleCardArtPath(const std::wstring& pageNam
 	if (name == L"화룡참") return L"Asset\\Shyao10.png";
 	if (name == L"협공") return L"Asset\\Shyao11.png";
 
+	if (name == L"휘몰아치기-애") return L"Asset\\Liu1_1.png";
+	if (name == L"염룡권") return L"Asset\\Liu1_2.png";
+	if (name == L"타오르는감정") return L"Asset\\Liu1_3.png";
+	if (name == L"불꽃의윤무") return L"Asset\\Liu1_4.png";
+	if (name == L"격렬한불꽃") return L"Asset\\Liu1_5.png";
+	if (name == L"일점찌르기") return L"Asset\\Liu1_6.png";
+	if (name == L"감정의격동") return L"Asset\\Liu2_1.png";
+	if (name == L"내면의열혈") return L"Asset\\Liu2_2.png";
+	if (name == L"정면돌파") return L"Asset\\Liu2_7.png";
+	if (name == L"전면전") return L"Asset\\Liu2_13.png";
+
 	if (name == L"지령이향하는곳") return L"Asset\\TheIndex1.png";
 	if (name == L"지령수행") return L"Asset\\TheIndex2.png";
 	if (name == L"처형") return L"Asset\\TheIndex3.png";
 	if (name == L"지령의뜻") return L"Asset\\TheIndex4.png";
 	if (name == L"믿음") return L"Asset\\TheIndex5.png";
-	if (name == L"기회포착") return L"Asset\\TheIndex6.png";
+	if (name == L"목표포착") return L"Asset\\TheIndex6.png";
 	if (name == L"수행자의검") return L"Asset\\TheIndex7.png";
 
 	if (name == L"물어뜯기") return L"Asset\\Rats1.png";
@@ -272,17 +283,35 @@ bool ResourceManager::HasRuntimeBattleCardArt(const std::wstring& pageName)
 		name == L"초도" || name == L"비희" || name == L"애자" ||
 		name == L"금예" || name == L"이문" || name == L"도철" ||
 		name == L"화룡참" || name == L"협공" ||
+		name == L"휘몰아치기-애" || name == L"염룡권" ||
+		name == L"타오르는감정" || name == L"불꽃의윤무" ||
+		name == L"격렬한불꽃" || name == L"일점찌르기" ||
+		name == L"감정의격동" || name == L"내면의열혈" ||
 		name == L"지령이향하는곳" || name == L"지령수행" ||
 		name == L"처형" || name == L"지령의뜻" || name == L"믿음" ||
-		name == L"기회포착" || name == L"수행자의검" ||
+		name == L"목표포착" || name == L"수행자의검" ||
+		name == L"정면돌파" ||
+		name == L"전면전" ||
 		name == L"물어뜯기" || name == L"쥐의생존법" ||
 		name == L"더러운타격" || name == L"내장담기" ||
 		name == L"골목돌파" || name == L"튀어" ||
 		GetBattleCardArtKey(pageName) != nullptr;
 }
 
-const wchar_t* ResourceManager::GetDiceFaceIconPath(DiceFaceType faceType)
+const wchar_t* ResourceManager::GetDiceFaceIconPath(DiceFaceType faceType, bool isCounter)
 {
+	if (isCounter)
+	{
+		switch (faceType)
+		{
+		case DiceFaceType::Slash: return L"Asset\\counterslash.png";
+		case DiceFaceType::Penetrate: return L"Asset\\counterpenetrate.png";
+		case DiceFaceType::Hit: return L"Asset\\counterhit.png";
+		case DiceFaceType::Block: return L"Asset\\counterblock.png";
+		case DiceFaceType::Evade: return L"Asset\\counterevade.png";
+		default: return nullptr;
+		}
+	}
 	switch (faceType)
 	{
 	case DiceFaceType::Slash: return L"Asset\\slash.png";
@@ -340,7 +369,7 @@ void ResourceManager::LoadAll()
 	LoadPng(L"baseSkillPage.bg", L"image\\Library\\baseSkillPage.png");
 	LoadPng(L"peteSkillPage.bg", L"image\\Library\\peteSkillPage.png");
 	LoadPng(L"gumjiSkillPage.bg", L"image\\Library\\gumjiSkillPage.png");
-	LoadPng(L"mirisSkillPage.bg", L"image\\Library\\mirisSkillPage.png");
+	LoadPng(L"mirisSkillPage.bg", L"image\\Library\\MirisBookSkillPage.png");
 	LoadPng(L"xiaoSkillPage.bg", L"image\\Library\\xiaoSkillPage.png");
 	LoadPng(L"silenceSkillPage.bg", L"image\\Library\\blackSilenceSkillPage.png");
 
@@ -516,6 +545,7 @@ void ResourceManager::LoadAll()
 	LoadPng(L"ui.battlepage.enemy", L"Asset\\enemybattlepageui.png");
 	LoadPng(L"ui.battlecard.detail", L"Asset\\battlecardui.png");
 	LoadPng(L"ui.battlecard.base", L"Asset\\battlecarduibase.png");
+	LoadPng(L"ui.blacksilence.unused", L"Asset\\blacksilence.png");
 	LoadPng(L"ui.battlecard.art.basic1", L"Asset\\Basic1.png");
 	LoadPng(L"ui.battlecard.art.basic2", L"Asset\\Basic2.png");
 	LoadPng(L"ui.battlecard.art.basic3", L"Asset\\Basic3.png");
@@ -540,7 +570,7 @@ void ResourceManager::LoadAll()
 	LoadPng(L"처형", L"Asset\\TheIndex3.png");
 	LoadPng(L"지령의 뜻", L"Asset\\TheIndex4.png");
 	LoadPng(L"믿음", L"Asset\\TheIndex5.png");
-	LoadPng(L"기회 포착", L"Asset\\TheIndex6.png");
+	LoadPng(L"목표 포착", L"Asset\\TheIndex6.png");
 	LoadPng(L"수행자의 검", L"Asset\\TheIndex7.png");
 	LoadPng(L"ui.hpbase.ally", L"Asset\\hpbaseally.png");
 	LoadPng(L"ui.hpbase.enemy", L"Asset\\hpbaseenemy.png");
@@ -556,6 +586,11 @@ void ResourceManager::LoadAll()
 	LoadPng(L"icon.hit", L"Asset\\hit.png");
 	LoadPng(L"icon.guard", L"Asset\\guard.png");
 	LoadPng(L"icon.evade", L"Asset\\evade.png");
+	LoadPng(L"icon.counterslash", L"Asset\\counterslash.png");
+	LoadPng(L"icon.counterpenetrate", L"Asset\\counterpenetrate.png");
+	LoadPng(L"icon.counterhit", L"Asset\\counterhit.png");
+	LoadPng(L"icon.counterblock", L"Asset\\counterblock.png");
+	LoadPng(L"icon.counterevade", L"Asset\\counterevade.png");
 
 }
 

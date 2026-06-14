@@ -3,6 +3,7 @@
 #include "SceneManager.h"
 #include "PlayerData.h"
 #include "Renderer.h"
+#include "SoundManager.h"
 
 PlacementScene::PlacementScene(SceneManager* manager, ResourceManager* resource)
     : sceneManager(manager), resourceManager(resource)
@@ -379,6 +380,10 @@ void PlacementScene::OnMouseUp(int x, int y)
 
     if (startButton != nullptr && startButton->ConsumeClick())
     {
+        if (sceneManager->GetSoundManager() != nullptr)
+        {
+            sceneManager->GetSoundManager()->Play(L"Asset\\Audio\\Ui_Invite.ogg");
+        }
         sceneManager->ChangeScene(SceneType::Battle);
         return;
     }

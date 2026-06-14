@@ -2,6 +2,7 @@
 #include "ResourceManager.h"
 #include "SceneManager.h"
 #include "Renderer.h"
+#include "SoundManager.h"
 
 InvitationScene::InvitationScene(SceneManager* manager, ResourceManager* resource)
 	: sceneManager(manager), resourceManager(resource)
@@ -165,6 +166,10 @@ void InvitationScene::OnMouseUp(int x, int y)
 	if (sentInvitation != nullptr && sentInvitation->ConsumeClick())
 	{
 		if (selectedIndex < 0) return;
+		if (sceneManager->GetSoundManager() != nullptr)
+		{
+			sceneManager->GetSoundManager()->Play(L"Asset\\Audio\\Ui_Invite.ogg");
+		}
 
 		switch (selectedIndex)
 		{

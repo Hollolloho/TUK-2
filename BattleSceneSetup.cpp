@@ -4,6 +4,7 @@
 #include "ResourceManager.h"
 #include "GameDataManager.h"
 #include "PlayerData.h"
+#include "SoundManager.h"
 
 #include <algorithm>
 #include <random>
@@ -36,7 +37,7 @@ void BattleScene::SetupStage()
     std::vector<BattleUnitTemplate> allyTemplates;
     const BattleStagePreset configurationPreset =
         stagePreset == BattleStagePreset::XiaoEgo &&
-            xiaoPhase == XiaoBattlePhase::Phase1_XiaoAndMiris
+        xiaoPhase == XiaoBattlePhase::Phase1_XiaoAndMiris
         ? BattleStagePreset::XiaoAndMiris
         : stagePreset;
     gameDataManager->GetStageConfiguration(
@@ -55,28 +56,46 @@ void BattleScene::SetupStage()
         {
             if (allyTemplate.slotIndex == 2 && sedric != nullptr)
             {
-                allyTemplate.name = sedric->name;
+                allyTemplate.name = L"세드릭";
                 if (sedric->corePage.id == 1102)
                 {
                     allyTemplate.imageKey = L"miris.standing";
                     allyTemplate.imagePrefix = L"miris";
-                    allyTemplate.corePageId = 1102;
+                    allyTemplate.corePageId = 2101;
                     allyTemplate.standingSprite = {
                         { 440, 405, 600, 599 }, 79, 96, 40, 96 };
                     allyTemplate.bodyMetric = { 96, 108, 0, -18, 24, 0 };
                 }
+                else
+                {
+                    allyTemplate.imageKey = L"ketherlibrarian.standing";
+                    allyTemplate.imagePrefix = L"ketherlibrarian";
+                    allyTemplate.corePageId = 1;
+                    allyTemplate.standingSprite = {
+                        { 440, 405, 600, 599 }, 79, 96, 40, 96 };
+                    allyTemplate.bodyMetric = { 88, 96, 0, -18, 24, 0 };
+                }
             }
             else if (allyTemplate.slotIndex == 5 && maricha != nullptr)
             {
-                allyTemplate.name = maricha->name;
+                allyTemplate.name = L"마리차";
                 if (maricha->corePage.id == 1101)
                 {
                     allyTemplate.imageKey = L"xiaodistort.standing";
                     allyTemplate.imagePrefix = L"xiaodistort";
-                    allyTemplate.corePageId = 1101;
+                    allyTemplate.corePageId = 2102;
                     allyTemplate.standingSprite = {
                         { 440, 405, 600, 599 }, 79, 96, 40, 96 };
                     allyTemplate.bodyMetric = { 96, 112, 0, -18, 24, 0 };
+                }
+                else
+                {
+                    allyTemplate.imageKey = L"ketherlibrarian.standing";
+                    allyTemplate.imagePrefix = L"ketherlibrarian";
+                    allyTemplate.corePageId = 1;
+                    allyTemplate.standingSprite = {
+                        { 440, 405, 600, 599 }, 79, 96, 40, 96 };
+                    allyTemplate.bodyMetric = { 88, 96, 0, -18, 24, 0 };
                 }
             }
         }
@@ -176,7 +195,11 @@ BattleUnit BattleScene::CreateUnit(const BattleUnitTemplate& unitTemplate)
         unit.character.corePage.speedMax = enemyProfile.speedMax;
         unit.character.corePage.resistance = enemyProfile.resistance;
     }
-    if (character.corePage.id == 2001)
+    if (character.corePage.id == 2001 ||
+        (unitTemplate.team == Team::Ally &&
+            (character.corePage.id == 2101 ||
+                character.corePage.id == 2102 ||
+                character.corePage.id == 2103)))
     {
         unit.maxLight = 4;
         unit.light = 4;
@@ -187,6 +210,13 @@ BattleUnit BattleScene::CreateUnit(const BattleUnitTemplate& unitTemplate)
     unit.homePosition = unit.position;
     unit.targetPosition = unit.position;
     unit.speedDiceOffset = unitTemplate.speedDiceOffset;
+    if (unitTemplate.team == Team::Ally &&
+        (character.corePage.id == 1101 ||
+            character.corePage.id == 2102 ||
+            character.corePage.id == 2103))
+    {
+        unit.speedDiceOffset.y += 38;
+    }
     unit.spriteAnchorOffset = unitTemplate.spriteAnchorOffset;
     unit.lightPipOffset = unitTemplate.lightPipOffset;
     unit.standingSprite = unitTemplate.standingSprite;
@@ -208,6 +238,14 @@ BattleUnit BattleScene::CreateUnit(const BattleUnitTemplate& unitTemplate)
     {
         unit.blackSilenceMotionImages[15] = resourceManager->GetImage(L"xiaoego.special");
     }
+    unit.position = ClampUnitPositionToBattleBounds(
+        unit,
+        unit.position,
+        unit.standingImage);
+    unit.worldX = unit.position.x;
+    unit.worldY = unit.position.y;
+    unit.homePosition = unit.position;
+    unit.targetPosition = unit.position;
 
     for (const SkillData& skill : character.corePage.skills)
     {
@@ -238,11 +276,11 @@ Vec2 BattleScene::GetSlotPosition(Team team, int slotIndex) const
 
     static const Vec2 allySlots[5] =
     {
-        { 1536, 720 },
-        { 1370, 670 },
-        { 1370, 805 },
-        { 1680, 670 },
-        { 1680, 805 },
+        { 1335, 670 },
+        { 1185, 610 },
+        { 1185, 735 },
+        { 1480, 610 },
+        { 1480, 735 },
     };
 
     int index = slotIndex - 1;
@@ -456,27 +494,57 @@ void BattleScene::AssignEnemyBattlePages()
             const int assignmentCount = (std::min)(
                 (int)enemy.speedDiceSlots.size(),
                 (int)pattern.size());
+            int enemyTargetUnitIdx = -1;
             for (int slotIndex = 0; slotIndex < assignmentCount; ++slotIndex)
             {
                 SkillData* skill = gameDataManager->GetSkill(pattern[slotIndex]);
-                if (skill == nullptr || focusTargetUnitIndex < 0)
+                if (skill == nullptr)
                 {
                     continue;
                 }
+
+                int targetUnitIdx = -1;
+                int targetDiceIdx = 0;
+                if (stagePreset == BattleStagePreset::IndexProselytes)
+                {
+                    targetUnitIdx = focusTargetUnitIndex;
+                    targetDiceIdx = focusTargetDiceIndex;
+                }
+                else if (!livingAllyIndexes.empty())
+                {
+                    std::uniform_int_distribution<int> dist(0, (int)livingAllyIndexes.size() - 1);
+                    targetUnitIdx = livingAllyIndexes[dist(generator)];
+                    int diceCount = (int)allies[targetUnitIdx].speedDiceSlots.size();
+                    if (diceCount > 1)
+                    {
+                        std::uniform_int_distribution<int> diceDist(0, diceCount - 1);
+                        targetDiceIdx = diceDist(generator);
+                    }
+                }
+
+                if (targetUnitIdx < 0)
+                {
+                    continue;
+                }
+
                 SpeedDiceSlot& slot = enemy.speedDiceSlots[slotIndex];
                 slot.battlePageId = skill->id;
                 slot.equippedPage = gameDataManager->CreateBattlePage(*skill);
                 slot.hasPage = true;
                 slot.isEnemyIntent = true;
-                slot.targetUnitIndex = focusTargetUnitIndex;
-                slot.targetDiceIndex = focusTargetDiceIndex;
+                slot.targetUnitIndex = targetUnitIdx;
+                slot.targetDiceIndex = targetDiceIdx;
                 slot.hasTarget = true;
+                if (slotIndex == 0)
+                {
+                    enemyTargetUnitIdx = targetUnitIdx;
+                }
                 if (skill->id == 3019)
                 {
                     lastXiaoTaotieTurn = xiaoPhaseTurn;
                 }
             }
-            enemy.targetUnitIndex = focusTargetUnitIndex;
+            enemy.targetUnitIndex = enemyTargetUnitIdx >= 0 ? enemyTargetUnitIdx : focusTargetUnitIndex;
             continue;
         }
 
@@ -529,7 +597,31 @@ void BattleScene::AssignEnemyBattlePages()
 
         for (SpeedDiceSlot& slot : enemy.speedDiceSlots)
         {
-            if (slot.speedValue <= 0 || availablePages.empty() || focusTargetUnitIndex < 0)
+            if (slot.speedValue <= 0 || availablePages.empty())
+            {
+                continue;
+            }
+
+            int targetUnitIdx = -1;
+            int targetDiceIdx = 0;
+            if (stagePreset == BattleStagePreset::IndexProselytes)
+            {
+                targetUnitIdx = focusTargetUnitIndex;
+                targetDiceIdx = focusTargetDiceIndex;
+            }
+            else if (!livingAllyIndexes.empty())
+            {
+                std::uniform_int_distribution<int> dist(0, (int)livingAllyIndexes.size() - 1);
+                targetUnitIdx = livingAllyIndexes[dist(generator)];
+                int diceCount = (int)allies[targetUnitIdx].speedDiceSlots.size();
+                if (diceCount > 1)
+                {
+                    std::uniform_int_distribution<int> diceDist(0, diceCount - 1);
+                    targetDiceIdx = diceDist(generator);
+                }
+            }
+
+            if (targetUnitIdx < 0)
             {
                 continue;
             }
@@ -568,15 +660,15 @@ void BattleScene::AssignEnemyBattlePages()
             }
             enemy.hand.erase(enemy.hand.begin() + pageIndex);
             enemy.equippedPageIndex = -1;
-            enemy.targetUnitIndex = focusTargetUnitIndex;
+            enemy.targetUnitIndex = targetUnitIdx;
 
             slot.handPageIndex = -1;
             slot.battlePageId = selectedPage.id;
             slot.equippedPage = selectedPage;
             slot.hasPage = true;
             slot.isEnemyIntent = true;
-            slot.targetUnitIndex = focusTargetUnitIndex;
-            slot.targetDiceIndex = focusTargetDiceIndex;
+            slot.targetUnitIndex = targetUnitIdx;
+            slot.targetDiceIndex = targetDiceIdx;
             slot.hasTarget = true;
         }
     }
@@ -798,6 +890,11 @@ void BattleScene::StartXiaoPhase2Transition()
     }
 
     xiaoTransitioning = true;
+    if (sceneManager->GetSoundManager() != nullptr)
+    {
+        sceneManager->GetSoundManager()->Play(
+            L"Asset\\Audio\\Ch6_Xiao_MapChange.ogg");
+    }
     isActOverlayBlocking = true;
     isClashAnimating = false;
     isReturningToHome = false;
@@ -811,7 +908,10 @@ void BattleScene::StartXiaoPhase2Transition()
 
     for (BattleUnit& ally : allies)
     {
-        ally.position = GetSlotPosition(Team::Ally, ally.character.id);
+        ally.position = ClampUnitPositionToBattleBounds(
+            ally,
+            GetSlotPosition(Team::Ally, ally.character.id),
+            GetMotionImage(ally));
         ally.worldX = ally.position.x;
         ally.worldY = ally.position.y;
         ally.homePosition = ally.position;

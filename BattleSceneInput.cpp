@@ -1,5 +1,7 @@
 #include "BattleScene.h"
 #include "SceneManager.h"
+#include "GameDataManager.h"
+#include "SkillData.h"
 
 #include <algorithm>
 
@@ -221,19 +223,15 @@ void BattleScene::OnKeyDown(WPARAM key)
         return;
     }
 
-    if (key >= VK_F1 && key <= VK_F4)
+    if (key >= VK_F1 && key <= VK_F3)
     {
         stagePreset = static_cast<BattleStagePreset>(
             static_cast<int>(BattleStagePreset::Rats) + (int)(key - VK_F1));
-        if (key == VK_F4)
-        {
-            xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
-        }
         SetupStage();
         return;
     }
 
-    if (key == VK_F5)
+    if (key == VK_F4)
     {
         stagePreset = BattleStagePreset::XiaoEgo;
         xiaoPhase = XiaoBattlePhase::Phase1_XiaoAndMiris;
@@ -242,9 +240,97 @@ void BattleScene::OnKeyDown(WPARAM key)
         return;
     }
 
+    if (key == VK_F5)
+    {
+        BattleUnit* blackSilence = nullptr;
+        for (BattleUnit& ally : allies)
+        {
+            if (!ally.IsDead() && ally.character.corePage.id == 2001)
+            {
+                blackSilence = &ally;
+                break;
+            }
+        }
+        if (blackSilence == nullptr)
+        {
+            battleLog = L"Cheat: Black Silence ally not found.";
+            return;
+        }
+
+        const bool alreadyAvailable =
+            std::any_of(
+                blackSilence->hand.begin(),
+                blackSilence->hand.end(),
+                [](const BattlePage& page) { return page.id == 2010; }) ||
+            std::any_of(
+                blackSilence->speedDiceSlots.begin(),
+                blackSilence->speedDiceSlots.end(),
+                [](const SpeedDiceSlot& slot)
+                {
+                    return slot.hasPage && slot.equippedPage.id == 2010;
+                });
+        if (!alreadyAvailable)
+        {
+            SkillData* furioso =
+                sceneManager->GetGameDataManager()->GetSkill(2010);
+            if (furioso != nullptr)
+            {
+                blackSilence->hand.push_back(
+                    sceneManager->GetGameDataManager()->CreateBattlePage(*furioso));
+            }
+        }
+        battleLog = L"Cheat: Furioso is available.";
+        return;
+    }
+
     if (key == VK_F6)
     {
         StartXiaoTaotieCinematic();
+        return;
+    }
+
+    if (key == VK_F7)
+    {
+        cheatModeEnabled = !cheatModeEnabled;
+        for (BattleUnit& ally : allies)
+        {
+            ally.cheatInvincible = cheatModeEnabled;
+            if (cheatModeEnabled)
+            {
+                ally.hp = ally.maxHp;
+                ally.stagger = ally.maxStagger;
+                ally.staggeredTurns = 0;
+                ally.light = ally.maxLight;
+            }
+        }
+        battleLog = cheatModeEnabled
+            ? L"Cheat mode ON: infinite light and ally invincibility."
+            : L"Cheat mode OFF.";
+        return;
+    }
+
+    if (key == VK_F8)
+    {
+        if ((stagePreset == BattleStagePreset::XiaoAndMiris || stagePreset == BattleStagePreset::XiaoEgo) &&
+            xiaoPhase != XiaoBattlePhase::Phase2_XiaoEgo)
+        {
+            StartXiaoPhase2Transition();
+            battleLog = L"Cheat: advanced to Xiao E.G.O phase.";
+            return;
+        }
+
+        phase = BattlePhase::Victory;
+        viewState = BattleViewState::Planning;
+        isClashAnimating = false;
+        isReturningToHome = false;
+        activeActionValid = false;
+        actionQueue.clear();
+        actOverlayType = ActOverlayType::Victory;
+        actOverlayTimer = 0.0f;
+        isActOverlayBlocking = true;
+        HideSpeedDicePagePopup();
+        battleLog = L"Cheat: instant victory.";
+        QueueBattleSound(BattleSoundCue::Victory);
         return;
     }
 
@@ -275,34 +361,49 @@ void BattleScene::OnKeyDown(WPARAM key)
 
 int BattleScene::HitTestHandCard(const BattleUnit& unit, int x, int y) const
 {
-    const int cardWidth = 150;
-    const int cardHeight = 199;
-    int cardGap = -22;
-    const int maxHandWidth = 880;
-    if ((int)unit.hand.size() > 1)
-    {
-        int neededWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-        if (neededWidth > maxHandWidth)
-        {
-            cardGap = (maxHandWidth - (int)unit.hand.size() * cardWidth) / ((int)unit.hand.size() - 1);
-        }
-    }
-
-    int totalWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-    int startX = (backgroundRect.right - totalWidth) / 2;
-    int startY = backgroundRect.bottom - cardHeight - 18;
-
     for (int i = (int)unit.hand.size() - 1; i >= 0; --i)
     {
-        int cardX = startX + i * (cardWidth + cardGap);
-        int cardY = startY + (i % 2 == 1 ? 10 : 0);
-        RECT cardRect = { cardX, cardY, cardX + cardWidth, cardY + cardHeight };
+        RECT cardRect = GetHandCardRect(unit, i);
         if (IsPointInRect(x, y, cardRect))
         {
             return i;
         }
     }
     return -1;
+}
+
+RECT BattleScene::GetHandCardRect(const BattleUnit& unit, int cardIndex) const
+{
+    constexpr int cardWidth = 150;
+    constexpr int cardHeight = 199;
+    constexpr int defaultCardGap = -22;
+    constexpr int maxHandWidth = 880;
+    constexpr int handHoverPushX = 190;
+
+    int cardGap = defaultCardGap;
+    if ((int)unit.hand.size() > 1)
+    {
+        int neededWidth = (int)unit.hand.size() * cardWidth +
+            ((int)unit.hand.size() - 1) * cardGap;
+        if (neededWidth > maxHandWidth)
+        {
+            cardGap =
+                (maxHandWidth - (int)unit.hand.size() * cardWidth) /
+                ((int)unit.hand.size() - 1);
+        }
+    }
+
+    int totalWidth = (int)unit.hand.size() * cardWidth +
+        ((int)unit.hand.size() - 1) * cardGap;
+    int cardX = (backgroundRect.right - totalWidth) / 2 +
+        cardIndex * (cardWidth + cardGap);
+    if (hoveredCardIndex >= 0 && cardIndex > hoveredCardIndex)
+    {
+        cardX += handHoverPushX;
+    }
+    int cardY = backgroundRect.bottom - cardHeight - 18 +
+        (cardIndex % 2 == 1 ? 10 : 0);
+    return { cardX, cardY, cardX + cardWidth, cardY + cardHeight };
 }
 
 bool BattleScene::TrySelectCard(int x, int y)
@@ -322,35 +423,12 @@ bool BattleScene::TrySelectCard(int x, int y)
         battleLog = L"Cannot act while staggered.";
         return false;
     }
-    int cardWidth = 150;
-    int cardHeight = 199;
-    int cardGap = -22;
-    int maxHandWidth = 880;
-    if ((int)unit.hand.size() > 1)
-    {
-        int neededWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-        if (neededWidth > maxHandWidth)
-        {
-            cardGap = (maxHandWidth - (int)unit.hand.size() * cardWidth) / ((int)unit.hand.size() - 1);
-        }
-    }
-
-    int totalWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-    int startX = (backgroundRect.right - totalWidth) / 2;
-    int startY = backgroundRect.bottom - cardHeight - 18;
-
     for (int i = (int)unit.hand.size() - 1; i >= 0; --i)
     {
-        int cardX = startX + i * (cardWidth + cardGap);
-        int cardY = startY;
-        if (i % 2 == 1)
+        RECT cardRect = GetHandCardRect(unit, i);
+        if (IsPointInRect(x, y, cardRect))
         {
-            cardY += 10;
-        }
-
-        if (x >= cardX && x <= cardX + cardWidth && y >= cardY && y <= cardY + cardHeight)
-        {
-            if (unit.light < unit.hand[i].cost)
+            if (!cheatModeEnabled && unit.light < unit.hand[i].cost)
             {
                 battleLog = L"Not enough light.";
                 return true;

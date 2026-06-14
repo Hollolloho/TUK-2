@@ -113,6 +113,10 @@ void BattleUnit::InitFromCharacter(const CharacterData& characterData)
 
 void BattleUnit::TakeDamage(int damage)
 {
+    if (cheatInvincible)
+    {
+        return;
+    }
     int fixedDamage = damage > 0 ? damage : 0;
     hp -= fixedDamage;
     if (hp < 0)
@@ -457,5 +461,5 @@ bool BattleUnit::IsVisibleOnField() const
 
 bool BattleUnit::IsStaggered() const
 {
-    return stagger <= 0;
+    return stagger <= 0 || staggeredTurns > 0;
 }

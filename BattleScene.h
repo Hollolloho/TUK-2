@@ -88,6 +88,7 @@ struct BattleCinematic
     bool started = false;
     bool playing = false;
     bool damageApplied = false;
+    bool transitionApplied = false;
     float elapsed = 0.0f;
     float duration = 4.0f;
     int fps = 30;
@@ -125,6 +126,7 @@ struct FuriosoCinematic
     float timer = 0.0f;
     FuriosoStep step = FuriosoStep::Prepare;
     bool playedStep[32]{};
+    int lockedFootY = 0;
     Vec2 stepStartPosition{};
     Vec2 stepEndPosition{};
 };
@@ -291,6 +293,7 @@ private:
     int xiaoPhaseTurn = 0;
     int lastXiaoTaotieTurn = -100;
     bool xiaoTransitioning = false;
+    bool cheatModeEnabled = false;
 
     void SetupStage();
     void StartXiaoPhase2Transition();
@@ -418,8 +421,8 @@ private:
     void DrawActOverlay(HDC hdc);
     void DrawClashOverlay(HDC hdc);
     void DrawBattlePagePopup(HDC hdc, const BattleUnit& unit, const BattlePage& page, int diceCursor, int roll, bool leftSide);
-    void DrawFaceIcon(HDC hdc, DiceFaceType faceType, const RECT& rect);
-    CImage* GetFaceIcon(DiceFaceType faceType) const;
+    void DrawFaceIcon(HDC hdc, DiceFaceType faceType, const RECT& rect, bool isCounter = false);
+    CImage* GetFaceIcon(DiceFaceType faceType, bool isCounter = false) const;
     void DrawDamagePopup(HDC hdc, const BattleUnit& unit, int damage);
     void DrawStaggerPopup(HDC hdc);
     void DrawImpactLines(HDC hdc, const BattleUnit& actor, const BattleUnit& target);
@@ -433,7 +436,13 @@ private:
     void DrawSelectedAllyPage(HDC hdc);
     void DrawSpeedDicePagePopup(HDC hdc);
     void DrawHand(HDC hdc, const BattleUnit& unit);
-    void DrawBattlePageCard(HDC hdc, const BattlePage& page, int x, int y, int index);
+    void DrawBattlePageCard(
+        HDC hdc,
+        const BattlePage& page,
+        int x,
+        int y,
+        int index,
+        const BattleUnit* owner = nullptr);
     void DrawHoveredCardDetails(HDC hdc, const BattleUnit& unit);
     void DrawRuntimeBattleCard(
         HDC hdc,
@@ -441,8 +450,10 @@ private:
         const BattlePage& page,
         bool detailed,
         float rotationDegrees = -11.0f,
-        bool cacheOnly = false);
+        bool cacheOnly = false,
+        const BattleUnit* owner = nullptr);
     int HitTestHandCard(const BattleUnit& unit, int x, int y) const;
+    RECT GetHandCardRect(const BattleUnit& unit, int cardIndex) const;
     void DrawClashButton(HDC hdc);
     void DrawBar(HDC hdc, const RECT& rect, int value, int maxValue, COLORREF fillColor, COLORREF backColor);
     bool IsPointInRect(int x, int y, const RECT& rect) const;

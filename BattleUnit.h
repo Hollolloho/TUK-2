@@ -134,6 +134,7 @@ struct BattleUnit
     int pendingBleed = 0;
     int pendingVulnerable = 0;
     bool reverseScaleTriggeredThisScene = false;
+    bool cheatInvincible = false;
     std::set<int> usedBlackSilencePageIds;
     int hp = 0;
     int maxHp = 0;

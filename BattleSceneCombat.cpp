@@ -401,6 +401,10 @@ void BattleScene::StartNextAction()
                     return;
                 }
 
+                unit.homePosition = ClampUnitPositionToBattleBounds(
+                    unit,
+                    unit.homePosition,
+                    GetMotionImage(unit));
                 const Vec2 start = unit.position;
                 const Vec2 end = unit.homePosition;
                 static std::mt19937 returnEffectGenerator(std::random_device{}());
@@ -628,13 +632,16 @@ void BattleScene::StartNextAction()
     if (activeAction.actorIsAlly)
     {
         int cost = activeAction.actorPageRuntime.cost;
-        if (actor->light < cost)
+        if (!cheatModeEnabled && actor->light < cost)
         {
             battleLog = L"Not enough light.";
             StartNextAction();
             return;
         }
-        actor->light -= cost;
+        if (!cheatModeEnabled)
+        {
+            actor->light -= cost;
+        }
     }
 
     activeActionValid = true;
@@ -772,6 +779,18 @@ const std::vector<BattlePageEffect>& BattleScene::GetBattlePageEffects(
         { 1003, { { BattlePageEffectTrigger::OnHit,
                     BattlePageEffectKind::ApplyBleed, 1, true } } },
         { 1006, { { BattlePageEffectTrigger::SceneStart,
+                    BattlePageEffectKind::RecoverLight, 1, false } } },
+        { 1501, { { BattlePageEffectTrigger::OnClashWin,
+                    BattlePageEffectKind::ApplyBleed, 2, true } } },
+        { 1502, { { BattlePageEffectTrigger::OnHit,
+                    BattlePageEffectKind::ApplyBleed, 1, true } } },
+        { 1503, { { BattlePageEffectTrigger::OnHit,
+                    BattlePageEffectKind::ApplyBleed, 1, true } } },
+        { 1504, { { BattlePageEffectTrigger::OnHit,
+                    BattlePageEffectKind::ApplyBleed, 1, true } } },
+        { 1506, { { BattlePageEffectTrigger::OnHit,
+                    BattlePageEffectKind::ApplyBleed, 1, true },
+                  { BattlePageEffectTrigger::SceneStart,
                     BattlePageEffectKind::RecoverLight, 1, false } } },
         { 2003, { { BattlePageEffectTrigger::OnHit,
                     BattlePageEffectKind::RecoverStagger, 5, false } } },

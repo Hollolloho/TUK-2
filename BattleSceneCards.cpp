@@ -1,4 +1,4 @@
-﻿#include "BattleScene.h"
+#include "BattleScene.h"
 #include "ResourceManager.h"
 #include "Renderer.h"
 
@@ -156,7 +156,7 @@ void BattleScene::DrawBattlePagePopup(
             queuedX + queuedIconSize,
             queuedY + queuedIconSize
         };
-        DrawFaceIcon(hdc, queuedDice.faceType, queuedIconRect);
+        DrawFaceIcon(hdc, queuedDice.faceType, queuedIconRect, queuedDice.IsCounter());
 
         queuedX += isAllyPage
             ? queuedIconSize + queuedGap
@@ -170,7 +170,7 @@ void BattleScene::DrawBattlePagePopup(
     }
     else
     {
-        DrawFaceIcon(hdc, currentDice.faceType, combatDieRect);
+        DrawFaceIcon(hdc, currentDice.faceType, combatDieRect, currentDice.IsCounter());
     }
 
     SelectObject(hdc, oldFont);
@@ -179,10 +179,10 @@ void BattleScene::DrawBattlePagePopup(
     SetTextColor(hdc, RGB(0, 0, 0));
 }
 
-void BattleScene::DrawFaceIcon(HDC hdc, DiceFaceType faceType, const RECT& rect)
+void BattleScene::DrawFaceIcon(HDC hdc, DiceFaceType faceType, const RECT& rect, bool isCounter)
 {
-    CImage* icon = GetFaceIcon(faceType);
-    const wchar_t* iconPath = ResourceManager::GetDiceFaceIconPath(faceType);
+    CImage* icon = GetFaceIcon(faceType, isCounter);
+    const wchar_t* iconPath = ResourceManager::GetDiceFaceIconPath(faceType, isCounter);
     if (icon == nullptr || icon->IsNull() || iconPath == nullptr)
     {
         return;
@@ -231,8 +231,26 @@ void BattleScene::DrawFaceIcon(HDC hdc, DiceFaceType faceType, const RECT& rect)
     RestoreDC(hdc, savedDc);
 }
 
-CImage* BattleScene::GetFaceIcon(DiceFaceType faceType) const
+CImage* BattleScene::GetFaceIcon(DiceFaceType faceType, bool isCounter) const
 {
+    if (isCounter)
+    {
+        switch (faceType)
+        {
+        case DiceFaceType::Slash:
+            return resourceManager->GetImage(L"icon.counterslash");
+        case DiceFaceType::Penetrate:
+            return resourceManager->GetImage(L"icon.counterpenetrate");
+        case DiceFaceType::Hit:
+            return resourceManager->GetImage(L"icon.counterhit");
+        case DiceFaceType::Block:
+            return resourceManager->GetImage(L"icon.counterblock");
+        case DiceFaceType::Evade:
+            return resourceManager->GetImage(L"icon.counterevade");
+        default:
+            return nullptr;
+        }
+    }
     switch (faceType)
     {
     case DiceFaceType::Slash:
@@ -319,7 +337,7 @@ void BattleScene::DrawSelectedAllyPage(HDC hdc)
     top = std::clamp(top, (int)backgroundRect.top + 110, (int)backgroundRect.bottom - height - 18);
 
     RECT detailRect = { left, top, left + width, top + height };
-    DrawRuntimeBattleCard(hdc, detailRect, slot->equippedPage, true, 0.0f);
+    DrawRuntimeBattleCard(hdc, detailRect, slot->equippedPage, true, 0.0f, false, &ally);
 }
 
 void BattleScene::DrawSpeedDicePagePopup(HDC hdc)
@@ -372,58 +390,33 @@ void BattleScene::DrawSpeedDicePagePopup(HDC hdc)
     top = std::clamp(top, (int)backgroundRect.top + 110, (int)backgroundRect.bottom - height - 18);
 
     RECT detailRect = { left, top, left + width, top + height };
-    DrawRuntimeBattleCard(hdc, detailRect, *page, true, 0.0f);
+    DrawRuntimeBattleCard(hdc, detailRect, *page, true, 0.0f, false, unit);
 }
 
 void BattleScene::DrawHand(HDC hdc, const BattleUnit& unit)
 {
-    int cardWidth = 150;
-    int cardHeight = 199;
-    int cardGap = -22;
-    const int detailWidth = 260;
-    const int detailHeight = 220;
-    const int detailGap = 12;
-    int maxHandWidth = 880;
-    if ((int)unit.hand.size() > 1)
-    {
-        int neededWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-        if (neededWidth > maxHandWidth)
-        {
-            cardGap = (maxHandWidth - (int)unit.hand.size() * cardWidth) / ((int)unit.hand.size() - 1);
-        }
-    }
-    int totalWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-    int startX = (backgroundRect.right - totalWidth) / 2;
-    int startY = backgroundRect.bottom - cardHeight - 18;
-
     for (int i = 0; i < (int)unit.hand.size(); ++i)
     {
-        int x = startX + i * (cardWidth + cardGap);
-        int y = startY;
-
-        if (i % 2 == 1)
-        {
-            y += 10;
-        }
-
-        DrawBattlePageCard(hdc, unit.hand[i], x, y, i);
-
         if (i == hoveredCardIndex)
         {
-            int detailLeft = x + cardWidth + detailGap;
-            int detailTop = std::clamp(
-                y + cardHeight - detailHeight,
-                (int)backgroundRect.top + 110,
-                (int)backgroundRect.bottom - detailHeight - 10);
-            RECT detailRect =
-            {
-                detailLeft,
-                detailTop,
-                detailLeft + detailWidth,
-                detailTop + detailHeight
-            };
-            DrawRuntimeBattleCard(hdc, detailRect, unit.hand[i], true, 0.0f);
+            continue;
         }
+
+        RECT cardRect = GetHandCardRect(unit, i);
+        DrawBattlePageCard(hdc, unit.hand[i], cardRect.left, cardRect.top, i, &unit);
+    }
+
+    if (hoveredCardIndex >= 0 && hoveredCardIndex < (int)unit.hand.size())
+    {
+        RECT hoveredRect = GetHandCardRect(unit, hoveredCardIndex);
+        DrawBattlePageCard(
+            hdc,
+            unit.hand[hoveredCardIndex],
+            hoveredRect.left,
+            hoveredRect.top,
+            hoveredCardIndex,
+            &unit);
+        DrawHoveredCardDetails(hdc, unit);
     }
 }
 
@@ -435,33 +428,17 @@ void BattleScene::DrawHoveredCardDetails(HDC hdc, const BattleUnit& unit)
     }
 
     const BattlePage& page = unit.hand[hoveredCardIndex];
-    const int cardWidth = 150;
-    const int cardHeight = 199;
-    int cardGap = -22;
-    const int maxHandWidth = 880;
-    if ((int)unit.hand.size() > 1)
-    {
-        int neededWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-        if (neededWidth > maxHandWidth)
-        {
-            cardGap = (maxHandWidth - (int)unit.hand.size() * cardWidth) / ((int)unit.hand.size() - 1);
-        }
-    }
-
-    int totalWidth = (int)unit.hand.size() * cardWidth + ((int)unit.hand.size() - 1) * cardGap;
-    int handStartX = (backgroundRect.right - totalWidth) / 2;
-    int cardX = handStartX + hoveredCardIndex * (cardWidth + cardGap);
-    int cardY = backgroundRect.bottom - cardHeight - 18 + (hoveredCardIndex % 2 == 1 ? 10 : 0);
+    RECT cardRect = GetHandCardRect(unit, hoveredCardIndex);
 
     const int width = 520;
     const int height = 439;
-    int left = cardX + cardWidth / 2 - width / 2;
-    int top = cardY - height - 18;
+    int left = (cardRect.left + cardRect.right) / 2 - width / 2;
+    int top = cardRect.top - height - 18;
     left = std::clamp(left, (int)backgroundRect.left + 20, (int)backgroundRect.right - width - 20);
     top = std::clamp(top, (int)backgroundRect.top + 110, (int)backgroundRect.bottom - height - 10);
 
     RECT detailRect = { left, top, left + width, top + height };
-    DrawRuntimeBattleCard(hdc, detailRect, page, true, 0.0f);
+    DrawRuntimeBattleCard(hdc, detailRect, page, true, 0.0f, false, &unit);
 }
 
 void BattleScene::DrawRuntimeBattleCard(
@@ -470,7 +447,8 @@ void BattleScene::DrawRuntimeBattleCard(
     const BattlePage& page,
     bool detailed,
     float rotationDegrees,
-    bool cacheOnly)
+    bool cacheOnly,
+    const BattleUnit* owner)
 {
     std::wstring cacheKey = kUseOriginalLikeCardLayout ? L"original|" : L"clean|";
     cacheKey += detailed ? L"detail|" : L"base|";
@@ -562,7 +540,7 @@ void BattleScene::DrawRuntimeBattleCard(
             int y = 350;
             for (const BattleDice& dice : page.dices)
             {
-                const wchar_t* iconPath = ResourceManager::GetDiceFaceIconPath(dice.faceType);
+                const wchar_t* iconPath = ResourceManager::GetDiceFaceIconPath(dice.faceType, dice.IsCounter());
                 Gdiplus::Bitmap* iconBitmap =
                     iconPath != nullptr ? resourceManager->GetBitmap(iconPath) : nullptr;
                 if (iconBitmap != nullptr)
@@ -624,7 +602,7 @@ void BattleScene::DrawRuntimeBattleCard(
             const int iconY = canvasHeight - 190;
             for (const BattleDice& dice : page.dices)
             {
-                const wchar_t* iconPath = ResourceManager::GetDiceFaceIconPath(dice.faceType);
+                const wchar_t* iconPath = ResourceManager::GetDiceFaceIconPath(dice.faceType, dice.IsCounter());
                 Gdiplus::Bitmap* iconBitmap =
                     iconPath != nullptr ? resourceManager->GetBitmap(iconPath) : nullptr;
                 if (iconBitmap != nullptr)
@@ -666,9 +644,41 @@ void BattleScene::DrawRuntimeBattleCard(
     screen.SetTransform(&transform);
     screen.DrawImage(composite, Gdiplus::RectF(0.0f, 0.0f, width, height));
     screen.ResetTransform();
+
+    const bool showBlackSilenceUnusedIcon =
+        owner != nullptr &&
+        owner->character.corePage.id == 2001 &&
+        page.id >= 2001 &&
+        page.id <= 2009 &&
+        owner->usedBlackSilencePageIds.find(page.id) ==
+            owner->usedBlackSilencePageIds.end();
+    if (showBlackSilenceUnusedIcon && detailed)
+    {
+        CImage* unusedIcon = resourceManager->GetImage(L"ui.blacksilence.unused");
+        if (unusedIcon != nullptr && !unusedIcon->IsNull())
+        {
+            const int iconSize = (std::max)(
+                32,
+                static_cast<int>((dest.right - dest.left) / 8));
+            RECT iconRect =
+            {
+                dest.left + (dest.right - dest.left) / 7,
+                dest.top + (dest.bottom - dest.top) / 18,
+                dest.left + (dest.right - dest.left) / 7 + iconSize,
+                dest.top + (dest.bottom - dest.top) / 18 + iconSize
+            };
+            Renderer::DrawImage(hdc, unusedIcon, iconRect);
+        }
+    }
 }
 
-void BattleScene::DrawBattlePageCard(HDC hdc, const BattlePage& page, int x, int y, int index)
+void BattleScene::DrawBattlePageCard(
+    HDC hdc,
+    const BattlePage& page,
+    int x,
+    int y,
+    int index,
+    const BattleUnit* owner)
 {
     const int cardWidth = 150;
     const int cardHeight = 199;
@@ -713,6 +723,23 @@ void BattleScene::DrawBattlePageCard(HDC hdc, const BattlePage& page, int x, int
     SelectObject(hdc, oldBrush);
     SelectObject(hdc, oldPen);
     DeleteObject(framePen);
+
+    const bool showBlackSilenceUnusedIcon =
+        owner != nullptr &&
+        owner->character.corePage.id == 2001 &&
+        page.id >= 2001 &&
+        page.id <= 2009 &&
+        owner->usedBlackSilencePageIds.find(page.id) ==
+            owner->usedBlackSilencePageIds.end();
+    if (showBlackSilenceUnusedIcon)
+    {
+        CImage* unusedIcon = resourceManager->GetImage(L"ui.blacksilence.unused");
+        if (unusedIcon != nullptr && !unusedIcon->IsNull())
+        {
+            RECT iconRect = { x + 43, y + 10, x + 75, y + 42 };
+            Renderer::DrawImage(hdc, unusedIcon, iconRect);
+        }
+    }
 
     if (hasRuntimeArt || (battlePageImage != nullptr && !battlePageImage->IsNull()))
     {
