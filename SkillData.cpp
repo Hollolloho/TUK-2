@@ -166,7 +166,7 @@ void GameDataManager::LoadXiaoPages()
 
 	AddBattlePage(3006, L"불꽃의 윤무", 3, BattlePageGroup::Xiao,
 		{
-			{ SkillType::Attack, DiceFaceType::Slash, 5, 9 },
+			{ SkillType::Defence, DiceFaceType::Evade, 5, 9 },
 			{ SkillType::Attack, DiceFaceType::Slash, 6, 9 },
 			{ SkillType::Attack, DiceFaceType::Hit, 5, 9 },
 		});
@@ -196,19 +196,13 @@ void GameDataManager::LoadXiaoPages()
 			{ SkillType::Attack, DiceFaceType::Slash, 4, 8 },
 			{ SkillType::Defence, DiceFaceType::Block, 4, 7 },
 		});
-	AddBattlePage(3021, L"염룡권", 3, BattlePageGroup::Xiao,
-		{
-			{ SkillType::Defence, DiceFaceType::Block, 3, 8 },
-			{ SkillType::Attack, DiceFaceType::Hit, 13, 28 },
-		});
+
 	AddBattlePage(3022, L"격렬한 불꽃", 3, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Attack, DiceFaceType::Slash, 3, 8 },
 			{ SkillType::Attack, DiceFaceType::Penetrate, 3, 7 },
 		});
 
-	// E.G.O stage placeholders. Dice values can be replaced when the final
-	// reception data is decided; names and artwork contracts are stable.
 	AddBattlePage(3010, L"역린", 3, BattlePageGroup::Xiao,
 		{
 			{ SkillType::Attack, DiceFaceType::Hit, 5, 5 },
@@ -253,6 +247,11 @@ void GameDataManager::LoadXiaoPages()
 		{
 			{ SkillType::AreaAttack, DiceFaceType::Slash, 25, 30 },
 		}).areaAttackType = AreaAttackType::Summation;
+	AddBattlePage(3021, L"염룡권", 3, BattlePageGroup::Xiao,
+		{
+			{ SkillType::Defence, DiceFaceType::Block, 3, 8 },
+			{ SkillType::Attack, DiceFaceType::Hit, 13, 28 },
+		});
 }
 
 void GameDataManager::LoadIndexPages()

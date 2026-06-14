@@ -87,7 +87,7 @@ bool GameDataManager::GetEnemyEncounterProfile(
 {
 	profile = EnemyEncounterProfile();
 	profile.enemyId = enemyId;
-	profile.maxLight = 10;
+	profile.maxLight = 4;
 
 	switch (enemyId)
 	{
@@ -307,27 +307,27 @@ bool GameDataManager::GetStageConfiguration(
 
 	if (preset == BattleStagePreset::IndexProselytes)
 	{
-		addConfiguredAlly(2, useMirisInAllySlot2, L"미리스",
+		addConfiguredAlly(2, useMirisInAllySlot2, L"세드릭",
 			L"miris.standing", L"miris", 1102,
 			peteSprite, { 96, 108, 0, -18, 24, 0 });
-		addConfiguredAlly(3, usePeteInAllySlot3, L"피트",
+		addConfiguredAlly(3, usePeteInAllySlot3, L"맥심",
 			L"pete.standing", L"pete", 1, peteSprite, peteBody);
-		addConfiguredAlly(4, useIndexInAllySlot4, L"검지 수행자",
+		addConfiguredAlly(4, useIndexInAllySlot4, L"에덴",
 			L"indexunit.standing", L"indexunit", 4001,
 			indexUnitSprite, indexUnitBody);
 	}
 	else if (preset == BattleStagePreset::XiaoAndMiris ||
 		preset == BattleStagePreset::XiaoEgo)
 	{
-		addConfiguredAlly(2, useMirisInAllySlot2, L"미리스",
+		addConfiguredAlly(2, useMirisInAllySlot2, L"세드릭",
 			L"miris.standing", L"miris", 1102,
 			peteSprite, { 96, 108, 0, -18, 24, 0 });
-		addConfiguredAlly(3, usePeteInAllySlot3, L"피트",
+		addConfiguredAlly(3, usePeteInAllySlot3, L"맥심",
 			L"pete.standing", L"pete", 1, peteSprite, peteBody);
-		addConfiguredAlly(4, useIndexInAllySlot4, L"검지 수행자",
+		addConfiguredAlly(4, useIndexInAllySlot4, L"에덴",
 			L"indexunit.standing", L"indexunit", 4001,
 			indexUnitSprite, indexUnitBody);
-		addConfiguredAlly(5, useXiaoInAllySlot5, L"샤오",
+		addConfiguredAlly(5, useXiaoInAllySlot5, L"마리차",
 			L"xiaodistort.standing", L"xiaodistort", 1101,
 			peteSprite, { 96, 112, 0, -18, 24, 0 });
 	}

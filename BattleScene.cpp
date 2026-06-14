@@ -33,6 +33,17 @@ namespace
         }
         return (std::filesystem::path(L"test\\XiaoTaotieFrames") / fileName).wstring();
     }
+
+    std::wstring GetXiaoPoFramePath(int frameIndex)
+    {
+        wchar_t fileName[32]{};
+        std::swprintf(
+            fileName,
+            sizeof(fileName) / sizeof(fileName[0]),
+            L"frame_%03d.png",
+            frameIndex);
+        return (std::filesystem::path(L"test\\XiaoPoFrames") / fileName).wstring();
+    }
 }
 BattleScene::BattleScene(SceneManager* manager, ResourceManager* resource)
     : sceneManager(manager), resourceManager(resource)
@@ -257,21 +268,25 @@ void BattleScene::Render(HDC hdc)
         }
     }
 
-    if (!allies.empty() && viewState == BattleViewState::Planning && isAllyHandVisible)
+    if (selectedAllyIndex >= 0 &&
+        selectedAllyIndex < (int)allies.size() &&
+        viewState == BattleViewState::Planning &&
+        isAllyHandVisible)
     {
-        if (cardCacheWarmupIndex < (int)allies[0].hand.size())
+        BattleUnit& selectedAlly = allies[selectedAllyIndex];
+        if (cardCacheWarmupIndex < (int)selectedAlly.hand.size())
         {
             RECT unusedRect = { 0, 0, 520, 439 };
             DrawRuntimeBattleCard(
                 hdc,
                 unusedRect,
-                allies[0].hand[cardCacheWarmupIndex],
+                selectedAlly.hand[cardCacheWarmupIndex],
                 true,
                 0.0f,
                 true);
             ++cardCacheWarmupIndex;
         }
-        DrawHand(hdc, allies[0]);
+        DrawHand(hdc, selectedAlly);
     }
     DrawDebugOverlay(hdc);
     DrawActOverlay(hdc);
@@ -283,6 +298,13 @@ bool BattleScene::IsActiveActionXiaoTaotie() const
     return activeActionValid &&
         (activeAction.actorPageRuntime.id == 3019 ||
             ResourceManager::NormalizeBattlePageName(activeAction.actorPageRuntime.name) == L"\xB3C4\xCCA0");
+}
+
+bool BattleScene::IsActiveActionXiaoPo() const
+{
+    return activeActionValid &&
+        (activeAction.actorPageRuntime.id == 3011 ||
+            activeAction.actorPageRuntime.id == 3015);
 }
 
 void BattleScene::StartXiaoTaotieCinematic()
@@ -302,6 +324,22 @@ void BattleScene::StartXiaoTaotieCinematic()
     const std::wstring frame119 = GetXiaoTaotieFramePath(119);
     cinematic.totalFrames =
         Renderer::GetSourceBitmap(frame119) != nullptr ? 120 : 45;
+    cinematic.playing = true;
+}
+
+void BattleScene::StartXiaoPoCinematic()
+{
+    cinematic = BattleCinematic();
+    cinematic.type = BattleCinematicType::XiaoPo;
+    cinematic.started = true;
+    cinematic.duration = 1.2f;
+    cinematic.totalFrames = 15;
+
+    if (Renderer::GetSourceBitmap(GetXiaoPoFramePath(0)) == nullptr)
+    {
+        cinematic.type = BattleCinematicType::None;
+        return;
+    }
     cinematic.playing = true;
 }
 
@@ -327,7 +365,9 @@ void BattleScene::UpdateBattleCinematic(DeltaTime deltaTime)
 
 void BattleScene::DrawBattleCinematic(HDC hdc)
 {
-    if (!cinematic.playing || cinematic.type != BattleCinematicType::XiaoTaotie)
+    if (!cinematic.playing ||
+        (cinematic.type != BattleCinematicType::XiaoTaotie &&
+            cinematic.type != BattleCinematicType::XiaoPo))
     {
         return;
     }
@@ -337,7 +377,10 @@ void BattleScene::DrawBattleCinematic(HDC hdc)
     const int frameIndex = (std::min)(
         cinematic.totalFrames - 1,
         frameDuration > 0.0f ? (int)(cinematic.elapsed / frameDuration) : 0);
-    const std::wstring framePath = GetXiaoTaotieFramePath(frameIndex);
+    const std::wstring framePath =
+        cinematic.type == BattleCinematicType::XiaoPo
+        ? GetXiaoPoFramePath(frameIndex)
+        : GetXiaoTaotieFramePath(frameIndex);
 
     Gdiplus::Bitmap* bitmap = Renderer::GetSourceBitmap(framePath);
     if (bitmap == nullptr || bitmap->GetLastStatus() != Gdiplus::Ok)

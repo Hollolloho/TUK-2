@@ -1,17 +1,43 @@
 #include "GameDataManager.h"
 
+bool CorePageData::HasSpeed1Passive() const
+{
+	switch (id)
+	{
+	case 2003:
+	case 2101:
+		return true;
+	default:
+		return false;
+	}
+}
+
 bool CorePageData::HasSpeed3Passive() const
 {
-	return id == 2001;
+	switch (id)
+	{
+	case 2001: // 롤랑
+	case 2102: // 속도3 주고 싶은 핵심책장
+	case 2103:
+		return true;
+	default:
+		return false;
+	}
 }
 
 int CorePageData::GetSpeedDiceBonus(int emotionLevel) const
 {
-	if (!HasSpeed3Passive())
+	if (HasSpeed3Passive())
 	{
-		return 0;
+		return emotionLevel >= 3 ? 2 : 1;
 	}
-	return emotionLevel >= 3 ? 2 : 1;
+
+	if (HasSpeed1Passive())
+	{
+		return 1;
+	}
+
+	return 0;
 }
 
 void GameDataManager::LoadCorePages()
@@ -57,17 +83,26 @@ void GameDataManager::LoadCorePages()
 	AddCorePage(1001, L"피트", 10, 5, 1, 2, { 1001, 1001, 1003, 1004, 1005 }, peteResistance);
 	AddCorePage(1002, L"레니", 10, 5, 1, 2, { 1002, 1002, 1003, 1004, 1005 }, lennyResistance);
 	AddCorePage(1003, L"망치", 10, 5, 1, 2, { 1006, 1006, 1003, 1004, 1005 }, mangchiResistance);
-	AddCorePage(1101, L"샤오", 106, 56, 2, 7, { 3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009, 3020 }, rolandResistance);
-	AddCorePage(1102, L"미리스", 86, 48, 2, 6, { 3002, 3003, 3005, 3007, 3008, 3021 }, normalResistance);
-	AddCorePage(1103, L"샤오 E.G.O", 1400, 700, 3, 8,
+	AddCorePage(1101, L"샤오", 400, 56, 2, 7, { 3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009, 3020 }, rolandResistance);
+	AddCorePage(1102, L"미리스", 196, 143, 2, 6, { 3002, 3003, 3005, 3007, 3008, 3021 }, normalResistance);
+	AddCorePage(1103, L"샤오", 1000, 350, 3, 8,
 		{ 3010, 3011, 3012, 3013, 3014, 3015, 3016, 3018, 3019, 3004, 3005, 3008, 3022 },
 		rolandResistance);
+	AddCorePage(1005, L"검지 수행자", 45, 24, 2, 6,
+		{ 4001, 4002, 4003, 4004, 4005, 4006, 4007 },
+		normalResistance);
 	AddCorePage(2001, L"검은침묵", 106, 56, 2, 7,
 		{ 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009 },
 		blackSilenceResistance);
-	AddCorePage(4001, L"검지 수행자", 45, 24, 2, 6,
-		{ 4001, 4002, 4003, 4004, 4005, 4006, 4007 },
+	AddCorePage(2002, L"맥심", 33, 20, 2, 4, { 1001, 1001, 1002, 1002, 1003, 1004, 1005, 1006, 1006}, peteResistance);
+	AddCorePage(2003, L"에덴", 60, 30, 2, 6,	{ 4001, 4002, 4003, 4004, 4005, 4006, 4007 },
 		normalResistance);
+	AddCorePage(2101, L"세드릭", 86, 48, 2, 6, { 3001, 3002, 3003, 3005, 3007, 3008, 3020, 3021 }, normalResistance);
+	AddCorePage(2102, L"마리차", 101, 58, 2, 7, { 3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009, 3020 }, rolandResistance);
+	AddCorePage(2103, L"마리차", 101, 58, 2, 7,
+		{ 3011, 3012, 3013, 3014, 3015, 3016, 3018, 3019, 3004, 3005, 3008, 3022 },
+		rolandResistance);
+
 }
 
 CorePageResistanceData GameDataManager::MakeResistance(

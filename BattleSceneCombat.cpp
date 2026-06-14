@@ -430,6 +430,7 @@ void BattleScene::StartNextAction()
                 unit.position = unit.homePosition;
                 unit.worldX = unit.position.x;
                 unit.worldY = unit.position.y;
+                RestoreDefaultFacing(unit);
                 SetUnitMotion(unit, BattleUnitMotion::Standing);
             };
         for (BattleUnit& ally : allies)
@@ -446,6 +447,7 @@ void BattleScene::StartNextAction()
     }
 
     cinematic = BattleCinematic();
+    furiosoCinematic = FuriosoCinematic();
     activeAction = actionQueue.front();
     actionQueue.erase(actionQueue.begin());
     activeAction.actorDiceCursor = 0;
@@ -656,6 +658,14 @@ void BattleScene::StartNextAction()
     clashEnemyIndex = activeAction.actorIsAlly ? activeAction.targetIndex : activeAction.actorIndex;
     clashTimer = 0.0f;
 
+    if (!activeAction.actorPageRuntime.IsAreaAttack())
+    {
+        FaceUnitToward(*actor, *target);
+        if (activeAction.isClash)
+        {
+            FaceUnitToward(*target, *actor);
+        }
+    }
     SetApproachTargets(*actor, *target);
     SpawnBattleEffect(BattleEffectType::ClashStart, *actor, 0.32f);
     SetUnitMotion(

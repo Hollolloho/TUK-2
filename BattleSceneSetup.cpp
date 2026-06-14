@@ -61,6 +61,7 @@ void BattleScene::SetupStage()
     phase = BattlePhase::StageStart;
     turn = 0;
     selectedCardIndex = -1;
+    selectedAllyIndex = 0;
     selectedAllySlotIndex = 0;
     isAllySlotExplicitlySelected = false;
     isAllyHandVisible = false;
@@ -89,6 +90,7 @@ void BattleScene::SetupStage()
     actionQueue.clear();
     battleEffects.clear();
     cinematic = BattleCinematic();
+    furiosoCinematic = FuriosoCinematic();
     xiaoTransitioning = false;
     xiaoPhaseTurn = 0;
     lastXiaoTaotieTurn = -100;
@@ -198,11 +200,11 @@ Vec2 BattleScene::GetSlotPosition(Team team, int slotIndex) const
 
     static const Vec2 allySlots[5] =
     {
-        { 1536, 710 },
-        { 1360, 620 },
-        { 1360, 800 },
-        { 1710, 620 },
-        { 1710, 800 },
+        { 1536, 720 },
+        { 1370, 670 },
+        { 1370, 805 },
+        { 1680, 670 },
+        { 1680, 805 },
     };
 
     int index = slotIndex - 1;
@@ -555,6 +557,7 @@ void BattleScene::ClearPlayerCardAssignments()
     }
 
     selectedCardIndex = -1;
+    selectedAllyIndex = 0;
     selectedAllySlotIndex = 0;
     isAllySlotExplicitlySelected = false;
     isAllyHandVisible = false;
@@ -764,6 +767,7 @@ void BattleScene::StartXiaoPhase2Transition()
     actionQueue.clear();
     battleEffects.clear();
     cinematic = BattleCinematic();
+    furiosoCinematic = FuriosoCinematic();
     ClearPlayerCardAssignments();
     HideSpeedDicePagePopup();
 
@@ -823,6 +827,7 @@ void BattleScene::StartXiaoPhase2Transition()
     lastXiaoTaotieTurn = -100;
     turn = 0;
     selectedCardIndex = -1;
+    selectedAllyIndex = 0;
     selectedAllySlotIndex = 0;
     selectedTargetEnemyIndex = -1;
     isTargeting = false;
@@ -931,6 +936,7 @@ void BattleScene::StartNewTurn()
     QueueBattleSound(BattleSoundCue::RoundStart);
     phase = BattlePhase::DiceRoll;
     selectedCardIndex = -1;
+    selectedAllyIndex = 0;
     selectedAllySlotIndex = 0;
     isAllySlotExplicitlySelected = false;
     isAllyHandVisible = false;

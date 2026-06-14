@@ -294,7 +294,11 @@ void BattleScene::DrawSelectedAllyPage(HDC hdc)
         return;
     }
 
-    const BattleUnit& ally = allies[0];
+    if (selectedAllyIndex < 0 || selectedAllyIndex >= (int)allies.size())
+    {
+        return;
+    }
+    const BattleUnit& ally = allies[selectedAllyIndex];
     const SpeedDiceSlot* slot = GetSpeedDiceSlot(ally, selectedAllySlotIndex);
     if (slot == nullptr || !slot->hasPage || slot->equippedPage.id <= 0)
     {

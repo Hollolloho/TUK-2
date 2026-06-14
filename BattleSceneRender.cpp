@@ -615,8 +615,9 @@ void BattleScene::DrawSpeedDice(HDC hdc, const BattleUnit& unit)
         }
         if (unit.character.team == Team::Ally &&
             isAllyHandVisible &&
-            !allies.empty() &&
-            &unit == &allies[0] &&
+            selectedAllyIndex >= 0 &&
+            selectedAllyIndex < (int)allies.size() &&
+            &unit == &allies[selectedAllyIndex] &&
             selectedAllySlotIndex == slotIndex &&
             !isSpeedPagePopupVisible)
         {
@@ -631,12 +632,12 @@ void BattleScene::DrawSpeedDice(HDC hdc, const BattleUnit& unit)
 
         RECT numberRect =
         {
-            (dest.left + dest.right) / 2 - 18,
-            (dest.top + dest.bottom) / 2 - 17,
-            (dest.left + dest.right) / 2 + 18,
-            (dest.top + dest.bottom) / 2 + 17
+            (dest.left + dest.right) / 2 - 25,
+            (dest.top + dest.bottom) / 2 - 23,
+            (dest.left + dest.right) / 2 + 25,
+            (dest.top + dest.bottom) / 2 + 23
         };
-        DrawNumberImages(hdc, slot->speedValue, numberRect, 31);
+        DrawNumberImages(hdc, slot->speedValue, numberRect, 43);
     }
 }
 
@@ -721,10 +722,10 @@ BattleScene::SpeedDiceLayout BattleScene::GetSpeedDiceLayout(
     const BattleUnit& unit,
     int slotIndex) const
 {
-    constexpr int visualSize = 40;
+    constexpr int visualSize = 63;
     constexpr int hitPadding = 6;
-    const int slotStep = visualSize + 2;
-    const int rowStep = visualSize + 3;
+    constexpr int slotStep = 49;
+    constexpr int rowStep = 67;
     const int maxPerRow = 5;
     const RECT bodyRect = GetBodyRect(unit);
     const int slotCount = (int)unit.speedDiceSlots.size();
@@ -748,7 +749,7 @@ BattleScene::SpeedDiceLayout BattleScene::GetSpeedDiceLayout(
     {
         centerX - visualSize / 2,
         top,
-        centerX + visualSize / 2,
+        centerX - visualSize / 2 + visualSize,
         top + visualSize
     };
     layout.hitRect = layout.visualRect;
@@ -769,18 +770,19 @@ Vec2 BattleScene::GetSpeedDiceCenter(const BattleUnit& unit) const
 
 Vec2 BattleScene::GetPlayerSpeedDiceCenter() const
 {
-    const SpeedDiceSlot* slot = !allies.empty() ? GetSpeedDiceSlot(allies[0], selectedAllySlotIndex) : nullptr;
-    if (!allies.empty() && slot != nullptr && slot->speedValue > 0)
+    if (selectedAllyIndex < 0 || selectedAllyIndex >= (int)allies.size())
     {
-        return GetSpeedDiceCenter(allies[0], selectedAllySlotIndex);
+        return { 0, 0 };
     }
 
-    if (!allies.empty())
+    const BattleUnit& ally = allies[selectedAllyIndex];
+    const SpeedDiceSlot* slot = GetSpeedDiceSlot(ally, selectedAllySlotIndex);
+    if (slot != nullptr && slot->speedValue > 0)
     {
-        return { allies[0].position.x, allies[0].position.y - 330 };
+        return GetSpeedDiceCenter(ally, selectedAllySlotIndex);
     }
 
-    return { 0, 0 };
+    return { ally.position.x, ally.position.y - 330 };
 }
 
 void BattleScene::DrawClashButton(HDC hdc)
@@ -847,7 +849,7 @@ void BattleScene::DrawTargetArrow(HDC hdc)
 
     if (isAllyHandVisible && isAllySlotExplicitlySelected && selectedAllySlotIndex >= 0)
     {
-        DrawSlotTargeting(hdc, true, 0, selectedAllySlotIndex);
+        DrawSlotTargeting(hdc, true, selectedAllyIndex, selectedAllySlotIndex);
     }
 }
 
