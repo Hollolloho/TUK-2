@@ -361,3 +361,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+.memoc/.pending
+.memoc/local/
+
+# memoc-generated Markdown
+.memoc/*.md
+.memoc/**/*.md
+AGENTS.md
+CLAUDE.md
+skills/project-memory-maintainer/SKILL.md

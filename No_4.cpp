@@ -36,6 +36,8 @@ class Board
 	int axis_Y;
 	int prev_X;
 	int prev_Y;
+	int oddX;
+	int oddY;
 	int cell;
 
 	// pair로 두어서 좌표를 짝지어 넣음
@@ -52,8 +54,8 @@ public:
 
 Board::Board(int x, int y) :
 	axis_X{ x }, axis_Y{ y },
-	cell{ (x * y) / 2 }, prev_X{}, prev_Y{} {
-}
+	cell{ (x * y) / 2 }, prev_X{}, prev_Y{},
+	oddX{}, oddY{} {}
 
 void Board::Set_Cell()
 {
@@ -115,31 +117,36 @@ void Board::Set_Cell()
 			board[secondY][secondX] = alp;
 		}
 
-		int oddfX = pos[i * 2].first;
-		int oddfY = pos[i * 2].second;
+		oddX = pos[i * 2].first;
+		oddY = pos[i * 2].second;
 
-		int oddsX = pos[i * 2 + 1].first;
-		int oddsY = pos[i * 2 + 1].second;
+		int jokerX = pos[i * 2 + 1].first;
+		int jokerY = pos[i * 2 + 1].second;
 
-		board[oddfY][oddfX] = 'a' + i;
-		board[oddsY][oddsX] = '@';
+		board[oddY][oddX] = 'a' + i;
+		board[jokerY][jokerX] = '@';
 	}
 }
 
 void Board::Draw_board()
 {
-
+	for (int i = 0; i < axis_X; ++i) {
+		cout << " " << static_cast<char>('a' + i);
+	}
+	cout << endl;
 	for (int i = 0; i < axis_Y; ++i) {
+		cout << i + 1;
 		for (int j = 0; j < axis_X; ++j) {
-			if (check[i][j] == OPEN || check[i][j] == CORRECT )
-			{
-				cout << " " << board[i][j];
-			}
-			else if (check[i][j] == CLOSED)
+			if (check[i][j] == CLOSED)
 			{
 				cout << " " << '*';
 			}
+			else
+			{
+				cout << " " << board[i][j];
+			}
 		}
+
 		cout << endl;
 	}
 
@@ -153,20 +160,24 @@ void Board::Open_Cell(int x, int y)
 		return;
 	}
 
-	if (check[y][x] == JOKER)
+	// 조커
+	if (board[y][x] == '@')
 	{
-		check[y][x] == CORRECT;
+		check[y][x] = CORRECT;
+		check[prev_Y][prev_X] = CLOSED;
 
 		for (int i = 0; i < axis_Y; ++i) {
 			for (int j = 0; j < axis_X; ++j) {
-				if (check[i][j] == ODD)
+				if (board[i][j] == board[oddY][oddX])
 				{
-					check[i][j] == CORRECT;
+					check[i][j] = CORRECT;
 				}
 			}
 		}
+		return;
 	}
 
+	//처음
 	if (first)
 	{
 		prev_X = x;
