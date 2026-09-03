@@ -1,8 +1,20 @@
 ﻿#include <iostream>
 #include <vector>
+#include <algorithm>
 #include <random>
+#include <chrono>
+#include <thread>
+#include <cstdlib>
+#include <limits>
 
 using namespace std;
+
+enum STATUS
+{
+	OPEN,
+	CLOSED,
+	CORRECT,
+};
 
 std::random_device rd;
 std::mt19937 gen(rd());
@@ -10,42 +22,42 @@ std::uniform_int_distribution<int> uid(65, 122);
 
 bool odd = false;
 bool even = false;
+bool first = true;
 
-enum STATUS
+void Clear_Input()
 {
-	EMPTY,
-	JOKER,
-	MUNJA
-};
+	cin.clear();
+	cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
 
 class Board
 {
 	int axis_X;
 	int axis_Y;
+	int prev_X;
+	int prev_Y;
 	int cell;
-	std::uniform_int_distribution<int> uix;
-	std::uniform_int_distribution<int> uiy;
-	std::vector<vector<int>> vec;
 
+	// pair로 두어서 좌표를 짝지어 넣음
+	std::vector<std::pair<int, int>> pos;
+	std::vector<vector<char>> board;
+	std::vector<vector<STATUS>> check;
 public:
 	Board(int x, int y);
 	void Set_Cell();
-	void Make_board();
+	void Draw_board();
+	void Input_Key(char c);
+	void Open_Cell(int x, int y);
 };
 
-Board::Board(int x, int y): 
-	axis_X{x},axis_Y{y},
-	cell{(x * y) / 2},
-	uix(0, x - 1),uiy(0, y - 1){}
+Board::Board(int x, int y) :
+	axis_X{ x }, axis_Y{ y },
+	cell{ (x * y) / 2 }, prev_X{}, prev_Y{} {
+}
 
 void Board::Set_Cell()
 {
-	int allCell = axis_X + axis_Y;
-	int x, y{};
-	for (int i = 0; i < cell; ++i) {
-		x = uix(gen);
-		y = uiy(gen);
-	}
+	int allCell = axis_X * axis_Y;
 
 	if (allCell % 2 == 0)
 	{
@@ -57,41 +69,210 @@ void Board::Set_Cell()
 		odd = true;
 		even = false;
 	}
+
+	// i, j 를 짝지어서 pair형식의 vec에 넣음
+	for (int i = 0; i < axis_Y; ++i) {
+		for (int j = 0; j < axis_X; ++j) {
+			pos.push_back({ i, j });
+		}
+	}
+
+	// shuffle로 좌표를 섞음
+	std::shuffle(pos.begin(), pos.end(), gen);
+
+	board.assign(axis_Y, vector<char>(axis_X, '*'));
+	check.assign(axis_Y, vector<STATUS>(axis_X, CLOSED));
+	if (even)
+	{
+		for (int i = 0; i < cell / 2; ++i) {
+			char alp = 'a' + i;
+
+			// *2를 하는 이유는 중복을 피하기 위함
+			int firstY = pos[i * 2].first;
+			int firstX = pos[i * 2].second;
+
+			int secondY = pos[i * 2 + 1].first;
+			int secondX = pos[i * 2 + 1].second;
+
+			board[firstY][firstX] = alp;
+			board[secondY][secondX] = alp;
+		}
+	}
+	else
+	{
+		int i = 0;
+		for (i; i < cell / 2; ++i) {
+			char alp = 'a' + i;
+
+			// *2를 하는 이유는 중복을 피하기 위함
+			int firstY = pos[i * 2].first;
+			int firstX = pos[i * 2].second;
+
+			int secondY = pos[i * 2 + 1].first;
+			int secondX = pos[i * 2 + 1].second;
+
+			board[firstY][firstX] = alp;
+			board[secondY][secondX] = alp;
+		}
+
+		int oddfX = pos[i * 2].first;
+		int oddfY = pos[i * 2].second;
+
+		int oddsX = pos[i * 2 + 1].first;
+		int oddsY = pos[i * 2 + 1].second;
+
+		board[oddfY][oddfX] = 'a' + i;
+		board[oddsY][oddsX] = '@';
+	}
 }
 
-void Board::Make_board()
+void Board::Draw_board()
 {
-	if (odd == true) // 홀수
-	{
 
+	for (int i = 0; i < axis_Y; ++i) {
+		for (int j = 0; j < axis_X; ++j) {
+			if (check[i][j] == OPEN || check[i][j] == CORRECT )
+			{
+				cout << " " << board[i][j];
+			}
+			else if (check[i][j] == CLOSED)
+			{
+				cout << " " << '*';
+			}
+		}
+		cout << endl;
 	}
-	else if (even == true) // 짝수
+
+}
+
+void Board::Open_Cell(int x, int y)
+{
+	// 이미 열렸거나 정답 처리된 칸은 다시 선택X.
+	if (check[y][x] != CLOSED)
 	{
+		return;
+	}
+
+	if (check[y][x] == JOKER)
+	{
+		check[y][x] == CORRECT;
+
 		for (int i = 0; i < axis_Y; ++i) {
 			for (int j = 0; j < axis_X; ++j) {
-				cout << "* ";
+				if (check[i][j] == ODD)
+				{
+					check[i][j] == CORRECT;
+				}
+			}
+		}
+	}
+
+	if (first)
+	{
+		prev_X = x;
+		prev_Y = y;
+		check[y][x] = OPEN;
+		first = false;
+	}
+	else
+	{
+		check[y][x] = OPEN;
+
+		bool prevAlp = board[prev_Y][prev_X] != '*';
+		bool curAlp = board[y][x] != '*';
+		bool sameAlp = board[y][x] == board[prev_Y][prev_X];
+
+		if (prevAlp && curAlp && sameAlp)
+		{
+			check[y][x] = CORRECT;
+			check[prev_Y][prev_X] = CORRECT;
+
+			board[y][x] = toupper(board[y][x]);
+			board[prev_Y][prev_X] = toupper(board[prev_Y][prev_X]);
+
+		}
+		else
+		{
+			system("cls");
+			Draw_board();
+
+			std::this_thread::sleep_for(std::chrono::seconds(2));
+
+			check[y][x] = CLOSED;
+			check[prev_Y][prev_X] = CLOSED;
+			system("cls");
+		}
+		first = true;
+	}
+
+}
+
+void Board::Input_Key(char c)
+{
+	if (c == 'r')
+	{
+		Clear_Input();
+		pos.clear();
+		board.clear();
+		first = true;
+		Board::Set_Cell();
+	}
+	else if (c == 'h')
+	{
+		Clear_Input();
+		system("cls");
+
+		for (int i = 0; i < axis_Y; ++i) {
+			for (int j = 0; j < axis_X; ++j) {
+				if (board[i][j] != '*')
+				{
+					cout << " " << board[i][j];
+				}
+				else
+				{
+					cout << " " << '*';
+				}
 			}
 			cout << endl;
 		}
-	}
-}
 
-void Input_Key(char c)
-{
-	switch (c)
-	{
-	case 'r':	// 리셋
-	{
-		
-	}
-	case 'h':	// 힌트
-	{
+		cout.flush();
+		// 현재 프로그램을 2초 동안 대기
+		std::this_thread::sleep_for(std::chrono::seconds(2));
 
+		system("cls");
 	}
-	case 'q':	// 종료
+	else if (c == 'q')
 	{
+		Clear_Input();
 		exit(0);
 	}
+	else if (c >= '0' && c <= '9')
+	{
+		int x = c - '0';
+		int y{};
+
+		if (!(cin >> y))
+		{
+			Clear_Input();
+			cout << "잘못된 입력입니다." << endl;
+			return;
+		}
+
+		Clear_Input();
+
+		if (x < 1 || x > axis_X || y < 1 || y > axis_Y)
+		{
+			cout << "좌표가 범위를 벗어났습니다." << endl;
+			return;
+		}
+
+		Board::Open_Cell(x - 1, y - 1);
+	}
+	else
+	{
+		Clear_Input();
+		cout << "잘못된 입력입니다." << endl;
 	}
 }
 
@@ -105,7 +286,14 @@ int main()
 		cout << "가로와 세로를 입력해주세요" << endl << "x, y: ";
 
 
-		cin >> x >> y;
+		if (!(cin >> x >> y))
+		{
+			Clear_Input();
+			cout << "잘못된 입력입니다." << endl;
+			continue;
+		}
+
+		Clear_Input();
 
 		if (x < 3 || x > 6 || y < 3 || y > 6)
 		{
@@ -117,17 +305,25 @@ int main()
 		}
 	}
 
-	Board board{x, y};
+	Board boards{ x, y };
 
-	board.Set_Cell();
-	board.Make_board();
+	boards.Set_Cell();
+	boards.Draw_board();
 
 	while (true)
 	{
+
 		cout << "명령어를 입력하세요: ";
-		cin >> cmd;
 
-		Input_Key(cmd);
+		if (!(cin >> cmd))
+		{
+			break;
+		}
+		boards.Input_Key(cmd);
 
+		if (cmd != 'h')
+		{
+			boards.Draw_board();
+		}
 	}
 }
