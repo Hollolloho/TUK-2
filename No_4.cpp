@@ -4,6 +4,7 @@
 #include <random>
 #include <chrono>
 #include <thread>
+#include <cctype>
 #include <cstdlib>
 #include <limits>
 
@@ -20,8 +21,6 @@ std::random_device rd;
 std::mt19937 gen(rd());
 std::uniform_int_distribution<int> uid(65, 122);
 
-bool odd = false;
-bool even = false;
 bool first = true;
 
 void Clear_Input()
@@ -36,8 +35,6 @@ class Board
 	int axis_Y;
 	int prev_X;
 	int prev_Y;
-	int oddX;
-	int oddY;
 	int cell;
 
 	// pair로 두어서 좌표를 짝지어 넣음
@@ -50,27 +47,18 @@ public:
 	void Draw_board();
 	void Input_Key(char c);
 	void Open_Cell(int x, int y);
+	void Finish_Game();
+
 };
 
 Board::Board(int x, int y) :
 	axis_X{ x }, axis_Y{ y },
-	cell{ (x * y) / 2 }, prev_X{}, prev_Y{},
-	oddX{}, oddY{} {}
+	cell{ (x * y) / 2 }, prev_X{}, prev_Y{} {
+}
 
 void Board::Set_Cell()
 {
 	int allCell = axis_X * axis_Y;
-
-	if (allCell % 2 == 0)
-	{
-		even = true;
-		odd = false;
-	}
-	else
-	{
-		odd = true;
-		even = false;
-	}
 
 	// i, j 를 짝지어서 pair형식의 vec에 넣음
 	for (int i = 0; i < axis_Y; ++i) {
@@ -84,46 +72,28 @@ void Board::Set_Cell()
 
 	board.assign(axis_Y, vector<char>(axis_X, '*'));
 	check.assign(axis_Y, vector<STATUS>(axis_X, CLOSED));
-	if (even)
-	{
-		for (int i = 0; i < cell / 2; ++i) {
-			char alp = 'a' + i;
 
-			// *2를 하는 이유는 중복을 피하기 위함
-			int firstY = pos[i * 2].first;
-			int firstX = pos[i * 2].second;
+	// 전체 칸 수의 절반만큼 서로 다른 알파벳 쌍을 배치.
+	for (int i = 0; i < cell; ++i) {
+		char alp = 'a' + i;
 
-			int secondY = pos[i * 2 + 1].first;
-			int secondX = pos[i * 2 + 1].second;
+		int firstY = pos[i * 2].first;
+		int firstX = pos[i * 2].second;
 
-			board[firstY][firstX] = alp;
-			board[secondY][secondX] = alp;
-		}
+		int secondY = pos[i * 2 + 1].first;
+		int secondX = pos[i * 2 + 1].second;
+
+		board[firstY][firstX] = alp;
+		board[secondY][secondX] = alp;
 	}
-	else
+
+	// 홀수 보드에서 마지막 남은 한 칸은 JOKER로 사용.
+	if (allCell % 2 != 0)
 	{
-		int i = 0;
-		for (i; i < cell / 2; ++i) {
-			char alp = 'a' + i;
+		int jokerIndex = cell * 2;
+		int jokerY = pos[jokerIndex].first;
+		int jokerX = pos[jokerIndex].second;
 
-			// *2를 하는 이유는 중복을 피하기 위함
-			int firstY = pos[i * 2].first;
-			int firstX = pos[i * 2].second;
-
-			int secondY = pos[i * 2 + 1].first;
-			int secondX = pos[i * 2 + 1].second;
-
-			board[firstY][firstX] = alp;
-			board[secondY][secondX] = alp;
-		}
-
-		oddX = pos[i * 2].first;
-		oddY = pos[i * 2].second;
-
-		int jokerX = pos[i * 2 + 1].first;
-		int jokerY = pos[i * 2 + 1].second;
-
-		board[oddY][oddX] = 'a' + i;
 		board[jokerY][jokerX] = '@';
 	}
 }
@@ -160,23 +130,6 @@ void Board::Open_Cell(int x, int y)
 		return;
 	}
 
-	// 조커
-	if (board[y][x] == '@')
-	{
-		check[y][x] = CORRECT;
-		check[prev_Y][prev_X] = CLOSED;
-
-		for (int i = 0; i < axis_Y; ++i) {
-			for (int j = 0; j < axis_X; ++j) {
-				if (board[i][j] == board[oddY][oddX])
-				{
-					check[i][j] = CORRECT;
-				}
-			}
-		}
-		return;
-	}
-
 	//처음
 	if (first)
 	{
@@ -188,12 +141,41 @@ void Board::Open_Cell(int x, int y)
 	else
 	{
 		check[y][x] = OPEN;
-
-		bool prevAlp = board[prev_Y][prev_X] != '*';
-		bool curAlp = board[y][x] != '*';
 		bool sameAlp = board[y][x] == board[prev_Y][prev_X];
+		bool hasJoker = board[y][x] == '@' || board[prev_Y][prev_X] == '@';
 
-		if (prevAlp && curAlp && sameAlp)
+		if (hasJoker)
+		{
+			char targetAlp;
+
+			if (board[y][x] == '@')
+			{
+				targetAlp = board[prev_Y][prev_X];
+			}
+			else
+			{
+				targetAlp = board[y][x];
+			}
+
+			// JOKER와 함께 선택한 알파벳의 두 카드를 모두 연다.
+			check[y][x] = CORRECT;
+			check[prev_Y][prev_X] = CORRECT;
+
+			for (int i = 0; i < axis_Y; ++i) {
+				for (int j = 0; j < axis_X; ++j) {
+					if (board[i][j] == targetAlp)
+					{
+						check[i][j] = CORRECT;
+						board[i][j] = static_cast<char>(
+							toupper(static_cast<unsigned char>(board[i][j]))
+						);
+					}
+				}
+			}
+
+			Finish_Game();
+		}
+		else if (sameAlp)
 		{
 			check[y][x] = CORRECT;
 			check[prev_Y][prev_X] = CORRECT;
@@ -201,6 +183,7 @@ void Board::Open_Cell(int x, int y)
 			board[y][x] = toupper(board[y][x]);
 			board[prev_Y][prev_X] = toupper(board[prev_Y][prev_X]);
 
+			Finish_Game();
 		}
 		else
 		{
@@ -235,14 +218,7 @@ void Board::Input_Key(char c)
 
 		for (int i = 0; i < axis_Y; ++i) {
 			for (int j = 0; j < axis_X; ++j) {
-				if (board[i][j] != '*')
-				{
-					cout << " " << board[i][j];
-				}
-				else
-				{
-					cout << " " << '*';
-				}
+				cout << " " << board[i][j];
 			}
 			cout << endl;
 		}
@@ -284,6 +260,26 @@ void Board::Input_Key(char c)
 	{
 		Clear_Input();
 		cout << "잘못된 입력입니다." << endl;
+	}
+}
+
+
+void Board::Finish_Game()
+{
+	for (int i = 0; i < axis_Y; ++i) {
+		for (int j = 0; j < axis_X; ++j) {
+			int cnt = 0;
+			if (check[i][j] == CORRECT)
+			{
+				++cnt;
+
+				if (cnt >= cell)
+				{
+					cout << "모든 정답을 맞추셨습니다." << endl;
+					exit(0);
+				}
+			}
+		}
 	}
 }
 
