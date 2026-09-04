@@ -1,7 +1,6 @@
 ﻿#include <iostream>
 #include <algorithm>
 #include <deque>
-#include <vector>
 #include <limits>
 
 using namespace std;
@@ -18,8 +17,8 @@ struct Vertex
 
 struct Distance
 {
-	vector<Vertex> vec1;
-	vector<Vertex> vec2;
+	Vertex vec1;
+	Vertex vec2;
 	int distance;
 };
 
@@ -124,7 +123,7 @@ void Input_Key(char cmd, Vertex_List& vertex)
 	}
 	case 'g':
 	{
-
+		vertex.Distance_List();
 		break;
 	}
 	case 'q':
@@ -246,25 +245,42 @@ void Vertex_List::Rotate_List()
 
 void Vertex_List::Distance_List()
 {
-	Distance result{};
+	Distance far_result{};
+	Distance near_result{};
+
+	far_result.distance = -1;
+	near_result.distance = numeric_limits<int>::max();	// <>안 형식의 최대값.
 
 	for (int i = 0; i < list.size(); ++i) {
 		for (int j = i + 1; j < list.size(); ++j) {
-			int dist = abs((list[i].x * list[i].x) - (list[j].x * list[j].x)+ 
-				(list[i].y * list[i].y) -(list[j].y * list[j].y) +
-				(list[i].z * list[i].z) - (list[j].z * list[j].z));
+			//pow는 제곱함수.
 
-			if (dist > result.distance)
+			int dx = (list[i].x - list[j].x);
+			int dy = (list[i].y - list[j].y);
+			int dz = (list[i].z - list[j].z);
+
+			int dist = dx * dx + dy * dy + dz * dz;
+
+			if (dist > far_result.distance)
 			{
-				result.vec1.push_back(list[i]);
-				result.vec2.push_back(list[j]);
-				result.distance = dist;
+				far_result = {list[i], list[j], dist};
 			}	
+
+			if (dist < near_result.distance)
+			{
+				near_result = { list[i], list[j], dist };
+			}
 		}
 	}
-	
 
-	std::minmax()
+
+	cout << "가장 가까운 점: " << near_result.vec1.x << ", " << near_result.vec1.y << ", " << near_result.vec1.z
+		<< endl << '\t' << near_result.vec2.x << ", " << near_result.vec2.y << ", " << near_result.vec2.z <<
+		endl << "거리: " << near_result.distance << endl;
+
+	cout << "가장 먼 점: " << far_result.vec1.x << ", " << far_result.vec1.y << ", " << far_result.vec1.z
+		<< endl << '\t' << far_result.vec2.x << ", " << far_result.vec2.y << ", " << far_result.vec2.z <<
+		endl << "거리: " << far_result.distance << endl;
 }
 
 int main()
