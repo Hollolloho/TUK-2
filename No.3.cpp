@@ -273,6 +273,7 @@ void Vertex_List::Distance_List()
 		}
 	}
 
+	
 
 	cout << "가장 가까운 점: " << near_result.vec1.x << ", " << near_result.vec1.y << ", " << near_result.vec1.z
 		<< endl << '\t' << near_result.vec2.x << ", " << near_result.vec2.y << ", " << near_result.vec2.z <<
