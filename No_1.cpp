@@ -28,7 +28,7 @@ public:
 	void Add_Matrix();
 	void Minus_Matrix();
 	void Multiple_Matrix();
-	void Transpos_Matrix(const vector<vector<int>>& matrix);
+	void Transpos_Matrix(vector<vector<int>>& matrix);
 	int Determin_Matrix(const vector<vector<int>>& matrix);
 	vector<vector<int>> Min_Matrix(const vector<vector<int>>& matrix);
 	vector<vector<int>> Max_Matrix(const vector<vector<int>>& matrix);
@@ -220,18 +220,13 @@ void MatrixCalculator::Multiple_Matrix()
 	Print_One_Matrix(result);
 }
 
-void MatrixCalculator::Transpos_Matrix(const vector<vector<int>>& matrix)
+void MatrixCalculator::Transpos_Matrix(vector<vector<int>>& matrix)
 {
-	result = matrix;
 	for (int row = 0; row < max_size; ++row) {
 		for (int col = row+1; col < max_size; ++col) {
-			swap(result[row][col], result[col][row] );
+			swap(matrix[row][col], matrix[col][row] );
 		}
-	}
-	Print_One_Matrix(result);
-	int det = Determin_Matrix(result);
-
-	cout << "행렬식의 값: " << det << endl;
+	}	
 }
 
 int MatrixCalculator::Determin_Matrix(const vector<vector<int>>& matrix)
