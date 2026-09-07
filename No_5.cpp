@@ -4,7 +4,6 @@
 #include <string>
 #include <limits>
 
-
 using namespace std;
 
 const int min_board_size = 10;
@@ -389,6 +388,7 @@ void Input_Key(HWND hWnd, WPARAM cmd)
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	HDC hDC;
