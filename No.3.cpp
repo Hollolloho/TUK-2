@@ -1,7 +1,7 @@
 ﻿#include <iostream>
 #include <algorithm>
-#include <deque>
 #include <limits>
+#include <vector>
 
 using namespace std;
 
@@ -22,9 +22,16 @@ struct Distance
 	int distance;
 };
 
+struct Origin_Distance
+{
+	Vertex vertex;
+	int distance;
+};
+
 class Vertex_List
 {
-	deque<Vertex> list;
+	vector<Vertex> list;
+	bool used[list_max];
 
 public:
 	Vertex_List();
@@ -140,135 +147,244 @@ void Input_Key(char cmd, Vertex_List& vertex)
 }
 
 
-Vertex_List::Vertex_List() : list{} {}
+Vertex_List::Vertex_List() : list(list_max), used{} {}
 
 void Vertex_List::Add_Top_List(int x, int y, int z)
 {
-	if (list.size() >= list_max)
+	int top_idx = -1;
+	for (int i = list_max - 1; i >= 0; --i)
 	{
-		cout << "리스트가 다 찼습니다." << endl;
-		return;
+		if (used[i])
+		{
+			top_idx = i;
+			break;
+		}
 	}
 
-	list.push_back({ x, y, z });
+	int target_idx = top_idx + 1;
+
+	if (top_idx >= list_max - 1)
+	{
+		target_idx = -1;
+
+		for (int i = 0; i < list_max; ++i)
+		{
+			if (!used[i])
+			{
+				target_idx = i;
+				break;
+			}
+		}
+
+		if (target_idx == -1)
+		{
+			cout << "빈칸이 없습니다." << endl;
+			return;
+		}
+	}
+
+	list[target_idx] = Vertex{ x, y, z };
+	used[target_idx] = true;
 }
 
 void Vertex_List::Delete_Top_List()
 {
-	if (list.empty())
+	for (int i = list_max - 1; i >= 0; --i)
 	{
-		cout << "삭제할 좌표가 없습니다." << endl;
-		return;
+		if (used[i])
+		{
+			used[i] = false;
+			cout << "삭제되었습니다." << endl;
+			return;
+		}
 	}
 
-	list.pop_back();
-	cout << "삭제되었습니다." << endl;
+	cout << "삭제할 좌표가 없습니다." << endl;
 }
 
 
 void Vertex_List::Add_Bottom_List(int x, int y, int z) 
 {
-	if (list.size() >= list_max)
+	int top_idx = -1;
+
+	for (int i = list_max - 1; i >= 0; --i)
 	{
-		cout << "리스트가 다 찼습니다." << endl;
-		return;
+		if (used[i])
+		{
+			top_idx = i;
+			break;
+		}
 	}
 
-	list.push_front({ x, y, z });
+	int shift_end = top_idx + 1;
+
+	if (top_idx >= list_max - 1)
+	{
+		shift_end = -1;
+
+		for (int i = 0; i < list_max; ++i)
+		{
+			if (!used[i])
+			{
+				shift_end = i;
+				break;
+			}
+		}
+
+		if (shift_end == -1)
+		{
+			cout << "빈칸이 없습니다." << endl;
+			return;
+		}
+	}
+
+	for (int i = shift_end; i > 0; --i)
+	{
+		list[i] = list[i - 1];
+		used[i] = used[i - 1];
+	}
+
+	list[0] = Vertex{ x, y, z };
+	used[0] = true;
 }
 
 void Vertex_List::Delete_Bottom_List()
 {
-	if (list.empty())
+	for (int i = 0; i < list_max; ++i)
 	{
-		cout << "삭제할 좌표가 없습니다." << endl;
-		return;
+		if (used[i])
+		{
+			used[i] = false;
+			cout << "삭제되었습니다." << endl;
+			return;
+		}
 	}
 
-	list.pop_front();
-	cout << "삭제되었습니다." << endl;
+	cout << "삭제할 좌표가 없습니다." << endl;
 }
 
 void Vertex_List::Print_List() const
 {
-	int result[list_max]{};
+	vector<Origin_Distance> result;
+
+	if (use_f)
+	{
+		result.reserve(list_max);
+
+		for (int i = 0; i < list_max; ++i)
+		{
+			if (used[i])
+			{
+				const Vertex& vertex = list[i];
+				int distance =
+					(vertex.x * vertex.x) +
+					(vertex.y * vertex.y) +
+					(vertex.z * vertex.z);
+
+				result.push_back({ vertex, distance });
+			}
+		}
+
+		std::sort(result.begin(), result.end(),
+			[](const Origin_Distance& a, const Origin_Distance& b)
+			{
+				return a.distance < b.distance;
+			});
+	}
 
 	for (int i = list_max - 1; i >= 0; --i)
 	{
 		cout << i;
 
-		if (i < static_cast<int>(list.size()))
+		if (use_f)
 		{
-			if (!use_f)
+			if (i < static_cast<int>(result.size()))
 			{
-				cout << "    " << list[i].x << ' ' << list[i].y << ' ' << list[i].z;
-			}
-			else
-			{
-				result[i] =
-					(list[i].x * list[i].x) + (list[i].y * list[i].y) + (list[i].z * list[i].z);
-
-				cout << "    " << list[i].x << ' ' << list[i].y << ' ' << list[i].z;
-				cout << "거리: " << result[i];
+				const Origin_Distance& value = result[i];
+				cout << "    " << value.vertex.x << ' ' << value.vertex.y << ' ' << value.vertex.z;
+				cout << "    거리: " << value.distance;
 			}
 		}
+		else if (used[i])
+		{
+			cout << "    " << list[i].x << ' ' << list[i].y << ' ' << list[i].z;
+		}
+
 		cout << endl;
-	}
-
-	if (use_f)
-	{
-		std::sort(result, result + list.size());
-		cout << "정렬 결과" << endl;
-		for (int i = 0; i < list.size(); ++i) {
-			cout << result[i] << endl;
-		}
 	}
 }
 
 void Vertex_List::Print_vertex() const
 {
-	cout << "정점의 갯수는 " << list.size() << "개" << endl;
+	int count = 0;
+	for (bool is_used : used)
+	{
+		if (is_used)
+		{
+			++count;
+		}
+	}
+
+	cout << "정점의 갯수는 " << count << "개" << endl;
 }
 
 void Vertex_List::Clear_List()
 {
-	if (!list.empty()) { list.clear(); }
+	for (bool& is_used : used)
+	{
+		is_used = false;
+	}
 }
 
 void Vertex_List::Rotate_List()
 {
-	if (!list.empty())
-	{
-		std::rotate(list.begin(), list.begin() + 1, list.end());
-	}
+	std::rotate(list.begin(), list.begin() + 1, list.end());
+	std::rotate(used, used + 1, used + list_max);
 }
 
 void Vertex_List::Distance_List()
 {
+	vector<Vertex> vertices;
+	vertices.reserve(list_max);
+
+	for (int i = 0; i < list_max; ++i)
+	{
+		if (used[i])
+		{
+			vertices.push_back(list[i]);
+		}
+	}
+
+	if (vertices.size() < 2)
+	{
+		cout << "거리를 비교하려면 점이 2개 이상 필요합니다." << endl;
+		return;
+	}
+
 	Distance far_result{};
 	Distance near_result{};
 
 	far_result.distance = -1;
 	near_result.distance = numeric_limits<int>::max();	// <>안 형식의 최대값.
 
-	for (int i = 0; i < list.size(); ++i) {
-		for (int j = i + 1; j < list.size(); ++j) {
+	for (int i = 0; i < static_cast<int>(vertices.size()); ++i) {
+		for (int j = i + 1; j < static_cast<int>(vertices.size()); ++j) {
 			//pow는 제곱함수.
 
-			int dx = (list[i].x - list[j].x);
-			int dy = (list[i].y - list[j].y);
-			int dz = (list[i].z - list[j].z);
+			int dx = (vertices[i].x - vertices[j].x);
+			int dy = (vertices[i].y - vertices[j].y);
+			int dz = (vertices[i].z - vertices[j].z);
 
 			int dist = dx * dx + dy * dy + dz * dz;
 
 			if (dist > far_result.distance)
 			{
-				far_result = {list[i], list[j], dist};
+				far_result = {vertices[i], vertices[j], dist};
 			}	
 
 			if (dist < near_result.distance)
 			{
-				near_result = { list[i], list[j], dist };
+				near_result = { vertices[i], vertices[j], dist };
 			}
 		}
 	}

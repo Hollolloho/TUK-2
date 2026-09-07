@@ -10,25 +10,32 @@ using namespace std;
 class Command_Run
 {
 	vector<string> line;
-	bool use_a{};
-	bool use_c{};
-	bool use_d{};
-	bool use_e{};
-	bool use_f{};
-	bool use_g{};
-	bool use_h{};
+	vector<string> result;
+	bool use_a;
+	bool use_c;
+	bool use_d;
+	bool use_e;
+	bool use_f;
+	bool use_g;
+	bool use_h;
+	string origin_word;
+	string change_word;
 public:
 	Command_Run();
 	void Input_Key(char cmd);
 	void Input_string(ifstream& fin);
 	void Print_str() const;
 	void Print_lines(const vector<string>& sentence) const;
+	int Print_Uppercase_Words(const string& sentence) const;
+	string To_Lower(string text) const;
+	void Rebuild_Result();
 	void Change_Word();
 	void Check_Word();
-	void Check_Toupper();
+	void Check_Toupper() const;
 	void Reverse_Print();
 	void Insert_Star();
 	void Reverse_Print_star();
+	bool Input_Change_Words();
 	void Change_Word_g();
 	void Enter_num();
 	void Find_Word();
@@ -51,14 +58,8 @@ void Command_Run::Input_Key(char cmd)
 	if (cmd == 'a')
 	{
 		use_a = !use_a;
-		if (use_a)
-		{
-			Change_Word();
-		}
-		else
-		{
-			Print_str();
-		}
+		Rebuild_Result();
+		Print_str();
 	}
 	else if (cmd == 'b')
 	{
@@ -67,74 +68,43 @@ void Command_Run::Input_Key(char cmd)
 	else if (cmd == 'c')
 	{
 		use_c = !use_c;
-		if (use_c)
-		{
-			Check_Toupper();
-		}
-		else
-		{
-			Print_str();
-		}
+		Print_str();
 	}
 	else if (cmd == 'd')
 	{
 		use_d = !use_d;
-		if (use_d)
-		{
-			Reverse_Print();
-		}
-		else
-		{
-			Print_str();
-		}
+		Rebuild_Result();
+		Print_str();
 	}
 	else if (cmd == 'e')
 	{
 		use_e = !use_e;
-		if (use_e)
-		{
-			Insert_Star();
-		}
-		else
-		{
-			Print_str();
-		}
+		Rebuild_Result();
+		Print_str();
 	}
 	else if (cmd == 'f')
 	{
 		use_f = !use_f;
-		if (use_f)
-		{
-			Reverse_Print_star();
-		}
-		else
-		{
-			Print_str();
-		}
+		Rebuild_Result();
+		Print_str();
 	}
 	else if (cmd == 'g')
 	{
 		use_g = !use_g;
-		if (use_g)
+		if (use_g && !Input_Change_Words())
 		{
-			Change_Word_g();
+			use_g = false;
+			return;
 		}
-		else
-		{
-			Print_str();
-		}
+
+		Rebuild_Result();
+		Print_str();
 	}
 	else if (cmd == 'h')
 	{
 		use_h = !use_h;
-		if (use_h)
-		{
-			Enter_num();
-		}
-		else
-		{
-			Print_str();
-		}
+		Rebuild_Result();
+		Print_str();
 	}
 	else if (cmd == 'i')
 	{
@@ -155,7 +125,13 @@ void Command_Run::Input_Key(char cmd)
 	}
 }
 
-Command_Run::Command_Run() : line{} {}
+Command_Run::Command_Run()
+	: line{}, result{},
+	  use_a{ false }, use_c{ false }, use_d{ false }, use_e{ false },
+	  use_f{ false }, use_g{ false }, use_h{ false },
+	  origin_word{}, change_word{}
+{
+}
 
 void Command_Run::Input_string(ifstream& fin)
 {
@@ -165,12 +141,21 @@ void Command_Run::Input_string(ifstream& fin)
 	{
 		line.push_back(str);
 	}
+
+	result = line;
 }
 
 
 void Command_Run::Print_str() const
 {
-	Print_lines(line);
+	if (use_c)
+	{
+		Check_Toupper();
+	}
+	else
+	{
+		Print_lines(result);
+	}
 }
 
 
@@ -183,45 +168,125 @@ void Command_Run::Print_lines(const vector<string>& sentence) const
 }
 
 
-void Command_Run::Change_Word()
+int Command_Run::Print_Uppercase_Words(const string& sentence) const
 {
-	vector<string> copy = line;
+	const WORD default_color = 7;
+	const WORD highlight_color = 12;
+	bool word_start = true;
+	bool highlighted = false;
+	int count{};
 
-	for (int i = 0; i < copy.size(); ++i)
+	for (char ch : sentence)
 	{
-		string str = copy[i];
+		const unsigned char current = static_cast<unsigned char>(ch);
 
-		for (int j = 0; j < str.size(); ++j)
+		if (isspace(current) || ch == '*')
 		{
-			if (islower(str[j]))
+			if (highlighted)
 			{
-				str[j] = toupper(str[j]);
+				Set_Color(default_color);
 			}
-			else if (isupper(str[j]))
+
+			cout << ch;
+			word_start = true;
+			highlighted = false;
+			continue;
+		}
+
+		if (word_start)
+		{
+			highlighted = isupper(current) != 0;
+			word_start = false;
+
+			if (highlighted)
 			{
-				str[j] = tolower(str[j]);
+				Set_Color(highlight_color);
+				++count;
 			}
 		}
 
-		copy[i] = str;
+		cout << ch;
 	}
 
+	Set_Color(default_color);
+	return count;
+}
 
-	Print_lines(copy);
+
+string Command_Run::To_Lower(string text) const
+{
+	for (char& ch : text)
+	{
+		ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
+	}
+
+	return text;
+}
+
+
+void Command_Run::Rebuild_Result()
+{
+	result = line;
+
+	if (use_a)
+	{
+		Change_Word();
+	}
+	if (use_d)
+	{
+		Reverse_Print();
+	}
+	if (use_e)
+	{
+		Insert_Star();
+	}
+	if (use_f)
+	{
+		Reverse_Print_star();
+	}
+	if (use_g)
+	{
+		Change_Word_g();
+	}
+	if (use_h)
+	{
+		Enter_num();
+	}
+}
+
+
+void Command_Run::Change_Word()
+{
+	for (int i = 0; i < result.size(); ++i)
+	{
+		string& str = result[i];
+
+		for (int j = 0; j < str.size(); ++j)
+		{
+			const unsigned char current = static_cast<unsigned char>(str[j]);
+
+			if (islower(current))
+			{
+				str[j] = static_cast<char>(toupper(current));
+			}
+			else if (isupper(current))
+			{
+				str[j] = static_cast<char>(tolower(current));
+			}
+		}
+	}
 }
 
 void Command_Run::Check_Word()
 {
-	vector<string> copy = line;
-
-	for (int i = 0; i < copy.size(); ++i)
+	for (int i = 0; i < result.size(); ++i)
 	{
-		string str = copy[i];
+		const string& str = result[i];
 		int cnt{};
 		bool in_word = false;
 		for (int j = 0; j < str.size(); ++j)
 		{
-			if (isspace(str[j]))
+			if (isspace(static_cast<unsigned char>(str[j])) || str[j] == '*')
 			{
 				in_word = false;
 			}
@@ -231,169 +296,150 @@ void Command_Run::Check_Word()
 				in_word = true;
 			}
 		}
-		cout << copy[i] << " 단어의 갯수: " << cnt << '\n';		
+
+		if (use_c)
+		{
+			Print_Uppercase_Words(str);
+		}
+		else
+		{
+			cout << str;
+		}
+
+		cout << " 단어의 갯수: " << cnt << '\n';
 	}
 }
 
 
-void Command_Run::Check_Toupper()
+void Command_Run::Check_Toupper() const
 {
-	vector<string> copy = line;
-	const WORD default_color = 7;
-	const WORD highlight_color = 12;
 	int cnt{};
-	for (int i = 0; i < copy.size(); ++i)
+
+	for (const auto& str : result)
 	{
-		string str = copy[i];
-
-		if (!str.empty() && isupper(str[0]))
-		{
-			Set_Color(highlight_color);
-			++cnt;
-		}
-
-		cout << str << '\n';
-		Set_Color(default_color);
+		cnt += Print_Uppercase_Words(str);
+		cout << '\n';
 	}
 
-	cout << "대문자로 시작하는 문장의 갯수: " << cnt << endl;
+	cout << "대문자로 시작하는 단어의 갯수: " << cnt << endl;
 }
 
 
 void Command_Run::Reverse_Print()
 {
-	vector<string> copy = line;
-
-	for (int i = 0; i < copy.size(); ++i)
+	for (auto& str : result)
 	{
-		string str = copy[i];
 		std::reverse(str.begin(), str.end());
-
-		copy[i] = str;
 	}
-
-	Print_lines(copy);
 }
 
 void Command_Run::Insert_Star()
 {
-	vector<string> copy = line;
-
-	for (int i = 0; i < copy.size(); ++i)
+	for (auto& str : result)
 	{
-		string str = copy[i];
 		for (int j = 0; j < str.size(); ++j)
 		{
-			if (isspace(str[j]))
+			if (isspace(static_cast<unsigned char>(str[j])))
 			{
 				str[j] = '*';
 			}
 		}
-
-		copy[i] = str;
 	}
-
-	Print_lines(copy);
 }
 
 
 void Command_Run::Reverse_Print_star()
 {
-	vector<string> copy = line;
-
-	for (int i = 0; i < copy.size(); ++i)
+	for (auto& str : result)
 	{
-		string str = copy[i];
 		int start{};
 		for (int j = 0; j < str.size(); ++j)
 		{
-			if (isspace(str[j]) || str[j] == '*')
+			if (isspace(static_cast<unsigned char>(str[j])) || str[j] == '*')
 			{
 				// std::reverse는 iter 를 받음
 				std::reverse(str.begin() + start, str.begin() + j);
-				start = j+1;
+				start = j + 1;
 			}
 		}
 
 		std::reverse(str.begin() + start, str.end());
-
-		copy[i] = str;
 	}
-	Print_lines(copy);
 }
+
+bool Command_Run::Input_Change_Words()
+{
+	cout << "바꾸실 단어를 입력해주세요:  ";
+	getline(cin >> ws, origin_word);
+
+	if (cin.fail() || origin_word.empty())
+	{
+		Clear_Input();
+		cout << "잘못된 단어입니다." << endl;
+		return false;
+	}
+
+	cout << "교체할 단어를 입력하세요: ";
+	getline(cin >> ws, change_word);
+
+	if (cin.fail() || change_word.empty())
+	{
+		Clear_Input();
+		cout << "잘못된 단어입니다." << endl;
+		return false;
+	}
+
+	return true;
+}
+
 
 void Command_Run::Change_Word_g()
 {
-	vector<string> copy = line;
-	char origin{};
-	char change{};
-	cout << "바꾸실 문자를 입력해주세요:  ";
-	cin >> origin;
+	const string search_word = To_Lower(origin_word);
+	const string replacement_for_search = To_Lower(change_word);
 
-	if (cin.fail())
+	for (auto& str : result)
 	{
-		Clear_Input();
-		cout << "잘못된 단어입니다." << endl;
-	}
+		string search_str = To_Lower(str);
 
-	cout << "교체할 문자를 입력하세요: ";
-	cin >> change;
+		size_t pos{};
 
-	if (cin.fail())
-	{
-		Clear_Input();
-		cout << "잘못된 단어입니다." << endl;
-	}
-
-	for (int i = 0; i < copy.size(); ++i)
-	{
-		string str = copy[i];
-
-		for (int j = 0; j < str.size(); ++j)
+		while ((pos = search_str.find(search_word, pos)) != string::npos)
 		{
-			if (str[j] == origin)
-			{
-				str[j] = change;
-			}
+			str.replace(pos, origin_word.size(), change_word);
+			search_str.replace(pos, search_word.size(), replacement_for_search);
+			pos += change_word.size();
 		}
-
-		copy[i] = str;
 	}
-
-	Print_lines(copy);
 }
 
 void Command_Run::Enter_num()
 {
-	vector<string> copy = line;
-
-	for (int i = 0; i < copy.size(); ++i)
+	for (int i = 0; i < result.size(); ++i)
 	{
-		string str = copy[i];
-		string result{};
+		const string str = result[i];
+		string changed{};
 
 		for (int j = 0; j < str.size(); ++j)
 		{
-			result += str[j];
+			changed += str[j];
 
-			bool is_number = isdigit((str[j]));
-			bool is_last_digit = j + 1 == str.size() ||	!isdigit((str[j + 1]));	// 다음 글자가 끝이거나, str[j+1] 이 숫자가 아니면 true
+			bool is_number = isdigit(static_cast<unsigned char>(str[j]));
+			bool is_last_digit = j + 1 == str.size() ||
+				!isdigit(static_cast<unsigned char>(str[j + 1]));	// 다음 글자가 끝이거나, str[j+1] 이 숫자가 아니면 true
 
 			if (is_number && is_last_digit && j + 1 < str.size())
 			{
-				result += '\n';
+				changed += '\n';
 			}
-
 		}
-		copy[i] = result;
-	}
 
-	Print_lines(copy);
+		result[i] = changed;
+	}
 }
 
 void Command_Run::Find_Word()
 {
-	vector<string> copy = line;
 	string word{};
 	const WORD highlight_color = 12;
 	const WORD default_color = 7;
@@ -407,21 +453,12 @@ void Command_Run::Find_Word()
 		cout << "잘못된 단어입니다." << endl;
 	}
 
-	string search_word = word;
-	for (int i = 0; i < search_word.size(); ++i)
-	{
-		search_word[i] = tolower(search_word[i]);
-	}
+	string search_word = To_Lower(word);
 
-	for (int i = 0; i < copy.size(); ++i)
+	for (int i = 0; i < result.size(); ++i)
 	{
-		string str = copy[i];
-		string search_str = str;
-
-		for (int j = 0; j < search_str.size(); ++j)
-		{
-			search_str[j] = tolower(search_str[j]);
-		}
+		string str = result[i];
+		string search_str = To_Lower(str);
 
 		size_t start = 0;
 		size_t pos = search_str.find(search_word, start);
@@ -443,37 +480,62 @@ void Command_Run::Find_Word()
 
 void Command_Run::Rotate_line()
 {
-	std::rotate(line.begin(), line.end() - 1, line.end());
-	Print_lines(line);
+	if (!line.empty())
+	{
+		std::rotate(line.begin(), line.end() - 1, line.end());
+	}
+
+	Rebuild_Result();
+	Print_str();
 }
 
 int main()
 {
-	ifstream fin("data.txt");
-
-	Command_Run command{};
-	char cmd{};
-
-	if (!fin.is_open())
-	{
-		cout << "해당하는 파일이 없습니다." << endl;
-	}
-
-	command.Input_string(fin);
-	command.Print_str();
+	string file{};
 
 	while (true)
 	{
-		cout << "명령어를 입력하세요:  ";
-		cin >> cmd;
+		cout << "찾으실 파일 이름을 입력하세요: ";
+		getline(cin >> ws, file);
 
-
-		if (cin.fail())
+		if(cin.fail())
 		{
 			Clear_Input();
-			cout << "잘못된 명령어 입니다." << endl;
+			cout << "잘못된 이름 입니다." << endl;
 		}
 
-		command.Input_Key(cmd);
+		for (int i = 0; i < file.size(); ++i)
+		{
+			file[i] = tolower(file[i]);
+		}
+
+		ifstream fin(file);
+		Command_Run command{};
+		char cmd{};
+
+		if (!fin.is_open())
+		{
+			cout << "해당하는 파일이 없습니다." << endl;
+		}
+		else
+		{
+			command.Input_string(fin);
+			command.Print_str();
+
+			while (true)
+			{
+				cout << "명령어를 입력하세요:  ";
+				cin >> cmd;
+
+
+				if (cin.fail())
+				{
+					Clear_Input();
+					cout << "잘못된 명령어 입니다." << endl;
+				}
+
+				command.Input_Key(cmd);
+			}
+		}
 	}
 }

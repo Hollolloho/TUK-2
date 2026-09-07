@@ -310,50 +310,58 @@ vector<vector<int>> MatrixCalculator::Max_Matrix(const vector<vector<int>>& matr
 
 void MatrixCalculator::Mod_Plus_Matrix()
 {
-	result = matrix1;
-	result2 = matrix2;
-
 	for (int i = 0; i < max_size; ++i) {
 		for (int j = 0; j < max_size; ++j) {
-			result[i][j] += 1;
-			result2[i][j] += 1;
+			matrix1[i][j] += 1;
+			matrix2[i][j] += 1;
 		}
 	}
 
 	for (int i = 0; i < max_size; ++i) {
 		for (int j = 0; j < max_size; ++j) {
-			result[i][j] = result[i][j] % 10;
-			result2[i][j] = result2[i][j] % 10;
+			matrix1[i][j] = matrix1[i][j] % 10;
+			matrix2[i][j] = matrix2[i][j] % 10;
 		}
 	}
 
-	Print_One_Matrix(result);
+	Print_One_Matrix(matrix1);
 	cout << '\n' << '\n';
-	Print_One_Matrix(result2);
+	Print_One_Matrix(matrix2);
 }
 
 void MatrixCalculator::Mod_Minus_Matrix()
 {
-	result = matrix1;
-	result2 = matrix2;
-
 	for (int i = 0; i < max_size; ++i) {
 		for (int j = 0; j < max_size; ++j) {
-			result[i][j] -= 1;
-			result2[i][j] -= 1;
+			if (matrix1[i][j] > 0)
+			{
+				matrix1[i][j] -= 1;
+			}
+			else if(matrix1[i][j] == 0)
+			{
+				matrix1[i][j] = 9;
+			}
+			if (matrix2[i][j] > 0)
+			{
+				matrix2[i][j] -= 1;
+			}
+			else if(matrix1[i][j] == 0)
+			{
+				matrix2[i][j] = 9;
+			}
 		}
 	}
 
 	for (int i = 0; i < max_size; ++i) {
 		for (int j = 0; j < max_size; ++j) {
-			result[i][j] = result[i][j] % 10;
-			result2[i][j] = result2[i][j] % 10;
+			matrix1[i][j] = matrix1[i][j] % 10;
+			matrix2[i][j] = matrix2[i][j] % 10;
 		}
 	}
 
-	Print_One_Matrix(result);
+	Print_One_Matrix(matrix1);
 	cout << '\n' << '\n';
-	Print_One_Matrix(result2);
+	Print_One_Matrix(matrix2);
 }
 
 int main()

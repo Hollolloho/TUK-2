@@ -36,29 +36,39 @@ class Board
 	int prev_X;
 	int prev_Y;
 	int cell;
+	int score = 0;
+	int attempts = 0;
+	int maxAttempts;
+	bool finished = false;
 
 	// pair로 두어서 좌표를 짝지어 넣음
 	std::vector<std::pair<int, int>> pos;
 	std::vector<vector<char>> board;
 	std::vector<vector<STATUS>> check;
 public:
-	Board(int x, int y);
+	Board(int x, int y, int limit);
 	void Set_Cell();
 	void Draw_board();
 	void Input_Key(char c);
 	void Open_Cell(int x, int y);
 	void Finish_Game();
+	bool Is_Finished() const { return finished; }
 
 };
 
-Board::Board(int x, int y) :
-	axis_X{ x }, axis_Y{ y },
-	cell{ (x * y) / 2 }, prev_X{}, prev_Y{} {
+Board::Board(int x, int y, int limit) :
+	axis_X{ x }, axis_Y{ y }, prev_X{}, prev_Y{},
+	cell{ (x * y) / 2 }, maxAttempts{ limit } {
 }
 
 void Board::Set_Cell()
 {
 	int allCell = axis_X * axis_Y;
+	pos.clear();
+	score = 0;
+	attempts = 0;
+	first = true;
+	finished = false;
 
 	// i, j 를 짝지어서 pair형식의 vec에 넣음
 	for (int i = 0; i < axis_Y; ++i) {
@@ -100,6 +110,8 @@ void Board::Set_Cell()
 
 void Board::Draw_board()
 {
+	cout << "점수: " << score << " | 사용 횟수: " << attempts
+		<< " / " << maxAttempts << endl;
 	for (int i = 0; i < axis_X; ++i) {
 		cout << " " << static_cast<char>('a' + i);
 	}
@@ -124,6 +136,10 @@ void Board::Draw_board()
 
 void Board::Open_Cell(int x, int y)
 {
+	if (finished || x < 0 || x >= axis_X || y < 0 || y >= axis_Y)
+	{
+		return;
+	}
 	// 이미 열렸거나 정답 처리된 칸은 다시 선택X.
 	if (check[y][x] != CLOSED)
 	{
@@ -173,7 +189,7 @@ void Board::Open_Cell(int x, int y)
 				}
 			}
 
-			Finish_Game();
+			++score;
 		}
 		else if (sameAlp)
 		{
@@ -183,7 +199,7 @@ void Board::Open_Cell(int x, int y)
 			board[y][x] = toupper(board[y][x]);
 			board[prev_Y][prev_X] = toupper(board[prev_Y][prev_X]);
 
-			Finish_Game();
+			++score;
 		}
 		else
 		{
@@ -197,6 +213,9 @@ void Board::Open_Cell(int x, int y)
 			system("cls");
 		}
 		first = true;
+		// 카드 두 장을 선택하면 성공 여부와 관계없이 1회 사용한다.
+		++attempts;
+		Finish_Game();
 	}
 
 }
@@ -232,7 +251,8 @@ void Board::Input_Key(char c)
 	else if (c == 'q')
 	{
 		Clear_Input();
-		exit(0);
+		cout << "최종 점수: " << score << endl;
+		finished = true;
 	}
 	else if (c >= '0' && c <= '9')
 	{
@@ -266,20 +286,30 @@ void Board::Input_Key(char c)
 
 void Board::Finish_Game()
 {
+	int cnt = 0;
 	for (int i = 0; i < axis_Y; ++i) {
 		for (int j = 0; j < axis_X; ++j) {
-			int cnt = 0;
 			if (check[i][j] == CORRECT)
 			{
 				++cnt;
-
-				if (cnt >= cell)
-				{
-					cout << "모든 정답을 맞추셨습니다." << endl;
-					exit(0);
-				}
 			}
 		}
+	}
+
+	bool allCorrect = cnt == axis_X * axis_Y;
+	if (allCorrect || attempts >= maxAttempts)
+	{
+		finished = true;
+		Draw_board();
+		if (allCorrect)
+		{
+			cout << "모든 정답을 맞추셨습니다." << endl;
+		}
+		else
+		{
+			cout << "제한 횟수를 모두 사용했습니다." << endl;
+		}
+		cout << "최종 점수: " << score << endl;
 	}
 }
 
@@ -287,6 +317,7 @@ int main()
 {
 	int x{};
 	int y{};
+	int limit{};
 	char cmd{};
 
 	while (true) {
@@ -295,6 +326,7 @@ int main()
 
 		if (!(cin >> x >> y))
 		{
+			if (cin.eof()) return 0;
 			Clear_Input();
 			cout << "잘못된 입력입니다." << endl;
 			continue;
@@ -312,12 +344,31 @@ int main()
 		}
 	}
 
-	Board boards{ x, y };
+	while (true)
+	{
+		cout << "제한 횟수를 입력하세요 (1 이상, 카드 두 장 선택이 1회): ";
+		if (!(cin >> limit))
+		{
+			if (cin.eof()) return 0;
+			Clear_Input();
+			cout << "잘못된 입력입니다." << endl;
+			continue;
+		}
+		Clear_Input();
+		if (limit < 1)
+		{
+			cout << "잘못된 입력입니다." << endl;
+			continue;
+		}
+		break;
+	}
+
+	Board boards{ x, y, limit };
 
 	boards.Set_Cell();
 	boards.Draw_board();
 
-	while (true)
+	while (!boards.Is_Finished())
 	{
 
 		cout << "명령어를 입력하세요: ";
@@ -328,7 +379,7 @@ int main()
 		}
 		boards.Input_Key(cmd);
 
-		if (cmd != 'h')
+		if (!boards.Is_Finished())
 		{
 			boards.Draw_board();
 		}
