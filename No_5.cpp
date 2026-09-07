@@ -1,4 +1,4 @@
-#include <iostream>
+﻿#include <iostream>
 #include <Windows.h>
 #include <cstdio>
 #include <string>
@@ -286,6 +286,16 @@ bool Input_Rectangles()
 			continue;
 		}
 
+		const bool firstValid =
+			0 <= x1 && x1 < x2 && x2 <= board_size &&
+			0 <= y1 && y1 < y2 && y2 <= board_size;
+
+		if (!firstValid)
+		{
+			cout << "잘못된 좌표 입력입니다.\n";
+			continue;
+		}
+
 		cout << "Input second rectangle (x1 y1 x2 y2): ";
 		if (!(cin >> x3 >> y3 >> x4 >> y4))
 		{
@@ -298,14 +308,11 @@ bool Input_Rectangles()
 			continue;
 		}
 
-		const bool firstValid =
-			0 <= x1 && x1 < x2 && x2 <= board_size &&
-			0 <= y1 && y1 < y2 && y2 <= board_size;
 		const bool secondValid =
 			0 <= x3 && x3 < x4 && x4 <= board_size &&
 			0 <= y3 && y3 < y4 && y4 <= board_size;
 
-		if (!firstValid || !secondValid)
+		if (!secondValid)
 		{
 			cout << "잘못된 좌표 입력입니다.\n";
 			continue;
