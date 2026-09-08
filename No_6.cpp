@@ -1,9 +1,9 @@
-#include <iostream>
+﻿#include <iostream>
 #include <vector>
 #include <string>
 #include <sstream>
 #include <fstream>
-#include <limits> // [Codex 추가] Clear_Input에서 numeric_limits를 사용하므로 필요한 헤더입니다.
+#include <limits> 
 
 using namespace std;
 
@@ -245,16 +245,18 @@ void Clear_Input()
 
 int main(int argc, char* argv[])
 {
-	// [Codex 추가] 인수를 주지 않으면 기존처럼 data1.txt를 사용하고,
-	// 실행 인수로 data2.txt/data3.txt도 소스 수정 없이 검사할 수 있게 했습니다.
-	string input_file_name = argc >= 2 ? argv[1] : "data1.txt";
+	string input_file_name{};
+
+	cout << "찾을 파일 이름: ";
+	getline(cin, input_file_name);
+
 	string output_file_name = argc >= 3 ? argv[2] : "result.txt";
 	ifstream file(input_file_name);
 
 	if (!file.is_open())
 	{
 		cout << "해당하는 파일이 없습니다." << endl;
-		return 1; // [Codex 추가] 파일이 없으면 이후 파싱을 진행할 수 없으므로 종료합니다.
+		return 1; 
 	}
 
 	string line{};
@@ -388,6 +390,7 @@ int main(int argc, char* argv[])
 
 	// [Codex 추가] 과제에서 결과를 파일에 적으라고 했으므로 result.txt를 만들고,
 	// 확인하기 쉽도록 같은 내용을 콘솔에도 출력합니다.
+
 	ofstream result_file(output_file_name);
 	if (!result_file.is_open())
 	{

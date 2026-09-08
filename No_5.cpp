@@ -31,8 +31,7 @@ public:
 	Moving_shape();
 	void Set_Rectangles(
 		int x1, int y1, int x2, int y2,
-		int x3, int y3, int x4, int y4
-	);
+		int x3, int y3, int x4, int y4);
 	void Draw(HDC hDC) const;
 	void Move(WPARAM cmd);
 	void Expand_rt(WPARAM cmd);
@@ -71,6 +70,56 @@ void Board::Draw(HDC hDC) const
 	DeleteObject(gridBrush);
 }
 
+int Get_Wrapped_Parts(const RECT& source, RECT parts[4])
+{
+	const int max_size = board_size * cell_size;
+	const RECT boardRt{ 0, 0, max_size, max_size };
+	int xOffsets[2]{ 0, 0 };
+	int yOffsets[2]{ 0, 0 };
+	int xCount = 1;
+	int yCount = 1;
+
+	if (source.left < 0)
+		xOffsets[xCount++] = max_size;
+	else if (source.right > max_size)
+		xOffsets[xCount++] = -max_size;
+
+	if (source.top < 0)
+		yOffsets[yCount++] = max_size;
+	else if (source.bottom > max_size)
+		yOffsets[yCount++] = -max_size;
+
+	int partCount = 0;
+	for (int y = 0; y < yCount; ++y)
+	{
+		for (int x = 0; x < xCount; ++x)
+		{
+			RECT shifted = source;
+			OffsetRect(&shifted, xOffsets[x], yOffsets[y]);
+
+			RECT visible{};
+			if (IntersectRect(&visible, &shifted, &boardRt))
+				parts[partCount++] = visible;
+		}
+	}
+
+	return partCount;
+}
+
+void Normalize_Moved_Rect(RECT& rect)
+{
+	const int max_size = board_size * cell_size;
+
+	while (rect.left >= max_size)
+		OffsetRect(&rect, -max_size, 0);
+	while (rect.right <= 0)
+		OffsetRect(&rect, max_size, 0);
+	while (rect.top >= max_size)
+		OffsetRect(&rect, 0, -max_size);
+	while (rect.bottom <= 0)
+		OffsetRect(&rect, 0, max_size);
+}
+
 Moving_shape::Moving_shape() : rect1{}, rect2{} {}
 
 void Moving_shape::Set_Rectangles(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4)
@@ -93,20 +142,38 @@ void Moving_shape::Draw(HDC hDC) const
 
 	HBRUSH rect1Brush = CreateSolidBrush(RGB(80, 150, 255));
 	HBRUSH rect2Brush = CreateSolidBrush(RGB(255, 120, 120));
+	HBRUSH intersectBrush = CreateSolidBrush(RGB(180, 80, 220));
+	HBRUSH frameBrush = (HBRUSH)GetStockObject(BLACK_BRUSH);
+	RECT rect1Parts[4]{};
+	RECT rect2Parts[4]{};
+	const int rect1PartCount = Get_Wrapped_Parts(rect1, rect1Parts);
+	const int rect2PartCount = Get_Wrapped_Parts(rect2, rect2Parts);
 
-	FillRect(hDC, &rect1, rect1Brush);
-	FillRect(hDC, &rect2, rect2Brush);
+	for (int i = 0; i < rect1PartCount; ++i)
+		FillRect(hDC, &rect1Parts[i], rect1Brush);
+	for (int i = 0; i < rect2PartCount; ++i)
+		FillRect(hDC, &rect2Parts[i], rect2Brush);
 
-	RECT intersectRt{};
-	if (IntersectRect(&intersectRt, &rect1, &rect2))
+	// 반대편에 나뉘어 표시된 조각끼리의 겹침도 검사한다.
+	for (int first = 0; first < rect1PartCount; ++first)
 	{
-		HBRUSH intersectBrush = CreateSolidBrush(RGB(180, 80, 220));
-		FillRect(hDC, &intersectRt, intersectBrush);
-		DeleteObject(intersectBrush);
+		for (int second = 0; second < rect2PartCount; ++second)
+		{
+			RECT intersectRt{};
+			if (IntersectRect(
+				&intersectRt,
+				&rect1Parts[first],
+				&rect2Parts[second]))
+			{
+				FillRect(hDC, &intersectRt, intersectBrush);
+			}
+		}
 	}
 
-	FrameRect(hDC, &rect1, (HBRUSH)GetStockObject(BLACK_BRUSH));
-	FrameRect(hDC, &rect2, (HBRUSH)GetStockObject(BLACK_BRUSH));
+	for (int i = 0; i < rect1PartCount; ++i)
+		FrameRect(hDC, &rect1Parts[i], frameBrush);
+	for (int i = 0; i < rect2PartCount; ++i)
+		FrameRect(hDC, &rect2Parts[i], frameBrush);
 
 	if (!area_text.empty())
 	{
@@ -119,46 +186,29 @@ void Moving_shape::Draw(HDC hDC) const
 
 	DeleteObject(rect1Brush);
 	DeleteObject(rect2Brush);
+	DeleteObject(intersectBrush);
 }
 
 void Moving_shape::Move(WPARAM cmd)
 {
 	RECT& rect = turn ? rect1 : rect2;
-	int max_size = board_size * cell_size;
 
 	if (cmd == 'x') // x축 오른쪽으로 한 칸 이동
-	{
-		if (rect.right + cell_size <= max_size)
-			OffsetRect(&rect, cell_size, 0);
-		else
-			OffsetRect(&rect, -rect.left, 0);
-	}
+		OffsetRect(&rect, cell_size, 0);
 	else if (cmd == 'X') // x축 왼쪽으로 한 칸 이동
-	{
-		if (rect.left - cell_size >= 0)
-			OffsetRect(&rect, -cell_size, 0);
-		else
-			OffsetRect(&rect, max_size - rect.right, 0);
-	}
+		OffsetRect(&rect, -cell_size, 0);
 	else if (cmd == 'y') // y축 위쪽으로 한 칸 이동
-	{
-		if (rect.top - cell_size >= 0)
-			OffsetRect(&rect, 0, -cell_size);
-		else
-			OffsetRect(&rect, 0, max_size - rect.bottom);
-	}
+		OffsetRect(&rect, 0, -cell_size);
 	else if (cmd == 'Y') // y축 아래쪽으로 한 칸 이동
-	{
-		if (rect.bottom + cell_size <= max_size)
-			OffsetRect(&rect, 0, cell_size);
-		else
-			OffsetRect(&rect, 0, -rect.top);
-	}
+		OffsetRect(&rect, 0, cell_size);
+
+	Normalize_Moved_Rect(rect);
 }
 
 void Moving_shape::Expand_rt(WPARAM cmd)
 {
 	RECT& rt = turn ? rect1 : rect2;
+
 	const int max_size = board_size * cell_size;
 	const int width = rt.right - rt.left;
 	const int height = rt.bottom - rt.top;
@@ -517,5 +567,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdPa
 	}
 
 	return static_cast<int>(Message.wParam);
+}
+
+// 프로젝트가 Console 하위 시스템으로 설정되어 있어 필요한 진입점.
+int main()
+{
+	return WinMain(
+		GetModuleHandle(NULL),
+		NULL,
+		GetCommandLineA(),
+		SW_SHOWDEFAULT
+	);
 }
 
