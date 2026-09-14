@@ -24,7 +24,6 @@ int main()
 	}
 
 	glfwMakeContextCurrent(window);
-	glfwSetKeyCallback(window, InputKey);
 
 	glewExperimental = GL_TRUE;
 
