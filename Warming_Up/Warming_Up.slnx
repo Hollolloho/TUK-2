@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Warming_Up.vcxproj" Id="daad673b-3ba2-406e-adff-74e26c61c24d" />
+</Solution>
