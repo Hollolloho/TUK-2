@@ -1,18 +1,23 @@
 #include "general.h"
 #include <vector>
 #include <random>
+#include <algorithm>
 
 using namespace std;
 
 random_device rd;
-mt19937	gen(rd);
+mt19937	gen(rd());
 uniform_int_distribution <int> cnt(20, 40);
 uniform_real_distribution<float> pos(-0.9f, 0.9f);
 uniform_real_distribution<float> color(0.0f, 1.0f);
 
 const float originWidth = 0.1f;
 const float originHeight = 0.1f;
-static int idx{};
+const int windowWidth = 1200;
+const int windowHeight = 800;
+bool dragging = false;
+int idx{};
+
 struct RGB
 {
 	float r, g, b;
@@ -36,6 +41,8 @@ void InputKey(GLFWwindow* window, int key, int scancode, int action, int mods);
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void InitRect();
 void DrawRect();
+void ConvertWindowPos(double& mx, double& my);
+bool AaBbColide(const RECT& select);
 
 int main()
 {
@@ -69,11 +76,11 @@ int main()
 		return -1;
 	}
 
-	glViewport(0, 0, 800, 600);	//윈도우에 보이는 영역
+	glViewport(0, 0, windowWidth, windowHeight);	//윈도우에 보이는 영역
 	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //RGB 흰색
 
 	InitRect();
-	DrawRect();
+
 	while (!glfwWindowShouldClose(window))
 	{
 		if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -82,6 +89,8 @@ int main()
 		}
 
 		glClear(GL_COLOR_BUFFER_BIT);
+
+		DrawRect();
 
 		glfwSwapBuffers(window);
 		glfwPollEvents();
@@ -95,11 +104,38 @@ int main()
 
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 {
-	if (action != GLFW_PRESS) return;
-
-	if (button == GLFW_MOUSE_BUTTON_LEFT)
+	if (action != GLFW_PRESS)
 	{
+		dragging = false;
+		removeRt.active = false;
+	}
 
+	if (button == GLFW_MOUSE_BUTTON_LEFT && !dragging)
+	{
+		double mx, my;
+		glfwGetCursorPos(window, &mx, &my);
+		ConvertWindowPos(mx, my);
+
+		removeRt.active = true;	
+		removeRt.centerX = mx;
+		removeRt.centerY = my;
+		removeRt.rgb = { 0.f , 0.f, 0.f };
+		removeRt.width = originWidth;
+		removeRt.height = originHeight;
+	}
+	else if (button == GLFW_MOUSE_BUTTON_LEFT && dragging)
+	{
+		double mx, my;
+		glfwGetCursorPos(window, &mx, &my);
+		ConvertWindowPos(mx, my);
+
+		removeRt.centerX = mx;
+		removeRt.centerY = my;
+		
+		for (const auto& i : rects)
+		{
+			AaBbColide();
+		}
 	}
 	else if (button == GLFW_MOUSE_BUTTON_RIGHT)
 	{
@@ -122,6 +158,7 @@ void InitRect()
 {
 	int count = cnt(gen);
 	RECT rt;
+	rects.resize(40);
 
 	for (idx = 0; idx < count; ++idx)
 	{
@@ -141,7 +178,7 @@ void InitRect()
 
 void DrawRect()
 {
-	for (auto i : rects)
+	for (const auto& i : rects)
 	{
 		if (!i.active) continue;
 			
@@ -153,4 +190,34 @@ void DrawRect()
 		glColor3f(i.rgb.r, i.rgb.g, i.rgb.g);
 		glRectf(leftRt, bottomRt, rightRt, topRt);
 	}
+
+	float removeleft = removeRt.centerX - removeRt.width;
+	float removeRight = removeRt.centerX + removeRt.width;
+	float removeTop = removeRt.centerY + removeRt.height;
+	float removeBottom = removeRt.centerY - removeRt.height;
+
+	glColor3f(removeRt.rgb.r, removeRt.rgb.g, removeRt.rgb.g);
+	glRectf(removeleft, removeBottom, removeRight, removeTop);
+}
+
+void ConvertWindowPos(double& mx, double& my)
+{
+	mx = static_cast<float>(mx / windowWidth * 2.0 - 1.0);
+	my = static_cast<float>(1.0 - my / windowHeight * 2.0);
+}
+
+bool AaBbColide(const RECT& select)
+{
+	auto rightRemove = removeRt.centerX + removeRt.width;
+	auto leftRemove = removeRt.centerX - removeRt.width;
+	auto bottomRemove = removeRt.centerY - removeRt.height;
+	auto topRemove = removeRt.centerY + removeRt.height;
+
+	auto leftSelect = select.centerX - select.width;
+	auto rightSelect = select.centerX + select.width;
+	auto topSelect = select.centerX - select.width;
+	auto bottomSelect = select.centerX - select.width;
+
+	return leftRemove <= rightSelect && topRemove >= bottomSelect
+		|| leftSelect <= rightRemove && topSelect >= bottomRemove;
 }
