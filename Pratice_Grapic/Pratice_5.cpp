@@ -1,7 +1,8 @@
-#include "general.h"
+﻿#include "general.h"
 #include <vector>
 #include <random>
 #include <algorithm>
+#include <cmath>
 
 using namespace std;
 
@@ -13,6 +14,7 @@ uniform_real_distribution<float> color(0.0f, 1.0f);
 
 const float originWidth = 0.1f;
 const float originHeight = 0.1f;
+const float followSpeed = 15.0f;
 const int windowWidth = 1200;
 const int windowHeight = 800;
 bool dragging = false;
@@ -35,7 +37,6 @@ struct RECT
 
 RECT removeRt;
 vector<RECT> rects{};
-vector<vector<float>> originPos{};
 
 void InputKey(GLFWwindow* window, int key, int scancode, int action, int mods);
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
@@ -43,6 +44,7 @@ void InitRect();
 void DrawRect();
 void ConvertWindowPos(double& mx, double& my);
 bool AaBbColide(const RECT& select);
+void StartAnime(GLFWwindow* window, float deltaTime, float elapsedTime);
 
 int main()
 {
@@ -80,13 +82,22 @@ int main()
 	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //RGB 흰색
 
 	InitRect();
+	double previousTime = glfwGetTime();
+	const double startTime = previousTime;
 
 	while (!glfwWindowShouldClose(window))
 	{
+		const double currentTime = glfwGetTime();
+		const float deltaTime = static_cast<float>(currentTime - previousTime);
+		const float elapsedTime = static_cast<float>(currentTime - startTime);
+		previousTime = currentTime;
+
 		if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 		{
 			glfwSetWindowShouldClose(window, true);
 		}
+
+		StartAnime(window, deltaTime, elapsedTime);
 
 		glClear(GL_COLOR_BUFFER_BIT);
 
@@ -101,45 +112,97 @@ int main()
 	return 0;
 }
 
+void StartAnime(GLFWwindow* window, float deltaTime, float elapsedTime)
+{
+	if (!dragging || !removeRt.active) return;
+
+	double mx, my;
+	glfwGetCursorPos(window, &mx, &my);
+	ConvertWindowPos(mx, my);
+
+	const float targetX = static_cast<float>(mx);
+	const float targetY = static_cast<float>(my);
+	const float dx = targetX - removeRt.centerX;
+	const float dy = targetY - removeRt.centerY;
+
+	// 지수 보간은 남은 거리의 일정 비율을 이동하므로, 목표점에 가까워질수록 자연스럽게 감속한다.
+	// -followSpeed는 e^(-kt) 형태로 남은 거리의 비율을 시간에 따라 감소시킨다.
+	// deltaTime을 곱해 프레임률이 달라도 같은 속도로 목표점을 따라가게 한다.
+	const float blend = 1.0f - expf(-followSpeed * deltaTime);
+	removeRt.centerX += dx * blend;
+	removeRt.centerY += dy * blend;
+
+	int count{};
+	for (auto& rect : rects)
+	{
+		if (rect.active && AaBbColide(rect))
+		{
+			rect.active = false;
+			++count;
+		}
+	}
+
+	if (count > 0)
+	{
+		removeRt.width += 0.005f * count;
+		removeRt.height += 0.005f * count;
+	}
+}
+
 
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 {
-	if (action != GLFW_PRESS)
-	{
-		dragging = false;
-		removeRt.active = false;
-	}
-
-	if (button == GLFW_MOUSE_BUTTON_LEFT && !dragging)
+	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
 	{
 		double mx, my;
 		glfwGetCursorPos(window, &mx, &my);
 		ConvertWindowPos(mx, my);
 
+		dragging = true;
 		removeRt.active = true;	
-		removeRt.centerX = mx;
-		removeRt.centerY = my;
+		removeRt.centerX = static_cast<float>(mx);
+		removeRt.centerY = static_cast<float>(my);
 		removeRt.rgb = { 0.f , 0.f, 0.f };
 		removeRt.width = originWidth;
 		removeRt.height = originHeight;
 	}
-	else if (button == GLFW_MOUSE_BUTTON_LEFT && dragging)
+	else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
 	{
+		dragging = false;
+		removeRt = {};
+
+		for (auto& i : rects)
+		{
+			if (!i.active)
+			{
+				i.active = true;
+			}
+		}
+	}
+	else if (button == GLFW_MOUSE_BUTTON_RIGHT && action == GLFW_PRESS)
+	{
+		RECT newRt;
+		newRt.active = true;
 		double mx, my;
 		glfwGetCursorPos(window, &mx, &my);
 		ConvertWindowPos(mx, my);
 
-		removeRt.centerX = mx;
-		removeRt.centerY = my;
-		
-		for (const auto& i : rects)
-		{
-			AaBbColide();
-		}
-	}
-	else if (button == GLFW_MOUSE_BUTTON_RIGHT)
-	{
+		newRt.centerX = static_cast<float>(mx);
+		newRt.centerY = static_cast<float>(my);
 
+		newRt.width = originWidth;
+		newRt.height = originHeight;
+		newRt.rgb = { color(gen), color(gen), color(gen) };
+
+		if (idx < 40)
+		{
+			rects[idx] = newRt;
+			++idx;
+		}
+		else
+		{
+			cerr << "갯수 초과" << endl;
+		}
 	}
 }
 
@@ -150,7 +213,9 @@ void InputKey(GLFWwindow* window, int key, int scancode, int action, int mods)
 
 	if (key == GLFW_KEY_R)
 	{
-
+		rects.clear();
+		InitRect();
+		dragging = false;
 	}
 }
 
@@ -167,7 +232,6 @@ void InitRect()
 		rt.centerX = pos(gen);
 		rt.centerY = pos(gen);
 
-		originPos.emplace_back(rt.centerX, rt.centerY);
 		rt.rgb = { color(gen), color(gen), color(gen) };
 		rt.active = true;
 
@@ -191,13 +255,16 @@ void DrawRect()
 		glRectf(leftRt, bottomRt, rightRt, topRt);
 	}
 
-	float removeleft = removeRt.centerX - removeRt.width;
-	float removeRight = removeRt.centerX + removeRt.width;
-	float removeTop = removeRt.centerY + removeRt.height;
-	float removeBottom = removeRt.centerY - removeRt.height;
+	if (removeRt.active)
+	{
+		float removeleft = removeRt.centerX - removeRt.width;
+		float removeRight = removeRt.centerX + removeRt.width;
+		float removeTop = removeRt.centerY + removeRt.height;
+		float removeBottom = removeRt.centerY - removeRt.height;
 
-	glColor3f(removeRt.rgb.r, removeRt.rgb.g, removeRt.rgb.g);
-	glRectf(removeleft, removeBottom, removeRight, removeTop);
+		glColor3f(removeRt.rgb.r, removeRt.rgb.g, removeRt.rgb.b);
+		glRectf(removeleft, removeBottom, removeRight, removeTop);
+	}
 }
 
 void ConvertWindowPos(double& mx, double& my)
@@ -215,9 +282,9 @@ bool AaBbColide(const RECT& select)
 
 	auto leftSelect = select.centerX - select.width;
 	auto rightSelect = select.centerX + select.width;
-	auto topSelect = select.centerX - select.width;
-	auto bottomSelect = select.centerX - select.width;
+	auto topSelect = select.centerY + select.height;
+	auto bottomSelect = select.centerY - select.height;
 
-	return leftRemove <= rightSelect && topRemove >= bottomSelect
-		|| leftSelect <= rightRemove && topSelect >= bottomRemove;
+	return leftRemove <= rightSelect && rightRemove >= leftSelect
+		&& bottomRemove <= topSelect && topRemove >= bottomSelect;
 }
