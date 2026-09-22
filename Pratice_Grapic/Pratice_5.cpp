@@ -149,7 +149,6 @@ void StartAnime(GLFWwindow* window, float deltaTime, float elapsedTime)
 	}
 }
 
-
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 {
 	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
