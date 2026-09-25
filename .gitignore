@@ -52,8 +52,17 @@ cmake-build-*/
 # Keep .vert, .frag, .geom, .tesc, .tese, .comp, .glsl and .hlsl.
 # Keep model/texture assets, including Wavefront .obj outside build folders.
 
-# Downloaded third-party OpenGL dependencies (kept locally)
-external/
+# OpenGL dependencies used by Pratice_Grapic (tracked with the project)
+# Keep vendored binary folders despite the generic build-folder ignores above.
+!Pratice_Grapic/external/glew-2.3.1/bin/
+!Pratice_Grapic/external/glew-2.3.1/bin/Release/
+!Pratice_Grapic/external/glew-2.3.1/bin/Release/x64/
+!Pratice_Grapic/external/glew-2.3.1/lib/Release/
+!Pratice_Grapic/external/glew-2.3.1/lib/Release/x64/
+!Pratice_Grapic/external/glfw/bin/
+!Pratice_Grapic/external/**/*.lib
+!Pratice_Grapic/external/**/*.dll
+!Pratice_Grapic/external/**/*.exe
 
 # Local agent memory and personal tooling
 .memoc/
