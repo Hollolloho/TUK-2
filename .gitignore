@@ -64,6 +64,10 @@ cmake-build-*/
 !Pratice_Grapic/external/**/*.dll
 !Pratice_Grapic/external/**/*.exe
 
+# Local copies of dependencies already tracked under Pratice_Grapic
+/Warming_Up/external/glew-2.3.1/include/
+/Warming_Up/external/glm/
+
 # Local agent memory and personal tooling
 .memoc/
 [Mm][Ee][Mm][Oo][Cc].[Mm][Dd]
