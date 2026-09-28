@@ -14,9 +14,12 @@ uniform_real_distribution<float> color(0.0f, 1.0f);
 
 const float originWidth = 0.1f;
 const float originHeight = 0.1f;
+float removeWidth = 0.1f;
+float removeHeight = 0.1f;
 const float followSpeed = 15.0f;
 const int windowWidth = 1200;
 const int windowHeight = 800;
+bool firstInit = true;
 bool dragging = false;
 int idx{};
 
@@ -137,6 +140,7 @@ void StartAnime(GLFWwindow* window, float deltaTime, float elapsedTime)
 	{
 		if (rect.active && AaBbColide(rect))
 		{
+			removeRt.rgb = rect.rgb;
 			rect.active = false;
 			++count;
 		}
@@ -162,14 +166,13 @@ void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 		removeRt.centerX = static_cast<float>(mx);
 		removeRt.centerY = static_cast<float>(my);
 		removeRt.rgb = { 0.f , 0.f, 0.f };
-		removeRt.width = originWidth;
-		removeRt.height = originHeight;
+		removeRt.width = removeWidth;
+		removeRt.height = removeHeight;
 	}
 	else if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
 	{
 		dragging = false;
 		removeRt = {};
-
 		for (auto& i : rects)
 		{
 			if (!i.active)
@@ -197,6 +200,18 @@ void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 		{
 			rects[idx] = newRt;
 			++idx;
+			
+			removeWidth -= 0.01f;
+			removeHeight -= 0.01f;
+
+			if (removeWidth <= 0.05f)
+			{
+				removeWidth = 0.05f;
+			}
+			if (removeHeight <= 0.05f)
+			{
+				removeHeight = 0.05f;
+			}
 		}
 		else
 		{
@@ -214,6 +229,8 @@ void InputKey(GLFWwindow* window, int key, int scancode, int action, int mods)
 	{
 		rects.clear();
 		InitRect();
+		removeWidth = 0.1f;
+		removeHeight = 0.1f;
 		dragging = false;
 	}
 }
@@ -250,7 +267,7 @@ void DrawRect()
 		float topRt = i.centerY + i.height;	
 		float bottomRt = i.centerY - i.height;
 
-		glColor3f(i.rgb.r, i.rgb.g, i.rgb.g);
+		glColor3f(i.rgb.r, i.rgb.g, i.rgb.b);
 		glRectf(leftRt, bottomRt, rightRt, topRt);
 	}
 

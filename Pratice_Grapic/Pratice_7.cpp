@@ -26,6 +26,7 @@ struct Shape
 	vector<Vertex> vertices;
 	GLenum drawMode{};
 	bool selected{};
+	bool showDiagonal{};
 };
 
 vector<Shape> shapes;
@@ -229,6 +230,18 @@ void drawScene()
 
 		glUniform1i(selectedUniformLocation, shape.selected ? 1 : 0);
 		glDrawArrays(shape.drawMode, 0, static_cast<GLsizei>(shape.vertices.size()));
+
+		if (shape.showDiagonal)
+		{
+			// The two rectangle triangles share vertices 0 and 2.
+			const Vertex diagonal[] = {
+				makeVertex(shape.vertices[0].x, shape.vertices[0].y, 0.0f, 0.0f, 0.0f),
+				makeVertex(shape.vertices[2].x, shape.vertices[2].y, 0.0f, 0.0f, 0.0f)
+			};
+			glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(diagonal), diagonal);
+			glUniform1i(selectedUniformLocation, 0);
+			glDrawArrays(GL_LINES, 0, 2);
+		}
 	}
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -289,6 +302,7 @@ void addShape(int key)
 	else if (key == GLFW_KEY_R)
 	{
 		shape.drawMode = GL_TRIANGLES;
+		shape.showDiagonal = true;
 		shape.vertices = {
 			vertex(centerX - halfSize, centerY - halfSize),
 			vertex(centerX + halfSize, centerY - halfSize),

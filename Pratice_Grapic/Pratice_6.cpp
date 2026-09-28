@@ -274,7 +274,7 @@ void MoveRect(RECT& rt)
 			splitRect.centerY = rt.centerY + posY[i] * childHeight;
 			splitRect.direct.dirX = moveX[i];
 			splitRect.direct.dirY = moveY[i];
-			CorrectPosition(splitRect, fixX[i], fixY[i]);
+			//CorrectPosition(splitRect, fixX[i], fixY[i]);
 			splitRects.push_back(splitRect);
 		}
 	}

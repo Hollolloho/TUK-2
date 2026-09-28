@@ -180,12 +180,21 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="Pratice_7.cpp" />
+    <ClCompile Include="Pratice_7.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="Pratice_8.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="read_file.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.frag" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.vert" />
+    <None Include="Pratice_8.frag" />
+    <None Include="Pratice_8.vert" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="read_file.h" />

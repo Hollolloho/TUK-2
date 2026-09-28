@@ -12,7 +12,6 @@ std::string filetobuf(const std::string& path)
     {
         throw std::runtime_error("Failed to open file: " + path);
     }
-
     std::ostringstream buffer;
     std::string line;
 
