@@ -185,6 +185,10 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="Pratice_8.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="pratice_9.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
     </ClCompile>
@@ -193,8 +197,10 @@
   <ItemGroup>
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.frag" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.vert" />
-    <None Include="Pratice_8.frag" />
-    <None Include="Pratice_8.vert" />
+    <None Include="GLSL_Pratice\Pratice_8\Pratice_8.frag" />
+    <None Include="GLSL_Pratice\Pratice_8\Pratice_8.vert" />
+    <None Include="GLSL_Pratice\Pratice_9\Pratice_9.frag" />
+    <None Include="GLSL_Pratice\Pratice_9\Pratice_9.vert" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="read_file.h" />

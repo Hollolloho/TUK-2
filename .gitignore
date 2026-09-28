@@ -68,6 +68,10 @@ cmake-build-*/
 /Warming_Up/external/glew-2.3.1/include/
 /Warming_Up/external/glm/
 
+# Unused freeglut dependencies kept locally
+/Pratice_Grapic/external/freeglut/
+/Warming_Up/external/freeglut/
+
 # Local agent memory and personal tooling
 .memoc/
 [Mm][Ee][Mm][Oo][Cc].[Mm][Dd]

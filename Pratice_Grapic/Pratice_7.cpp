@@ -87,6 +87,7 @@ int main()
 	glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
 	glewExperimental = GL_TRUE;
+
 	if (glewInit() != GLEW_OK)
 	{
 		cerr << "GLEW initialization failed\n";
@@ -222,13 +223,10 @@ void drawScene()
 
 	for (const Shape& shape : shapes)
 	{
-		glBufferSubData(
-			GL_ARRAY_BUFFER,
-			0,
-			shape.vertices.size() * sizeof(Vertex),
-			shape.vertices.data());
-
+		glBufferSubData(GL_ARRAY_BUFFER, 0, 
+			shape.vertices.size() * sizeof(Vertex),shape.vertices.data());
 		glUniform1i(selectedUniformLocation, shape.selected ? 1 : 0);
+
 		glDrawArrays(shape.drawMode, 0, static_cast<GLsizei>(shape.vertices.size()));
 
 		if (shape.showDiagonal)
