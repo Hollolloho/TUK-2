@@ -42,7 +42,6 @@ struct Triangle
 	Vertex vertex{};
 	float width{}, height{};
 	bool active = false;
-	int quadrant{};
 	float speed{};
 	float dx{}, dy{};
 	float angle = 0.0f;
@@ -57,7 +56,7 @@ struct Triangle
 	int tailCount = 0;
 };
 
-vector<Triangle> triangles(4);
+vector<Triangle> triangles;
 Mode mode = STOP;
 
 GLuint shaderProgramID{};
@@ -68,7 +67,6 @@ void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 void InitVertexBuffer();
-int ColideQuadrant(double mx, double my);
 void GetBounds(const Triangle& triangle, float& left, float& right,
 	float& bottom, float& top);
 void InitMovement(Triangle& triangle);
@@ -138,10 +136,6 @@ int main()
 	}
 	InitVertexBuffer();
 
-	cout << "Left click: create a triangle in each quadrant\n"
-		<< "1: bounce, 2: horizontal zigzag, 3: vertical zigzag\n"
-		<< "4: spiral with a red tail, C: clear, Q: quit\n";
-
 	double previousTime = glfwGetTime();
 	double remainingTime = 0.0;
 	while (!glfwWindowShouldClose(window))
@@ -189,12 +183,7 @@ void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods
 	}
 	else if (key == GLFW_KEY_C)
 	{
-		// 네 칸은 남겨 두어 지운 뒤에도 다시 클릭해서 만들 수 있다.
-		for (auto& triangle : triangles)
-		{
-			triangle.active = false;
-			triangle.tailCount = 0;
-		}
+		triangles.clear();
 		mode = STOP;
 	}
 	else if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
@@ -210,11 +199,9 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 	double mx, my;
 	glfwGetCursorPos(window, &mx, &my);
 	ConvertMouse(window, mx, my);
-	const int quadrant = ColideQuadrant(mx, my);
 
 	Triangle triangle;
 	triangle.active = true;
-	triangle.quadrant = quadrant;
 	triangle.vertex = InitVertex(static_cast<float>(mx), static_cast<float>(my),
 		cor(gen), cor(gen), cor(gen));
 	triangle.width = wid(gen);
@@ -224,27 +211,19 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 
 	float left, right, bottom, top;
 	GetBounds(triangle, left, right, bottom, top);
-	// 회전한 꼭짓점까지 사분면 안에 들어오도록 중심 위치를 조정한다.
+	// 회전한 꼭짓점까지 뷰포트 안에 들어오도록 중심 위치를 조정한다.
 	if (triangle.vertex.x < left) triangle.vertex.x = left;
 	else if (triangle.vertex.x > right) triangle.vertex.x = right;
 	if (triangle.vertex.y < bottom) triangle.vertex.y = bottom;
 	else if (triangle.vertex.y > top) triangle.vertex.y = top;
 
 	if (mode != STOP) InitMovement(triangle);
-	triangles[quadrant - 1] = triangle;
+	triangles.push_back(triangle);
 }
 
 void framebufferSizeCallback(GLFWwindow* window, int width, int height)
 {
 	glViewport(0, 0, width, height);
-}
-
-int ColideQuadrant(double mx, double my)
-{
-	if (mx <= 0.0 && my >= 0.0) return 1;
-	else if (mx > 0.0 && my >= 0.0) return 2;
-	else if (mx <= 0.0 && my < 0.0) return 3;
-	else return 4;
 }
 
 void GetBounds(const Triangle& triangle, float& left, float& right,
@@ -253,12 +232,11 @@ void GetBounds(const Triangle& triangle, float& left, float& right,
 	// 중심에서 가장 먼 꼭짓점까지의 거리만큼 여백을 둔다.
 	const float margin = sqrtf(triangle.width * triangle.width
 		+ triangle.height * triangle.height);
-	const bool leftSide = triangle.quadrant == 1 || triangle.quadrant == 3;
-	const bool topSide = triangle.quadrant == 1 || triangle.quadrant == 2;
-	left = (leftSide ? -1.0f : 0.0f) + margin / windowRatio;
-	right = (leftSide ? 0.0f : 1.0f) - margin / windowRatio;
-	bottom = (topSide ? 0.0f : -1.0f) + margin;
-	top = (topSide ? 1.0f : 0.0f) - margin;
+	// 현재 좌표계에서 뷰포트 전체는 x, y 각각 -1부터 1까지다.
+	left = -1.0f + margin / windowRatio;
+	right = 1.0f - margin / windowRatio;
+	bottom = -1.0f + margin;
+	top = 1.0f - margin;
 }
 
 void InitMovement(Triangle& triangle)
@@ -286,7 +264,7 @@ void InitMovement(Triangle& triangle)
 	{
 		float left, right, bottom, top;
 		GetBounds(triangle, left, right, bottom, top);
-		// 스파이럴은 각 사분면의 중앙에서 시작해 커졌다가 작아진다.
+		// 스파이럴은 뷰포트 중앙에서 시작해 커졌다가 작아진다.
 		triangle.spiralX = (left + right) / 2.0f;
 		triangle.spiralY = (bottom + top) / 2.0f;
 		triangle.maxRadius = (top - bottom) / 2.0f;
@@ -508,15 +486,6 @@ void DrawScene()
 	glUseProgram(shaderProgramID);
 	glBindVertexArray(vao);
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
-
-	const Vertex axes[] = {
-		InitVertex(-1.0f, 0.0f, 0.3f, 0.6f, 0.9f),
-		InitVertex(1.0f, 0.0f, 0.3f, 0.6f, 0.9f),
-		InitVertex(0.0f, -1.0f, 0.3f, 0.6f, 0.9f),
-		InitVertex(0.0f, 1.0f, 0.3f, 0.6f, 0.9f)
-	};
-	glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(axes), axes);
-	glDrawArrays(GL_LINES, 0, 4);
 
 	if (mode == SPIRAL)
 	{

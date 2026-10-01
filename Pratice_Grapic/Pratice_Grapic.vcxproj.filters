@@ -51,6 +51,9 @@
     <ClCompile Include="pratice_9.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="Pratice_10.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="GLSL_Pratice">
@@ -74,6 +77,12 @@
       <Filter>GLSL_Pratice</Filter>
     </None>
     <None Include="GLSL_Pratice\Pratice_9\Pratice_9.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_10\Pratice_10.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_10\Pratice_10.vert">
       <Filter>GLSL_Pratice</Filter>
     </None>
   </ItemGroup>
