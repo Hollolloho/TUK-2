@@ -8,6 +8,7 @@
 #include <glm/gtx/rotate_vector.hpp>
 #include <cstddef>
 #include <algorithm>
+#include <cmath>
 
 using namespace std;
 
@@ -15,8 +16,10 @@ const int windowWidth = 1200;
 const int windowHeight = 800;
 const float shapeWidth = 0.2f;
 const float shapeHeight = 0.2f;
+const float snapTolerance = 0.03f;
 bool dragging = false;
 int selectIdx = -1;
+glm::vec2 dragOffset{};
 
 random_device rd;
 mt19937 gen(rd());
@@ -66,9 +69,11 @@ void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 void InitVertexBuffer();
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
+void CursorPosCallback(GLFWwindow* window, double xpos, double ypos);
 void InitShape();
 void InitCorrectShapes();
 bool IsMatchingShape(const Shape& shape);
+bool TrySnapShape(Shape& shape);
 void AppendShapeVertices(const Shape& shape, vector<Vertex>& vertices);
 void AppendCorrectShapeVertices(const CorrectShape& shape, vector<Vertex>& vertices);
 void UpdateShapeBuffer();
@@ -106,6 +111,7 @@ int main()
 	glfwMakeContextCurrent(window);
 	glfwSetKeyCallback(window, keyCallback);
 	glfwSetMouseButtonCallback(window, MouseButtonCallback);
+	glfwSetCursorPosCallback(window, CursorPosCallback);
 	glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
 	glewExperimental = GL_TRUE;
@@ -303,6 +309,8 @@ GLuint makeShaderProgram()
 
 void InitShape()
 {
+	dragging = false;
+	selectIdx = -1;
 	shapes.clear();
 	correct.clear();
 	correct.reserve(14);
@@ -370,6 +378,24 @@ bool IsMatchingShape(const Shape& shape)
 		if (shape.index == cor.index && shape.vertex.position == cor.vertex.position) return true;
 	}
 
+	return false;
+}
+
+bool TrySnapShape(Shape& shape)
+{
+	for (const auto& target : correct)
+	{
+		if (shape.index != target.index) continue;
+
+		const glm::vec2 difference = shape.vertex.position - target.vertex.position;
+
+		if (std::abs(difference.x) <= snapTolerance
+			&& std::abs(difference.y) <= snapTolerance)
+		{
+			shape.vertex.position = target.vertex.position;
+			return IsMatchingShape(shape);
+		}
+	}
 	return false;
 }
 
@@ -511,20 +537,40 @@ void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 
 	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
 	{
-		dragging = true;
 		selectIdx = containsPoint(mx, my);
+		dragging = selectIdx != -1;
+		if (dragging)
+		{
+			const glm::vec2 mousePos{ static_cast<float>(mx), static_cast<float>(my) };
+			dragOffset = mousePos - shapes[selectIdx].vertex.position;
+		}
 	}
-
-	if (dragging)
-	{
-		shapes[selectIdx].vertex.position = { mx, my };
-		cout << "asd" << endl;
-	} 
-
 	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
 	{
 		dragging = false;
+
+		if (selectIdx >= 0 && selectIdx < static_cast<int>(shapes.size())
+			&& !shapes[selectIdx].locked && TrySnapShape(shapes[selectIdx]))
+		{
+			shapes[selectIdx].locked = true;
+			UpdateShapeBuffer();
+			cout << "lock" << endl;
+		}
+
 		selectIdx = -1;
+	}
+}
+
+void CursorPosCallback(GLFWwindow* window, double xpos, double ypos)
+{
+	if (dragging && selectIdx >= 0 && selectIdx < static_cast<int>(shapes.size())
+		&& !shapes[selectIdx].locked)
+	{
+		ConvertWindowPos(xpos, ypos);
+
+		const glm::vec2 mousePos{ xpos, ypos };
+
+		shapes[selectIdx].vertex.position = mousePos - dragOffset;
 	}
 }
 
@@ -532,6 +578,7 @@ int containsPoint(float x, float y)
 {
 	for (int i = 0; i < shapes.size(); ++i)
 	{
+		if (shapes[i].locked) continue;
 		float minX = shapes[i].vertex.position.x - shapeWidth;
 		float maxX = shapes[i].vertex.position.x + shapeWidth;
 		float minY = shapes[i].vertex.position.y - shapeHeight;
@@ -541,6 +588,6 @@ int containsPoint(float x, float y)
 		{
 			return i;
 		}
-		return -1;
 	}
+	return -1;
 }
