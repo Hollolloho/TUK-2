@@ -162,11 +162,11 @@
     </ClCompile>
     <ClCompile Include="Pratice_10.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="Pratice_11.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="Pratice_2.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
@@ -205,6 +205,7 @@
   <ItemGroup>
     <None Include="GLSL_Pratice\Pratice_10\Pratice_10.frag" />
     <None Include="GLSL_Pratice\Pratice_10\Pratice_10.vert" />
+    <None Include="GLSL_Pratice\Pratice_11\Pratice_11.frag" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.frag" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.vert" />
     <None Include="GLSL_Pratice\Pratice_8\Pratice_8.frag" />

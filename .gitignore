@@ -72,9 +72,7 @@ cmake-build-*/
 /Pratice_Grapic/external/freeglut/
 /Warming_Up/external/freeglut/
 
-# Local agent memory and personal tooling
-.memoc/
-[Mm][Ee][Mm][Oo][Cc].[Mm][Dd]
+# Local agent instructions and personal tooling
 .claude/
 .codex/
 .agents/
