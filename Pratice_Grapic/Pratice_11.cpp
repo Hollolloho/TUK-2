@@ -22,6 +22,7 @@ float cell{};
 int mainCol{};
 int mainRow{};
 int moveDirection{ 1 };
+bool start = false;
 
 GLuint shaderProgramID{};
 GLuint triangleVao{};
@@ -567,33 +568,36 @@ void InitMainShape()
 
 void StartAnime()
 {
-	static double lastMoveTime = glfwGetTime();
-	double now = glfwGetTime();
-	double elapsedTime = now - lastMoveTime;
-
-	if (elapsedTime >= moveDuration)
+	if (start)
 	{
-		int nextCol = mainCol + moveDirection;
-		if (nextCol >= 0 && nextCol < bSize)
+		static double lastMoveTime = glfwGetTime();
+		double now = glfwGetTime();
+		double elapsedTime = now - lastMoveTime;
+
+		if (elapsedTime >= moveDuration)
 		{
-			mainCol = nextCol;
+			int nextCol = mainCol + moveDirection;
+			if (nextCol >= 0 && nextCol < bSize)
+			{
+				mainCol = nextCol;
+			}
+			else
+			{
+				if (mainRow >= bSize - 1)
+					return;
+
+				++mainRow; // 행 끝에서는 가로 이동 없이 한 칸 내려간다.
+				moveDirection = -moveDirection;
+			}
+
+			protago.center.pos = {
+				-1.0f + (mainCol + 0.5f) * cell,
+				1.0f - (mainRow + 0.5f) * cell };
+
+			ColisionShape(protago);
+
+			lastMoveTime = now;
 		}
-		else
-		{
-			if (mainRow >= bSize - 1)
-				return;
-
-			++mainRow; // 행 끝에서는 가로 이동 없이 한 칸 내려간다.
-			moveDirection = -moveDirection;
-		}
-
-		protago.center.pos = {
-			-1.0f + (mainCol + 0.5f) * cell,
-			1.0f - (mainRow + 0.5f) * cell };
-
-		ColisionShape(protago);
-
-		lastMoveTime = now;
 	}
 }
 
@@ -649,6 +653,31 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 {
 	if (key == GLFW_KEY_Q && action == GLFW_PRESS)
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
+
+	if (key == GLFW_KEY_EQUAL && action == GLFW_PRESS)
+	{
+		moveDuration -= 0.05f;
+
+		if (moveDuration <= 0.05f)
+		{
+			moveDuration = 0.05f;
+		}
+	}
+
+	if (key == GLFW_KEY_MINUS && action == GLFW_PRESS)
+	{
+		moveDuration += 0.05f;
+
+		if (moveDuration >= 0.5f)
+		{
+			moveDuration = 0.5f;
+		}
+	}
+
+	if (key == GLFW_KEY_S && action == GLFW_PRESS)
+	{
+		start = !start;
+	}
 }
 
 void mouseButtonCallback(GLFWwindow*, int, int, int)
