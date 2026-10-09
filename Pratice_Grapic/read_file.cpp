@@ -1,5 +1,4 @@
 #include "read_file.h"
-
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
