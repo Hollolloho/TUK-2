@@ -370,6 +370,7 @@ void InitPyramidVertex()
 	pyramidFaces[3] = { 12, 3 };
 	pyramidFaces[4] = { 15, 3 };
 }
+
 void InitAxisVertex()
 {
 	// GL_LINES는 정점 두 개씩 연결한다. 각 축은 원점을 지나 양쪽으로 뻗는다.

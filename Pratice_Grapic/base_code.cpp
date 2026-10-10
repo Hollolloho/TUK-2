@@ -17,12 +17,18 @@ const char* fragmentShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.frag";
 
 struct Vertex
 {
-	glm::vec2 pos{};   // 정점 하나의 위치: x, y.
+	glm::vec3 pos{};   // 정점 하나의 위치: x, y.
 	glm::vec3 color{}; // 정점 하나의 색: r, g, b. 각 값은 0 ~ 1.
 };
 
 vector<Vertex> vertices{}; // CPU에서 만드는 정점 목록.
-glm::vec2 mousePos{};      // 마지막으로 클릭한 위치. OpenGL 좌표로 저장한다.
+// 변환 행렬
+glm::mat4 projection(1.0f);
+glm::mat4 rotation(1.0f); // mat4(1.0f)는 좌표를 바꾸지 않는 4x4 단위 행렬이다.
+GLuint transformLocation = -1;	// 행렬을 어느 변수에 전달할지 알려줌 (uniform에 알려줌)
+
+//마우스 좌표
+glm::vec2 mousePos{};      
 
 GLuint shaderProgramID{}; // 연결된 셰이더 프로그램의 번호.
 GLuint vao{};             // 정점을 어떻게 읽을지 기록하는 객체의 번호.
@@ -40,7 +46,7 @@ void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data,
 	GLenum usage = GL_DYNAMIC_DRAW);
 void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode = GL_TRIANGLES);
 glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y);
-void StartAnime(float deltaTime);
+void StartAnime(float elapsedTime);
 void DrawScene();
 GLuint MakeShaderProgram();
 GLuint CompileShader(GLenum shaderType, const string& filePath);
@@ -104,16 +110,16 @@ int main()
 	InitVertex();       // CPU: 정점의 위치와 색을 만든다.
 	InitVertexBuffer(); // GPU: VAO/VBO를 만들고 정점을 업로드한다.
 
-	double lastTime = glfwGetTime();
+	double previousTime = glfwGetTime();
 	// 3. 입력 처리 -> 애니메이션 갱신 -> 그리기 -> 화면 표시를 반복한다.
 	while (!glfwWindowShouldClose(window))
 	{
 		glfwPollEvents(); // 입력 이벤트를 처리하고 등록된 콜백을 실행한다.
-		double now = glfwGetTime();
-		float deltaTime = static_cast<float>(now - lastTime);
-		lastTime = now;
+		double currentTime = glfwGetTime();
+		float elapsedTime = static_cast<float>(currentTime - previousTime);
+		previousTime = currentTime;
 
-		StartAnime(deltaTime);
+		StartAnime(elapsedTime);
 		DrawScene();
 		glfwSwapBuffers(window); // 뒤쪽 버퍼에 그린 결과를 화면에 표시한다.
 	}
@@ -284,10 +290,10 @@ void DrawScene()
 
 // ===== 애니메이션: 시간에 따른 데이터 변경 =====
 
-void StartAnime(float deltaTime)
+void StartAnime(float elapsedTime)
 {
-	// 애니메이션을 추가할 자리. deltaTime은 이전 프레임부터 지난 시간(초)이다.
-	// 예: 위치 변화량 = 초당 속도 * deltaTime.
+	// 애니메이션을 추가할 자리. elapsedTime은 이전 프레임부터 지난 시간(초)이다.
+	// 예: 위치 변화량 = 초당 속도 * elapsedTime.
 	// vertices를 수정했다면 UpdateVertexBuffer(vbo, vertices)를 호출한다.
 }
 
@@ -332,5 +338,6 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
 void framebufferSizeCallback(GLFWwindow*, int width, int height)
 {
 	// 창의 화면 버퍼 크기가 바뀌면 OpenGL이 그릴 영역도 바꾼다.
-	glViewport(0, 0, width, height);
+	int side = width < height ? width : height; // 조건 ? 참일 때 값 : 거짓일 때 값.
+	glViewport((width - side) / 2, (height - side) / 2, side, side);
 }
