@@ -183,8 +183,8 @@ int main()
 	// 실제 화면 버퍼의 픽셀 크기로 그릴 영역을 설정한다.
 	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
 	glViewport(0, 0, framebufferWidth, framebufferHeight);
-	glEnable(GL_DEPTH_TEST);
-	glCullFace(GL_BACK);
+	//glEnable(GL_DEPTH_TEST);
+	//glCullFace(GL_BACK);
 	shaderProgramID = MakeShaderProgram();
 
 	if (shaderProgramID == 0)
@@ -509,11 +509,13 @@ void DrawScene()
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	if (state[0])
 	{
-		glEnable(GL_CULL_FACE);
+		glEnable(GL_DEPTH_TEST);
+		// glEnable(GL_CULL_FACE);
 	}
 	else
 	{
-		glDisable(GL_CULL_FACE);
+		glDisable(GL_DEPTH_TEST);
+		//glDisable(GL_CULL_FACE);
 	}
 	glUseProgram(shaderProgramID); // 이후 그리기에 사용할 셰이더 프로그램 선택.
 	// 실습에 맞는 도형 그리기 코드를 여기에 작성한다.

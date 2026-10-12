@@ -20,7 +20,13 @@ const char* vertexShaderPath = "GLSL_Pratice/Pratice_13/Pratice_13.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Pratice_13/Pratice_13.frag";
 bool openPyramid = false;
 bool pyramidOpening = true;
+bool openOnePyramid = false;
+bool openOneFace = true;
+bool openSequence[5] = { true, false, false, false, false };
+int sequenceNum = 0;
 float openAngle = 0.0f;
+float oneFaceAngle = 0.f;
+
 struct Vertex
 {
 	glm::vec3 pos{};   // 정점 하나의 위치: x, y, z.
@@ -75,9 +81,12 @@ void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode = GL_TRIANGLES);
 glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y);
 void DrawPyramid();
 void TransformPyramidFace(int faceIndex, glm::mat4& pyramidTransform);
+bool GetPyramidFaceHinge(int faceIndex, glm::vec3& hingePosition, glm::vec3& rotationAxis);
+void RotationOneFace(int faceIndex, glm::mat4& pyramidTransform);
 void DrawScene();
 void StartAnime(float elapsedTime);
 void OpenAllFace(float elapsedTime);
+void OpenOneFace(float elapsedTime);
 GLuint MakeShaderProgram();
 GLuint CompileShader(GLenum shaderType, const string& filePath);
 
@@ -398,6 +407,7 @@ void DrawPyramid()
 	{
 		glm::mat4 pyramidTransform = sceneTransform * scaleTransform;
 		TransformPyramidFace(faceIndex, pyramidTransform);
+		RotationOneFace(faceIndex, pyramidTransform);
 		glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(pyramidTransform));
 		glDrawArrays(GL_TRIANGLES, pyramidFaces[faceIndex].first, pyramidFaces[faceIndex].count);
 	}
@@ -408,8 +418,37 @@ void TransformPyramidFace(int faceIndex, glm::mat4& pyramidTransform)
 {
 	glm::vec3 hingePosition(0.0f);
 	glm::vec3 rotationAxis(0.0f);
-	float faceAngle = openAngle;
+	if (!GetPyramidFaceHinge(faceIndex, hingePosition, rotationAxis)) return;
 
+	float faceAngle = (faceIndex == 3 || faceIndex == 4) ? -openAngle : openAngle;
+
+	glm::mat4 moveToOriginTransform = glm::translate(glm::mat4(1.0f), -hingePosition);
+	glm::mat4 faceRotation = glm::rotate(glm::mat4(1.0f), glm::radians(faceAngle), rotationAxis);
+	glm::mat4 moveBackTransform = glm::translate(glm::mat4(1.0f), hingePosition);
+
+	pyramidTransform = pyramidTransform * moveBackTransform * faceRotation * moveToOriginTransform;
+}
+
+void RotationOneFace(int faceIndex, glm::mat4& pyramidTransform)
+{
+	if (faceIndex < 0 || faceIndex >= 5 || faceIndex != sequenceNum || !openSequence[faceIndex]) return;
+
+	glm::vec3 hingePosition(0.0f);
+	glm::vec3 rotationAxis(0.0f);
+	if (!GetPyramidFaceHinge(faceIndex, hingePosition, rotationAxis)) return;
+
+	float faceAngle = (faceIndex == 3 || faceIndex == 4) ? -oneFaceAngle : oneFaceAngle;
+	glm::mat4 moveToOriginTransform = glm::translate(glm::mat4(1.0f), -hingePosition);
+	glm::mat4 faceRotation = glm::rotate(glm::mat4(1.0f), glm::radians(faceAngle), rotationAxis);
+	glm::mat4 moveBackTransform = glm::translate(glm::mat4(1.0f), hingePosition);
+
+	pyramidTransform = pyramidTransform * moveBackTransform * faceRotation * moveToOriginTransform;
+	return;
+}
+
+
+bool GetPyramidFaceHinge(int faceIndex, glm::vec3& hingePosition, glm::vec3& rotationAxis)
+{
 	if (faceIndex == 0)
 	{
 		hingePosition = glm::vec3(0.0f, -1.0f, 1.0f);
@@ -424,31 +463,28 @@ void TransformPyramidFace(int faceIndex, glm::mat4& pyramidTransform)
 	{
 		hingePosition = glm::vec3(1.0f, -1.0f, 0.0f);
 		rotationAxis = glm::vec3(0.0f, 0.0f, 1.0f);
-		faceAngle = -openAngle;
 	}
 	else if (faceIndex == 4)
 	{
 		hingePosition = glm::vec3(0.0f, -1.0f, -1.0f);
 		rotationAxis = glm::vec3(1.0f, 0.0f, 0.0f);
-		faceAngle = -openAngle;
 	}
 	else
 	{
-		return;
+		return false;
 	}
 
-	glm::mat4 moveToOriginTransform = glm::translate(glm::mat4(1.0f), -hingePosition);
-	glm::mat4 faceRotation = glm::rotate(glm::mat4(1.0f), glm::radians(faceAngle), rotationAxis);
-	glm::mat4 moveBackTransform = glm::translate(glm::mat4(1.0f), hingePosition);
-
-	pyramidTransform = pyramidTransform * moveBackTransform * faceRotation * moveToOriginTransform;
+	return true;
 }
+
+
 
 // ===== 애니메이션: 시간에 따른 데이터 변경 =====
 
 void StartAnime(float elapsedTime)
 {
 	if (openPyramid) { OpenAllFace(elapsedTime); }
+	if (openOnePyramid) { OpenOneFace(elapsedTime); }
 }
 
 // ===== 콜백 / 마우스 좌표 변환 =====
@@ -475,6 +511,7 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 	if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
 	if (key == GLFW_KEY_6) { openPyramid = !openPyramid; }
+	if (key == GLFW_KEY_7) { openOnePyramid = !openOnePyramid; }
 }
 
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
@@ -515,6 +552,34 @@ void OpenAllFace(float elapsedTime)
 		{
 			openAngle = 0.0f;
 			pyramidOpening = true;
+		}
+	}
+}
+
+
+void OpenOneFace(float elapsedTime)
+{
+	float rotateAngle = rotateSpeed * elapsedTime;
+	if (openOneFace)
+	{
+		oneFaceAngle += rotateAngle;
+		if (oneFaceAngle >= 90.0f)
+		{
+			oneFaceAngle = 90.0f;
+			openOneFace = false;
+		}
+	}
+	else
+	{
+		oneFaceAngle -= rotateAngle;
+		if (oneFaceAngle <= 0.0f)
+		{
+			oneFaceAngle = 0.0f;
+			openOneFace = true;
+			openSequence[sequenceNum] = false;
+			sequenceNum = (sequenceNum + 1) % 5;
+			if (sequenceNum == 2) ++sequenceNum; // 바닥 면은 건너뛴다.
+			openSequence[sequenceNum] = true;
 		}
 	}
 }
