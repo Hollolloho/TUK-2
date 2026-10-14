@@ -12,11 +12,12 @@ class Ball:
        self.y = 90
        self.frame = 0
        self.image = load_image('ball41x41.png')
-       self.size = random.randint(40, 80)
+       self.size = random.randint(40, 60)
        self.speed = random.randint(5, 10)
 
     def evaluate_ball(self):
-        pass
+        if(self.y + self.speed > window_height):
+            self.y -= self.speed * 2
     
     def update(self):
         self.y += self.speed
