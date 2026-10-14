@@ -15,6 +15,7 @@ const int windowHeight = 1200;
 const float rotationX = 30.0f;
 const float rotationY = 30.0f;
 const float rotationSpeed = 60.0f;
+const float objectScale = 0.35f;
 // 새 셰이더를 사용할 때는 아래 두 경로를 바꾼다. 실행 작업 폴더 기준 경로이다.
 const char* vertexShaderPath = "GLSL_Pratice/Pratice_13/Pratice_13.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Pratice_13/Pratice_13.frag";
@@ -40,7 +41,9 @@ bool drawing[2]{ true, false };	// 0은 rect, 1은 pyramid
 bool cubeWireframe = false;
 bool pyramidWireframe = false;
 bool startRotateX = false;
+bool reverseRotateX = false;
 bool startRotateY = false;
+bool reverseRotateY = false;
 int moveX = 0;	// -1은 좌측, 1은 우측;
 int moveY = 0; // -1은 아래로, 1은 위로
 
@@ -57,6 +60,7 @@ struct FaceRange
 };
 
 vector<Vertex> rectVertices{}; // CPU에서 만드는 정점 목록.
+
 vector<Vertex> axisVertices{};
 vector<Vertex> pyramidVertices{};
 FaceRange cubeFaces[6]{};
@@ -104,6 +108,7 @@ void MoveLeft();
 void MoveRight();
 void MoveUp();
 void MoveDown();
+void MoveShape(const glm::vec3& dist);
 GLuint MakeShaderProgram();
 GLuint CompileShader(GLenum shaderType, const string& filePath);
 
@@ -154,8 +159,6 @@ int main()
 	// 실제 화면 버퍼의 픽셀 크기로 그릴 영역을 설정한다.
 	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
 	glViewport(0, 0, framebufferWidth, framebufferHeight);
-	glEnable(GL_DEPTH_TEST);
-	glCullFace(GL_BACK);
 	shaderProgramID = MakeShaderProgram();
 
 	if (shaderProgramID == 0)
@@ -480,11 +483,11 @@ void DrawScene()
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	if (state[0])
 	{
-		glEnable(GL_CULL_FACE);
+		glEnable(GL_DEPTH_TEST);
 	}
 	else
 	{
-		glDisable(GL_CULL_FACE);
+		glDisable(GL_DEPTH_TEST);
 	}
 	glUseProgram(shaderProgramID); // 이후 그리기에 사용할 셰이더 프로그램 선택.
 	// 실습에 맞는 도형 그리기 코드를 여기에 작성한다.
@@ -501,7 +504,7 @@ void DrawScene()
 void DrawRect()
 {
 	glm::mat4 sceneTransform = projection * translation * rotation;
-	glm::mat4 scaleTransform = glm::scale(glm::mat4(1.f), glm::vec3(0.35f));
+	glm::mat4 scaleTransform = glm::scale(glm::mat4(1.f), glm::vec3(objectScale));
 	glm::mat4 cubeTransform = sceneTransform * scaleTransform;
 
 	glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(cubeTransform));
@@ -526,7 +529,7 @@ void DrawRect()
 void DrawPyramid()
 {
 	glm::mat4 sceneTransform = projection * translation * rotation;
-	glm::mat4 scaleTransform = glm::scale(glm::mat4(1.f), glm::vec3(0.35f));
+	glm::mat4 scaleTransform = glm::scale(glm::mat4(1.f), glm::vec3(objectScale));
 	glm::mat4 cubeTransform = sceneTransform * scaleTransform;
 
 	glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(cubeTransform));
@@ -552,8 +555,8 @@ void DrawPyramid()
 
 void StartAnime(float elapsedTime)
 {
-	if (startRotateX) { RotationXShape(elapsedTime); }
-	if (startRotateY) { RotationYShape(elapsedTime); }
+	if (startRotateX || reverseRotateX) { RotationXShape(elapsedTime); }
+	if (startRotateY || reverseRotateY) { RotationYShape(elapsedTime); }
 }
 
 // ===== 콜백 / 마우스 좌표 변환 =====
@@ -604,11 +607,29 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 	}
 	else if (key == GLFW_KEY_X)
 	{
-		startRotateX = !startRotateX;
+		if (!startRotateX)
+		{
+			startRotateX = true;
+			reverseRotateX = false;
+		}
+		else if (startRotateX)
+		{
+			startRotateX = false;
+			reverseRotateX = true;
+		}
 	}
 	else if (key == GLFW_KEY_Y)
 	{
-		startRotateY = !startRotateY;
+		if (!startRotateY)
+		{
+			startRotateY = true;
+			reverseRotateY = false;
+		}
+		else if (startRotateY)
+		{
+			startRotateY = false;
+			reverseRotateY = true;
+		}
 	}
 	else if (key == GLFW_KEY_S)
 	{
@@ -659,50 +680,70 @@ void framebufferSizeCallback(GLFWwindow*, int width, int height)
 
 void MoveLeft()
 {
-	glm::vec3 dist(-0.05f, 0.f, 0.f);
-	glm::vec4 rotatedDist = axisRotation * glm::vec4(dist, 0.f);
-
-	objPos += glm::vec3(rotatedDist);
-	translation = glm::translate(glm::mat4(1.f), objPos);
+	MoveShape(glm::vec3(-0.05f, 0.f, 0.f));
 }
 
 void MoveRight()
 {
-	glm::vec3 dist(0.05f, 0.f, 0.f);
-	glm::vec4 rotatedDist = axisRotation * glm::vec4(dist, 0.f);
-
-	objPos += glm::vec3(rotatedDist);
-	translation = glm::translate(glm::mat4(1.f), objPos);
+	MoveShape(glm::vec3(0.05f, 0.f, 0.f));
 }
 
 void MoveUp()
 {
-	glm::vec3 dist(0.f, 0.05f, 0.f);
-	glm::vec4 rotatedDist = axisRotation * glm::vec4(dist, 0.f);
-
-	objPos += glm::vec3(rotatedDist);
-	translation = glm::translate(glm::mat4(1.f), objPos);
+	MoveShape(glm::vec3(0.f, 0.05f, 0.f));
 }
 
 void MoveDown()
 {
-	glm::vec3 dist(0.f, -0.05 ,0.f);
-	glm::vec4 rotatedDist = axisRotation * glm::vec4(dist, 0.f);
+	MoveShape(glm::vec3(0.f, -0.05f, 0.f));
+}
 
-	objPos += glm::vec3(rotatedDist);
-	translation = glm::translate(glm::mat4(1.f), objPos);
+void MoveShape(const glm::vec3& dist)
+{
+	const glm::vec3 nextPos = objPos + glm::vec3(axisRotation * glm::vec4(dist, 0.f));
+	const glm::mat4 nextTranslation = glm::translate(glm::mat4(1.f), nextPos);
+	const glm::mat4 transform = projection * nextTranslation * rotation
+		* glm::scale(glm::mat4(1.f), glm::vec3(objectScale));
+	const vector<Vertex>& vertices = drawing[0] ? rectVertices : pyramidVertices;
+	// 중심뿐 아니라 회전한 도형 전체가 화면 및 깊이 범위 안에 있어야 이동한다.
+	for (const Vertex& vertex : vertices)
+	{
+		const glm::vec4 clipPos = transform * glm::vec4(vertex.pos, 1.f);
+
+		if (clipPos.x < -clipPos.w || clipPos.x > clipPos.w
+			|| clipPos.y < -clipPos.w || clipPos.y > clipPos.w
+			|| clipPos.z < -clipPos.w || clipPos.z > clipPos.w)
+			return;
+	}
+	objPos = nextPos;
+	translation = nextTranslation;
 }
 
 void RotationXShape(float elapsedTime)
 {
 	float rotateAngle = rotationSpeed * elapsedTime;
 	glm::vec3 axis(1.f, 0.f, 0.f);
-	rotation = glm::rotate(rotation, glm::radians(rotateAngle), axis);
+	if (startRotateX)
+	{
+		rotation = glm::rotate(rotation, glm::radians(rotateAngle), axis);
+	}
+	else if (reverseRotateX)
+	{
+		rotation = glm::rotate(rotation, glm::radians(-rotateAngle), axis);
+	}
 }
 
 void RotationYShape(float elapsedTime)
 {
 	float rotateAngle = rotationSpeed * elapsedTime;
 	glm::vec3 axis(0.f, 1.f, 0.f);
-	rotation = glm::rotate(rotation, glm::radians(rotateAngle), axis);
+
+	if (startRotateY)
+	{
+		rotation = glm::rotate(rotation, glm::radians(rotateAngle), axis);
+	}
+	else if (reverseRotateY)
+	{
+		rotation = glm::rotate(rotation, glm::radians(-rotateAngle), axis);
+	}
 }
