@@ -4,6 +4,7 @@ import random
 frame_width = 100
 frame_height = 100
 
+
 # Game object class here
 class Ball:
     def __init__(self):
@@ -11,9 +12,10 @@ class Ball:
        self.y = 90
        self.frame = 0
        self.image = load_image('ball 41x41')
+       self.speed = random.randint(5, 20)
 
     def update(self):
-        pass
+        self.y += self.speed
 
     def draw(self):
         pass
