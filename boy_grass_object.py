@@ -3,7 +3,7 @@ import random
 
 frame_width = 100
 frame_height = 100
-
+window_height = 600
 
 # Game object class here
 class Ball:
@@ -15,8 +15,12 @@ class Ball:
        self.size = random.randint(40, 80)
        self.speed = random.randint(5, 10)
 
+    def evaluate_ball(self):
+        pass
+    
     def update(self):
         self.y += self.speed
+        self.evaluate_ball()
 
     def draw(self):
         self.image.clip_draw(self.frame * self.size, 0, self.size, self.size, self.x, self.y)
