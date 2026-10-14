@@ -26,6 +26,22 @@ class Ball:
     def draw(self):
         self.image.clip_draw(self.frame * self.size, 0, self.size, self.size, self.x, self.y)
 
+class Zombie:
+    def __init__(self):
+        self.x  = random.randint(100, 700)
+        self.y  = 90
+        self.frame = 0
+        self.image = load_image('zombie_run_animation.png')
+        self.frame_width = self.image.w // 10
+        self.frame_height = self.image.h
+
+    def update(self):
+        self.frame = (self.frame + 1) % 10
+        self.x += 5
+
+    def draw(self):
+        self.image.clip_draw(self.frame * self.frame_width, 0, self.frame_width, self.frame_height, self.x, self.y, frame_width // 2, frame_height // 2)
+
 class Grass:
     def __init__(self):
         self.image = load_image('grass.png')
@@ -59,6 +75,8 @@ def reset_world():
     world.append(grass)
     team = [Boy() for boy in range(11)]
     world += team
+    zombies = [Zombie() for zombie in range (6)]
+    world += zombies
     balls = [Ball() for ball in range(20)]
     world += balls
 
