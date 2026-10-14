@@ -11,14 +11,14 @@ class Ball:
        self.x = random.randint(100, 700)
        self.y = 90
        self.frame = 0
-       self.image = load_image('ball 41x41')
-       self.speed = random.randint(5, 20)
+       self.image = load_image('ball41x41.png')
+       self.speed = random.randint(5, 10)
 
     def update(self):
         self.y += self.speed
 
     def draw(self):
-        pass
+        self.image.clip_draw(self.frame * 50, 0, 50, 50, self.x, self.y)
 
 class Grass:
     def __init__(self):
@@ -53,6 +53,7 @@ def reset_world():
     world.append(grass)
     team = [Boy() for boy in range(11)]
     world += team
+
 
 def Update_world():
         for obj in world:
