@@ -12,13 +12,14 @@ class Ball:
        self.y = 90
        self.frame = 0
        self.image = load_image('ball41x41.png')
+       self.size = random.randint(40, 80)
        self.speed = random.randint(5, 10)
 
     def update(self):
         self.y += self.speed
 
     def draw(self):
-        self.image.clip_draw(self.frame * 50, 0, 50, 50, self.x, self.y)
+        self.image.clip_draw(self.frame * self.size, 0, self.size, self.size, self.x, self.y)
 
 class Grass:
     def __init__(self):
