@@ -7,7 +7,10 @@ frame_height = 100
 # Game object class here
 class Ball:
     def __init__(self):
-       pass
+       self.x = random.randint(100, 700)
+       self.y = 90
+       self.frame = 0
+       self.image = load_image('ball 41x41')
 
     def update(self):
         pass
@@ -48,8 +51,6 @@ def reset_world():
     world.append(grass)
     team = [Boy() for boy in range(11)]
     world += team
-    zombies = [Zombie() for zombie in range(6)]
-    world += zombies
 
 def Update_world():
         for obj in world:
