@@ -53,7 +53,8 @@ def reset_world():
     world.append(grass)
     team = [Boy() for boy in range(11)]
     world += team
-
+    balls = [Ball() for ball in range(20)]
+    world += balls
 
 def Update_world():
         for obj in world:
