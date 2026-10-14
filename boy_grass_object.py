@@ -5,21 +5,15 @@ frame_width = 100
 frame_height = 100
 
 # Game object class here
-class Zombie:
+class Ball:
     def __init__(self):
-        self.x  = random.randint(100, 700)
-        self.y  = 90
-        self.frame = 0
-        self.image = load_image('zombie_run_animation.png')
-        self.frame_width = self.image.w // 10
-        self.frame_height = self.image.h
+       pass
 
     def update(self):
-        self.frame = (self.frame + 1) % 10
-        self.x += 5
+        pass
 
     def draw(self):
-        self.image.clip_draw(self.frame * self.frame_width, 0, self.frame_width, self.frame_height, self.x, self.y, frame_width // 2, frame_height // 2)
+        pass
 
 class Grass:
     def __init__(self):
