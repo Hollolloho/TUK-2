@@ -59,30 +59,34 @@ bool Convert_Index(const std::string& text, std::size_t count, int& index)
 }
 
 // v, v/vt, v//vn, v/vt/vn 형식을 각 목록의 인덱스로 분리한다.
-bool Parse_Face_Point(const std::string& text, const Data& data, ObjFacePoint& point)
+bool Parse_Face_Point(const std::string& text, std::size_t vertexCount,
+	std::size_t textureCount, std::size_t normalCount, ObjFacePoint& point)
 {
 	const auto firstSlash = text.find('/');
-	if (!Convert_Index(text.substr(0, firstSlash), data.vertices.size(), point.vertex_idx))
+	if (!Convert_Index(text.substr(0, firstSlash), vertexCount, point.vertex_idx))
 		return false;
 	if (firstSlash == std::string::npos)
 		return true;
 
 	const auto secondSlash = text.find('/', firstSlash + 1);
 	if (secondSlash == std::string::npos)
-		return Convert_Index(text.substr(firstSlash + 1), data.textures.size(), point.texture_idx);
+		return Convert_Index(text.substr(firstSlash + 1), textureCount, point.texture_idx);
 	if (text.find('/', secondSlash + 1) != std::string::npos)
 		return false;
 
 	if (secondSlash > firstSlash + 1 &&
 		!Convert_Index(text.substr(firstSlash + 1, secondSlash - firstSlash - 1),
-			data.textures.size(), point.texture_idx))
+			textureCount, point.texture_idx))
 		return false;
 
-	return Convert_Index(text.substr(secondSlash + 1), data.normals.size(), point.normal_idx);
+	return Convert_Index(text.substr(secondSlash + 1), normalCount, point.normal_idx);
 }
 } // namespace
 
-bool Parsing_OBJ(const std::string& path, Data& output, std::string* error)
+bool Parsing_OBJ(const std::string& path,
+	std::vector<ObjVertex>& vertices, std::vector<ObjTexture>& textures,
+	std::vector<ObjNormal>& normals, std::vector<ObjFace>& faces,
+	int& faceNum, std::string* error)
 {
 	if (error)
 		error->clear();
@@ -98,7 +102,11 @@ bool Parsing_OBJ(const std::string& path, Data& output, std::string* error)
 	if (!file.is_open())
 		return fail("Failed to open OBJ file");
 
-	Data data;
+	// 실패 시 호출자의 기존 데이터를 보존하기 위한 임시 목록이다.
+	std::vector<ObjVertex> parsedVertices;
+	std::vector<ObjTexture> parsedTextures;
+	std::vector<ObjNormal> parsedNormals;
+	std::vector<ObjFace> parsedFaces;
 	std::string line;
 	while (std::getline(file, line))
 	{
@@ -121,16 +129,16 @@ bool Parsing_OBJ(const std::string& path, Data& output, std::string* error)
 				return fail("Invalid " + type + " coordinates");
 
 			if (type == "v")
-				data.vertices.push_back({ values[0], values[1], values[2], values[3] });
+				parsedVertices.push_back({ values[0], values[1], values[2], values[3] });
 			else
-				data.normals.push_back({ values[0], values[1], values[2] });
+				parsedNormals.push_back({ values[0], values[1], values[2] });
 		}
 		else if (type == "vt")
 		{
 			float values[3]{};
 			if (!Read_Coordinates(input, values, 1, 3))
 				return fail("Invalid vt coordinates");
-			data.textures.push_back({ values[0], values[1], values[2] });
+			parsedTextures.push_back({ values[0], values[1], values[2] });
 		}
 		else if (type == "f")
 		{
@@ -139,13 +147,14 @@ bool Parsing_OBJ(const std::string& path, Data& output, std::string* error)
 			while (input >> text)
 			{
 				ObjFacePoint point;
-				if (!Parse_Face_Point(text, data, point))
+				if (!Parse_Face_Point(text, parsedVertices.size(), parsedTextures.size(),
+					parsedNormals.size(), point))
 					return fail("Invalid face index: " + text);
 				face.points.push_back(point);
 			}
 			if (face.points.size() < 3)
 				return fail("A face needs at least 3 vertices");
-			data.faces.push_back(std::move(face));
+			parsedFaces.push_back(std::move(face));
 		}
 		else if (type != "o" && type != "g" && type != "s" &&
 			type != "mtllib" && type != "usemtl")
@@ -156,9 +165,15 @@ bool Parsing_OBJ(const std::string& path, Data& output, std::string* error)
 
 	if (file.bad() || !file.eof())
 		return fail("Failed to read OBJ file");
-	if (data.vertices.empty() && data.textures.empty() && data.normals.empty())
+	if (parsedVertices.empty() && parsedTextures.empty() && parsedNormals.empty())
 		return fail("No supported OBJ data");
+	if (parsedFaces.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+		return fail("Too many OBJ faces");
 
-	output = std::move(data);
+	faceNum = static_cast<int>(parsedFaces.size());
+	vertices = std::move(parsedVertices);
+	textures = std::move(parsedTextures);
+	normals = std::move(parsedNormals);
+	faces = std::move(parsedFaces);
 	return true;
 }
