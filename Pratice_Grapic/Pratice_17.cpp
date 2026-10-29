@@ -1,10 +1,12 @@
-#include "general.h"
+﻿#include "general.h"
 #include "readObj.h"
 #include "read_file.h"
 
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <vector>
+#include <glm/gtc/type_ptr.hpp>
 
 using namespace std;
 
@@ -12,58 +14,83 @@ using namespace std;
 
 const int windowWidth = 1200;
 const int windowHeight = 800;
-// 새 셰이더를 사용할 때는 아래 두 경로를 바꾼다. 실행 작업 폴더 기준 경로이다.
-const char* vertexShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.vert";
-const char* fragmentShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.frag";
+const float rotationX = 30.0f;
+const float rotationY = 30.0f;
+const float rotateSpeed = 60.0f;
+const char* vertexShaderPath = "GLSL_Pratice/Pratice_13/Pratice_13.vert";
+const char* fragmentShaderPath = "GLSL_Pratice/Pratice_13/Pratice_13.frag";
 
 struct Vertex
 {
-	glm::vec3 pos{};   // 정점 하나의 위치: x, y, z.
-	glm::vec3 color{}; // 정점 하나의 색: r, g, b. 각 값은 0 ~ 1.
+	glm::vec3 pos{};
+	glm::vec3 color{};
 };
 
-struct FaceRange
+struct ShapeVertexInfo
 {
-	GLint first{};   // VBO에서 이 면의 첫 정점 위치.
-	GLsizei count{}; // 이 면을 그리는 데 필요한 정점 개수.
+	GLint startVertex{}; // VBO에서 이 도형의 첫 정점 번호.
+	GLsizei vertexCount{}; // 이 도형을 그릴 정점 개수.
 };
 
-vector<Vertex> vertices{}; // CPU에서 만드는 정점 목록.
-// OBJ에서 읽은 원본 데이터. 저장 공간은 이 실습 파일이 소유한다.
-vector<ObjVertex> objOneVertices{};
-vector<ObjVertex> objTwoVertices{};
+vector<Vertex> vertices{};
+vector<ObjVertex> cubeObjVertices{};
+vector<ObjVertex> pyramidObjVertices{};
 vector<ObjTexture> textures{};
 vector<ObjNormal> normals{};
 vector<ObjFace> faces{};
-int faceNum{}; // OBJ의 f 행 개수. 사각형도 하나의 면으로 센다.
-vector<FaceRange> shapeOne{};
-vector<FaceRange> shapeTwo{};
-// 변환 행렬
-glm::mat4 projection(1.0f);
-glm::mat4 rotation(1.0f); // mat4(1.0f)는 좌표를 바꾸지 않는 4x4 단위 행렬이다.
-GLuint transformLocation = -1;	// 행렬을 어느 변수에 전달할지 알려줌 (uniform에 알려줌)
+int faceNum{};
+ShapeVertexInfo axisVertexInfo{}, cubeVertexInfo{}, pyramidVertexInfo{}, sphereVertexInfo{};
+const glm::vec3 faceColors[6]{
+	{ 0.f, 0.8f, 0.8f }, { 1.f, 0.2f, 0.2f }, { 0.2f, 0.4f, 1.f },
+	{ 1.f, 0.3f, 0.8f }, { 0.3f, 0.8f, 0.2f }, { 1.f, 0.8f, 0.f }
+};
 
-//마우스 좌표
+int selectedShape = 3; // 1: 왼쪽, 2: 오른쪽, 3: 두 도형.
+int shapeType[2]{ 0, 1 }; // 0: 구, 1: 육면체, 2: 사각뿔.
+glm::vec3 shapePos[2]{};
+glm::mat4 shapeRotation[2]{ glm::mat4(1.f), glm::mat4(1.f) };
+float shapeScale[2]{ 1.f, 1.f };
+bool tradeShape = false;
+bool upperTrade = false;
+bool scaleRotate = false;
+float tradeTime = 0.f;
+float scaleAngle = 0.f;
+glm::vec3 tradeStartPos[2]{};
+float savedScale[2]{ 1.f, 1.f };
+
+glm::mat4 projection(1.f);
+glm::mat4 rotation(1.f);
+GLint transformLocation = -1;
 glm::vec2 mousePos{};
-
-GLuint shaderProgramID{}; // 연결된 셰이더 프로그램의 번호.
-GLuint vao{};             // 정점을 어떻게 읽을지 기록하는 객체의 번호.
-GLuint vbo{};             // GPU에 정점 데이터를 저장하는 버퍼의 번호.
+GLuint shaderProgramID{}, vao{}, vbo{};
 
 // ===== 함수 선언 =====
 
 void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods);
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
-void InitVertexBuffer();
 bool InitVertex();
+void InitAxis();
+bool InitObj(const string& path, vector<ObjVertex>& objVertices, ShapeVertexInfo& shapeVertexInfo);
+void AddTriangle(const vector<ObjVertex>& objVertices,
+	const ObjFacePoint& firstPoint, const ObjFacePoint& secondPoint,
+	const ObjFacePoint& thirdPoint, const glm::vec3& color);
+void InitSphere();
+void InitVertexBuffer();
 void SetupVertexArray(GLuint targetVao, GLuint targetVbo);
-void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data,
-	GLenum usage = GL_DYNAMIC_DRAW);
-void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode = GL_TRIANGLES);
-glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y);
-void StartAnime(float elapsedTime);
+void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data, GLenum usage = GL_DYNAMIC_DRAW);
+void DrawVertices(const ShapeVertexInfo& shapeVertexInfo, const glm::mat4& transform, GLenum mode = GL_TRIANGLES);
 void DrawScene();
+void StartAnime(float elapsedTime);
+void MoveShape(const glm::vec3& dist);
+void RotationShape(float angle, const glm::vec3& axis);
+void OrbitShape(float angle);
+void ScaleShape(float factor, bool aroundOrigin);
+void StartTrade(bool upperPath);
+void TradingShape(float elapsedTime);
+void ScaleRotateShape(float elapsedTime);
+void ResetScene();
+glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y);
 GLuint MakeShaderProgram();
 GLuint CompileShader(GLenum shaderType, const string& filePath);
 
@@ -83,7 +110,7 @@ int main()
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 	GLFWwindow* window = glfwCreateWindow(
-		windowWidth, windowHeight, "Base Code", nullptr, nullptr);
+		windowWidth, windowHeight, "Pratice_17", nullptr, nullptr);
 
 	if (!window)
 	{
@@ -113,7 +140,8 @@ int main()
 	int framebufferWidth{}, framebufferHeight{};
 	// 실제 화면 버퍼의 픽셀 크기로 그릴 영역을 설정한다.
 	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-	glViewport(0, 0, framebufferWidth, framebufferHeight);
+	framebufferSizeCallback(window, framebufferWidth, framebufferHeight);
+	glEnable(GL_DEPTH_TEST);
 	shaderProgramID = MakeShaderProgram();
 
 	if (shaderProgramID == 0)
@@ -123,6 +151,8 @@ int main()
 		return -1;
 	}
 
+	transformLocation = glGetUniformLocation(shaderProgramID, "uTransform");
+	ResetScene();
 	if (!InitVertex()) // CPU: OBJ 데이터를 읽고 정점의 위치를 만든다.
 	{
 		glDeleteProgram(shaderProgramID);
@@ -240,25 +270,103 @@ GLuint MakeShaderProgram()
 
 bool InitVertex()
 {
+	vertices.clear();
+	InitAxis();
+	if (!InitObj("model/test/cube.obj", cubeObjVertices, cubeVertexInfo)
+		|| !InitObj("model/test/pyramid.obj", pyramidObjVertices, pyramidVertexInfo))
+		return false;
+	InitSphere();
+	return true;
+}
+
+void InitAxis()
+{
+	axisVertexInfo.startVertex = static_cast<GLint>(vertices.size());
+	const Vertex axisVertices[]{
+		{ { -1.5f, 0.f, 0.f }, { 1.f, 0.4f, 0.4f } },
+		{ {  1.5f, 0.f, 0.f }, { 1.f, 0.4f, 0.4f } },
+		{ { 0.f, -1.5f, 0.f }, { 0.4f, 0.8f, 0.4f } },
+		{ { 0.f,  1.5f, 0.f }, { 0.4f, 0.8f, 0.4f } },
+		{ { 0.f, 0.f, -1.5f }, { 0.4f, 0.4f, 1.f } },
+		{ { 0.f, 0.f,  1.5f }, { 0.4f, 0.4f, 1.f } }
+	};
+	for (const Vertex& vertex : axisVertices)
+		vertices.push_back(vertex);
+	axisVertexInfo.vertexCount = 6;
+}
+
+bool InitObj(const string& path, vector<ObjVertex>& objVertices, ShapeVertexInfo& shapeVertexInfo)
+{
 	string error;
-	if (!Parsing_OBJ("model/test/cube.obj", objOneVertices, textures, normals, faces, faceNum, &error))
+	if (!Parsing_OBJ(path, objVertices, textures, normals, faces, faceNum, &error))
 	{
 		cerr << error << '\n';
 		return false;
 	}
-	vertices.clear();
-	for (const ObjVertex& vertex : objOneVertices)
+	shapeVertexInfo.startVertex = static_cast<GLint>(vertices.size());
+	for (int faceIndex = 0; faceIndex < faceNum; ++faceIndex)
 	{
-		vertices.push_back({ { vertex.x, vertex.y, vertex.z }, { 1.f, 1.f, 1.f } });
+		const ObjFace& face = faces[faceIndex];
+		const glm::vec3 color = faceColors[faceIndex % 6];
+		// 첫 정점을 고정하고 삼각형 하나씩 추가한다.
+		for (size_t i = 1; i + 1 < face.points.size(); ++i)
+		{
+			AddTriangle(objVertices,
+				face.points[0], face.points[i], face.points[i + 1], color);
+		}
 	}
+	shapeVertexInfo.vertexCount = static_cast<GLsizei>(vertices.size()) - shapeVertexInfo.startVertex;
 	return true;
 }
 
-// ===== VAO / VBO: 생성 / 정점 형식 설정 / 데이터 업로드 =====
+void AddTriangle(const vector<ObjVertex>& objVertices,
+	const ObjFacePoint& firstPoint, const ObjFacePoint& secondPoint,
+	const ObjFacePoint& thirdPoint, const glm::vec3& color)
+{
+	const ObjFacePoint trianglePoints[]{ firstPoint, secondPoint, thirdPoint };
+	for (const ObjFacePoint& point : trianglePoints)
+	{
+		const ObjVertex& vertex = objVertices[point.vertex_idx];
+		vertices.push_back({ { vertex.x, vertex.y, vertex.z }, color });
+	}
+}
+
+void InitSphere()
+{
+	sphereVertexInfo.startVertex = static_cast<GLint>(vertices.size());
+	for (int latitude = 0; latitude < 16; ++latitude)
+	{
+		float phi[2]{ glm::radians(latitude * 180.f / 16.f),
+			glm::radians((latitude + 1) * 180.f / 16.f) };
+		for (int longitude = 0; longitude < 32; ++longitude)
+		{
+			float theta[2]{ glm::radians(longitude * 360.f / 32.f),
+				glm::radians((longitude + 1) * 360.f / 32.f) };
+			glm::vec3 points[4]{};
+			for (int i = 0; i < 4; ++i)
+			{
+				float p = phi[i / 2];
+				float t = theta[i % 2];
+				points[i] = { sin(p) * cos(t), cos(p), sin(p) * sin(t) };
+			}
+			const int indices[]{ 0, 2, 1, 1, 2, 3 };
+			for (int i = 0; i < 6; ++i)
+			{
+				if ((latitude == 0 && i < 3) || (latitude == 15 && i >= 3))
+					continue;
+				glm::vec3 pos = points[indices[i]];
+				glm::vec3 color = (pos + glm::vec3(1.f)) * 0.35f + glm::vec3(0.15f);
+				vertices.push_back({ pos, color });
+			}
+		}
+	}
+	sphereVertexInfo.vertexCount = static_cast<GLsizei>(vertices.size()) - sphereVertexInfo.startVertex;
+}
+
+// ===== VAO / VBO =====
 
 void InitVertexBuffer()
 {
-	// VAO는 정점 입력 설정을, VBO는 실제 좌표와 색 데이터를 저장한다.
 	glGenVertexArrays(1, &vao);
 	glGenBuffers(1, &vbo);
 	SetupVertexArray(vao, vbo);
@@ -276,7 +384,7 @@ void SetupVertexArray(GLuint targetVao, GLuint targetVbo)
 
 	// sizeof(Vertex): 정점 하나의 크기. offsetof: 해당 멤버의 시작 위치.
 	glVertexAttribPointer(
-		positionAttribute, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+		positionAttribute, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
 		reinterpret_cast<void*>(offsetof(Vertex, pos)));
 	glEnableVertexAttribArray(positionAttribute);
 
@@ -300,34 +408,150 @@ void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data, GLenum usa
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-// ===== 그리기: 그릴 VAO 선택 / 화면 갱신 =====
+// ===== 그리기 / 변환 =====
 
-void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode)
+void DrawVertices(const ShapeVertexInfo& shapeVertexInfo, const glm::mat4& transform, GLenum mode)
 {
-	// 삼각형: GL_TRIANGLES, 선분: GL_LINES, 닫힌 윤곽선: GL_LINE_LOOP.
-	// 윤곽선 정점은 도형의 둘레 순서로 넣는다.
-	glBindVertexArray(targetVao);
-	glDrawArrays(mode, 0, count);
+	glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
+	glBindVertexArray(vao);
+	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	glDrawArrays(mode, shapeVertexInfo.startVertex, shapeVertexInfo.vertexCount);
 	glBindVertexArray(0);
 }
 
 void DrawScene()
 {
-	// 이전 프레임을 흰색으로 지운다.
-	glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-	glClear(GL_COLOR_BUFFER_BIT);
+	glClearColor(1.f, 1.f, 1.f, 1.f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	glUseProgram(shaderProgramID);
+	glm::mat4 sceneTransform = projection * rotation;
+	DrawVertices(axisVertexInfo, sceneTransform, GL_LINES);
 
-	glUseProgram(shaderProgramID); // 이후 그리기에 사용할 셰이더 프로그램 선택.
-	// 실습에 맞는 도형 그리기 코드를 여기에 작성한다.
+	for (int i = 0; i < 2; ++i)
+	{
+		glm::mat4 moveTransform = glm::translate(glm::mat4(1.f), shapePos[i]);
+		glm::mat4 scaleTransform = glm::scale(glm::mat4(1.f), glm::vec3(0.23f * shapeScale[i]));
+		// 오른쪽부터: 제자리 크기 -> 자전 -> 배치 -> 공통 좌표계 기울기.
+		glm::mat4 shapeTransform = sceneTransform * moveTransform * shapeRotation[i] * scaleTransform;
+		const ShapeVertexInfo& shapeVertexInfo = shapeType[i] == 0 ? sphereVertexInfo
+			: (shapeType[i] == 1 ? cubeVertexInfo : pyramidVertexInfo);
+		DrawVertices(shapeVertexInfo, shapeTransform);
+	}
 }
 
-// ===== 애니메이션: 시간에 따른 데이터 변경 =====
+void MoveShape(const glm::vec3& dist)
+{
+	for (int i = 0; i < 2; ++i)
+		if (selectedShape == 3 || selectedShape == i + 1)
+			shapePos[i] += dist;
+}
+
+void RotationShape(float angle, const glm::vec3& axis)
+{
+	for (int i = 0; i < 2; ++i)
+		if (selectedShape == 3 || selectedShape == i + 1)
+			shapeRotation[i] = glm::rotate(shapeRotation[i], glm::radians(angle), axis);
+}
+
+void OrbitShape(float angle)
+{
+	glm::mat4 orbitRotation = glm::rotate(glm::mat4(1.f), glm::radians(angle), glm::vec3(0.f, 1.f, 0.f));
+	for (int i = 0; i < 2; ++i)
+	{
+		if (selectedShape == 3 || selectedShape == i + 1)
+		{
+			shapePos[i] = glm::vec3(orbitRotation * glm::vec4(shapePos[i], 1.f));
+			shapeRotation[i] = orbitRotation * shapeRotation[i];
+		}
+	}
+}
+
+void ScaleShape(float factor, bool aroundOrigin)
+{
+	for (int i = 0; i < 2; ++i)
+	{
+		if (selectedShape == 3 || selectedShape == i + 1)
+		{
+			shapeScale[i] *= factor;
+			if (scaleRotate)
+				savedScale[i] *= factor;
+			if (aroundOrigin)
+				shapePos[i] *= factor;
+		}
+	}
+}
+
+// ===== 애니메이션 =====
 
 void StartAnime(float elapsedTime)
 {
-	// 애니메이션을 추가할 자리. elapsedTime은 이전 프레임부터 지난 시간(초)이다.
-	// 예: 위치 변화량 = 초당 속도 * elapsedTime.
-	// vertices를 수정했다면 UpdateVertexBuffer(vbo, vertices)를 호출한다.
+	if (tradeShape) { TradingShape(elapsedTime); }
+	if (scaleRotate) { ScaleRotateShape(elapsedTime); }
+}
+
+void StartTrade(bool upperPath)
+{
+	upperTrade = upperPath;
+	tradeShape = true;
+	scaleRotate = false;
+	tradeTime = 0.f;
+	for (int i = 0; i < 2; ++i)
+		tradeStartPos[i] = shapePos[i];
+}
+
+void TradingShape(float elapsedTime)
+{
+	tradeTime = glm::min(tradeTime + elapsedTime / 2.f, 1.f);
+	for (int i = 0; i < 2; ++i)
+	{
+		if (!upperTrade && tradeTime <= 0.5f)
+			shapePos[i] = glm::mix(tradeStartPos[i], glm::vec3(0.f), tradeTime * 2.f);
+		else if (!upperTrade)
+			shapePos[i] = glm::mix(glm::vec3(0.f), tradeStartPos[1 - i], tradeTime * 2.f - 1.f);
+		else
+			shapePos[i] = glm::mix(tradeStartPos[i], tradeStartPos[1 - i], tradeTime);
+		if (upperTrade)
+			shapePos[i].y += (i == 0 ? 1.f : -1.f) * 0.6f * sin(glm::radians(180.f * tradeTime));
+	}
+	if (tradeTime >= 1.f)
+	{
+		shapePos[0] = tradeStartPos[1];
+		shapePos[1] = tradeStartPos[0];
+		tradeShape = false;
+	}
+}
+
+void ScaleRotateShape(float elapsedTime)
+{
+	scaleAngle = fmod(scaleAngle + 90.f * elapsedTime, 360.f);
+	float change = 0.4f * sin(glm::radians(scaleAngle));
+	glm::mat4 orbitRotation = glm::rotate(glm::mat4(1.f), glm::radians(rotateSpeed * elapsedTime), glm::vec3(0.f, 1.f, 0.f));
+	for (int i = 0; i < 2; ++i)
+	{
+		shapeScale[i] = savedScale[i] * (1.f + (i == 0 ? change : -change));
+		shapePos[i] = glm::vec3(orbitRotation * glm::vec4(shapePos[i], 1.f));
+		shapeRotation[i] = glm::rotate(shapeRotation[i], glm::radians(rotateSpeed * elapsedTime), glm::vec3(1.f, 1.f, 0.f));
+	}
+}
+
+void ResetScene()
+{
+	projection = glm::ortho(-1.5f, 1.5f, -1.5f, 1.5f, -5.f, 5.f);
+	rotation = glm::rotate(glm::mat4(1.f), glm::radians(rotationX), glm::vec3(1.f, 0.f, 0.f));
+	rotation = glm::rotate(rotation, glm::radians(rotationY), glm::vec3(0.f, 1.f, 0.f));
+	selectedShape = 3;
+	tradeShape = false;
+	upperTrade = false;
+	scaleRotate = false;
+	tradeTime = scaleAngle = 0.f;
+	for (int i = 0; i < 2; ++i)
+	{
+		shapeType[i] = i;
+		shapePos[i] = glm::vec3(i == 0 ? -0.7f : 0.7f, 0.f, 0.f);
+		shapeRotation[i] = glm::mat4(1.f);
+		shapeScale[i] = savedScale[i] = 1.f;
+		tradeStartPos[i] = shapePos[i];
+	}
 }
 
 // ===== 콜백 / 마우스 좌표 변환 =====
@@ -346,14 +570,45 @@ glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y)
 	};
 }
 
-void keyCallback(GLFWwindow* window, int key, int, int action, int)
+void keyCallback(GLFWwindow* window, int key, int, int action, int mods)
 {
-	// 키를 처음 누른 순간만 처리한다. Q 또는 ESC를 누르면 창을 닫는다.
-	if (action != GLFW_PRESS)
+	if (action != GLFW_PRESS && action != GLFW_REPEAT)
 		return;
+	bool reverse = (mods & GLFW_MOD_SHIFT) != 0;
+	float direction = reverse ? -1.f : 1.f;
+
 	if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
-	// 추가 키 입력 처리는 여기에 작성한다.
+	else if (key == GLFW_KEY_X) { RotationShape(direction * 5.f, glm::vec3(1.f, 0.f, 0.f)); }
+	else if (key == GLFW_KEY_Y) { RotationShape(direction * 5.f, glm::vec3(0.f, 1.f, 0.f)); }
+	else if (key == GLFW_KEY_R) { OrbitShape(direction * 5.f); }
+	else if (key == GLFW_KEY_A) { ScaleShape(reverse ? 1.f / 1.1f : 1.1f, false); }
+	else if (key == GLFW_KEY_B) { ScaleShape(reverse ? 1.f / 1.1f : 1.1f, true); }
+	else if (key == GLFW_KEY_D) { MoveShape(glm::vec3(-direction * 0.05f, 0.f, 0.f)); }
+	else if (key == GLFW_KEY_E) { MoveShape(glm::vec3(0.f, direction * 0.05f, 0.f)); }
+	else if (action == GLFW_PRESS)
+	{
+		if (key >= GLFW_KEY_1 && key <= GLFW_KEY_3) { selectedShape = key - GLFW_KEY_1 + 1; }
+		else if (key == GLFW_KEY_T) { StartTrade(false); }
+		else if (key == GLFW_KEY_U) { StartTrade(true); }
+		else if (key == GLFW_KEY_V)
+		{
+			tradeShape = false;
+			scaleRotate = !scaleRotate;
+			if (scaleRotate)
+			{
+				scaleAngle = 0.f;
+				for (int i = 0; i < 2; ++i)
+					savedScale[i] = shapeScale[i];
+			}
+		}
+		else if (key == GLFW_KEY_C)
+		{
+			for (int i = 0; i < 2; ++i)
+				shapeType[i] = (shapeType[i] + 1) % 3;
+		}
+		else if (key == GLFW_KEY_S) { ResetScene(); }
+	}
 }
 
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
