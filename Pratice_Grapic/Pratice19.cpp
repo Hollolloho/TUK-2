@@ -17,6 +17,9 @@ const char* vertexShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.frag";
 const float offset = 0.05f;
 
+
+
+
 struct Vertex
 {
 	glm::vec3 pos{};   // 정점 하나의 위치: x, y.
@@ -33,12 +36,21 @@ struct Tank
 	float gunAngle = 0.f;
 	float poleAngle = 0.f;
 
-	glm::vec3 bodyColors[5]{};
+	glm::vec3 lowerBodyColor = { 0.9412f, 0.9020f, 0.5490f };
+	glm::vec3 middleBodyColor = { 0.7412f, 0.7176f, 0.4196f };
+	glm::vec3 higyBodyColor = { 0.4196f, 0.5569f, 0.1373f };
 
+	glm::vec3 gunColor{ 0.22f, 0.24f, 0.20f };
+	glm::vec3 poleColor{ 0.55f, 0.35f, 0.16f };
 
 	void Inittank();
 	void UpdateAxis();
 	void draw();
+	void lowerDraw();
+	void middleDraw();
+	void highDraw();
+	void gunDraw();
+	void poleDraw();
 };
 
 vector<Vertex> vertices{}; // CPU에서 만드는 정점 목록.
@@ -46,16 +58,13 @@ vector<ObjVertex> objVtx{};
 vector<ObjTexture> objTx{};
 vector<ObjNormal> objNormal{};
 vector<ObjFace> obj_face{};
-
 Tank tank{};
+int faceNum{};
 
 // 변환 행렬
 glm::mat4 projection(1.0f);
 glm::mat4 rotation(1.0f); // mat4(1.0f)는 좌표를 바꾸지 않는 4x4 단위 행렬이다.
 GLuint transformLocation = -1;	// 행렬을 어느 변수에 전달할지 알려줌 (uniform에 알려줌)
-
-//마우스 좌표
-glm::vec2 mousePos{};
 
 GLuint shaderProgramID{}; // 연결된 셰이더 프로그램의 번호.
 GLuint vao{};             // 정점을 어떻게 읽을지 기록하는 객체의 번호.
@@ -63,10 +72,11 @@ GLuint vbo{};             // GPU에 정점 데이터를 저장하는 버퍼의 �
 
 // ===== 함수 선언 =====
 
-bool LoadObj(std::vector<ObjVertex>& vertices, std::vector<ObjTexture>& textures,
-	std::vector<ObjNormal>& normals, std::vector<ObjFace>& faces, int& faceNum);
+bool LoadObj(const string& path);
+void AddTriangle(const ObjFacePoint& firstPoint,
+	const ObjFacePoint& secondPoint, const ObjFacePoint& thirdPoint);
+
 void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods);
-void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 void InitVertexBuffer();
 void InitVertex();
@@ -74,7 +84,6 @@ void SetupVertexArray(GLuint targetVao, GLuint targetVbo);
 void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data,
 	GLenum usage = GL_DYNAMIC_DRAW);
 void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode = GL_TRIANGLES);
-glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y);
 void StartAnime(float elapsedTime);
 void DrawScene();
 GLuint MakeShaderProgram();
@@ -108,9 +117,8 @@ int main()
 	glfwMakeContextCurrent(window);
 	// 이 창에서 OpenGL 명령을 실행한다. 화면 갱신은 모니터 주기에 맞춘다.
 	glfwSwapInterval(1);
-	// 키 입력, 마우스 클릭, 창 크기 변경 시 실행할 함수를 등록한다.
+	// 키 입력과 창 크기 변경 시 실행할 함수를 등록한다.
 	glfwSetKeyCallback(window, keyCallback);
-	glfwSetMouseButtonCallback(window, mouseButtonCallback);
 	glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
 	glewExperimental = GL_TRUE;
@@ -245,13 +253,45 @@ GLuint MakeShaderProgram()
 
 // ===== OBJ 파일 로드 ======
 
+bool LoadObj(const string& path)
+{
+	string error;
+	if (!Parsing_OBJ(path, objVtx, objTx, objNormal, obj_face, faceNum, &error))
+	{
+		cerr << error << endl;
+		return false;
+	}
+
+	for (int faceIdx = 0; faceIdx < faceNum; ++faceIdx)
+	{
+		const ObjFace& face = obj_face[faceIdx];
+
+		for (size_t i = 1; i + 1 < face.points.size(); ++i)
+		{
+			AddTriangle(face.points[0], face.points[i], face.points[i + 1]);
+		}
+	}
+	return true;
+}
+
+void AddTriangle(const ObjFacePoint& firstPoint, const ObjFacePoint& secondPoint, const ObjFacePoint& thirdPoint)
+{
+	const ObjFacePoint trianglePoints[]{ firstPoint, secondPoint, thirdPoint };
+
+	for (const ObjFacePoint& point : trianglePoints)
+	{
+		const ObjVertex& vertex = objVtx[point.vertex_idx];
+		vertices.push_back({ { vertex.x, vertex.y, vertex.z }, glm::vec3(1.f) });
+	}
+}
 
 
 // ===== 정점 생성: CPU 데이터 =====
 
 void InitVertex()
 {
-	// 실습에 필요한 정점의 위치와 색을 생성하는 자리.
+	vertices.clear();
+	if (!LoadObj("model/test/cube.obj")) return;
 }
 
 // ===== VAO / VBO: 생성 / 정점 형식 설정 / 데이터 업로드 =====
@@ -318,7 +358,9 @@ void DrawScene()
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	glUseProgram(shaderProgramID); // 이후 그리기에 사용할 셰이더 프로그램 선택.
+
 	// 실습에 맞는 도형 그리기 코드를 여기에 작성한다.
+	tank.draw();
 }
 
 // ===== 애니메이션: 시간에 따른 데이터 변경 =====
@@ -328,23 +370,11 @@ void StartAnime(float elapsedTime)
 	// 애니메이션을 추가할 자리. elapsedTime은 이전 프레임부터 지난 시간(초)이다.
 	// 예: 위치 변화량 = 초당 속도 * elapsedTime.
 	// vertices를 수정했다면 UpdateVertexBuffer(vbo, vertices)를 호출한다.
+
+
 }
 
-// ===== 콜백 / 마우스 좌표 변환 =====
-
-glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y)
-{
-	int width{}, height{};
-	glfwGetWindowSize(window, &width, &height);
-	if (width <= 0 || height <= 0)
-		return glm::vec2(0.0f);
-
-	// 창의 픽셀 좌표를 OpenGL 좌표(-1 ~ 1)로 바꾼다. y 방향은 반대이다.
-	return {
-		static_cast<float>(2.0 * x / width - 1.0),
-		static_cast<float>(1.0 - 2.0 * y / height)
-	};
-}
+// ===== 콜백 =====
 
 void keyCallback(GLFWwindow* window, int key, int, int action, int)
 {
@@ -354,18 +384,6 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 	if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
 	// 추가 키 입력 처리는 여기에 작성한다.
-}
-
-void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
-{
-	// 왼쪽 마우스를 누른 순간의 좌표를 가져온다.
-	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
-	{
-		double x{}, y{};
-		glfwGetCursorPos(window, &x, &y);
-		mousePos = ConvertMouse(window, x, y);
-		// mousePos를 사용해 클릭한 도형 등을 검사한다.
-	}
 }
 
 void framebufferSizeCallback(GLFWwindow*, int width, int height)
@@ -380,5 +398,19 @@ void framebufferSizeCallback(GLFWwindow*, int width, int height)
 
 void Tank::Inittank()
 {
-	tank.position;
+
+}
+
+void Tank::draw()
+{
+	tank.lowerDraw();
+	tank.middleDraw();
+	tank.highDraw();
+	tank.gunDraw();
+	tank.poleDraw();
+}
+
+void Tank::UpdateAxis()
+{
+
 }
