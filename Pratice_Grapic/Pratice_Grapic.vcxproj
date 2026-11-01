@@ -241,6 +241,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="GLSL_Pratice\Pratice_18\Pratice_18.frag" />
+    <None Include="GLSL_Pratice\Pratice_19\Pratice_19.vert" />
     <None Include="GLSL_Pratice\Pratice_10\Pratice_10.frag" />
     <None Include="GLSL_Pratice\Pratice_10\Pratice_10.vert" />
     <None Include="GLSL_Pratice\Pratice_11\Pratice_11.frag" />

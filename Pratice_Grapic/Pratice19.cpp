@@ -4,7 +4,9 @@
 
 #include <cstddef>
 #include <exception>
+#include <random>
 #include <vector>
+#include <glm/gtc/type_ptr.hpp>
 
 using namespace std;
 
@@ -13,12 +15,12 @@ using namespace std;
 const int windowWidth = 1200;
 const int windowHeight = 800;
 // 새 셰이더를 사용할 때는 아래 두 경로를 바꾼다. 실행 작업 폴더 기준 경로이다.
-const char* vertexShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.vert";
+const char* vertexShaderPath = "GLSL_Pratice/Pratice_19/Pratice_19.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.frag";
 const float offset = 0.05f;
-
-
-
+const float floorHalf = 2.f;
+const float tankHalfX = 1.07f; // 아래 몸체의 좌우 끝
+const float tankHalfZ = 0.4f; // 아래 몸체의 앞뒤 끝
 
 struct Vertex
 {
@@ -30,27 +32,41 @@ struct Tank
 {
 	glm::vec3 position{ 0.f };
 
-	float lowerHeight = 0.f;
+	float lowerHeight = 0.2f;
 	float middleAngle = 0.f;
 	float swapProgress = 0.f;
 	float gunAngle = 0.f;
 	float poleAngle = 0.f;
+	bool lowerOn = false;
+	bool lowerUp = true;
+	bool middleOn = false;
+	bool upperOn = false;
+	bool upperFwd = true; // 상부 몸체의 위치 교환 진행 방향
+	bool gunOn = false;
+	bool gunFwd = true;   // 포신 각도가 증가하는 방향
+	bool poleOn = false;
+	bool poleFwd = true;  // 깃대 각도가 증가하는 방향
 
 	glm::vec3 lowerBodyColor = { 0.9412f, 0.9020f, 0.5490f };
 	glm::vec3 middleBodyColor = { 0.7412f, 0.7176f, 0.4196f };
-	glm::vec3 higyBodyColor = { 0.4196f, 0.5569f, 0.1373f };
+	glm::vec3 highBodyColor = { 0.4196f, 0.5569f, 0.1373f };
 
 	glm::vec3 gunColor{ 0.22f, 0.24f, 0.20f };
 	glm::vec3 poleColor{ 0.55f, 0.35f, 0.16f };
 
 	void Inittank();
-	void UpdateAxis();
-	void draw();
-	void lowerDraw();
-	void middleDraw();
-	void highDraw();
-	void gunDraw();
-	void poleDraw();
+	void UpdateAxis(const float& deltaTime);
+	void LowerScaleY(float deltaTime);
+	void MiddleRotateY(float deltaTime);
+	void HighSwap(float deltaTime);
+	void GunRotateY(float deltaTime);
+	void PoleRotateX(float deltaTime);
+	void draw(const glm::mat4& transform);
+	void lowerDraw(const glm::mat4& transform);
+	void middleDraw(const glm::mat4& transform);
+	void highDraw(const glm::mat4& transform);
+	void gunDraw(const glm::mat4& transform);
+	void poleDraw(const glm::mat4& transform);
 };
 
 vector<Vertex> vertices{}; // CPU에서 만드는 정점 목록.
@@ -60,12 +76,36 @@ vector<ObjNormal> objNormal{};
 vector<ObjFace> obj_face{};
 Tank tank{};
 int faceNum{};
+glm::vec3 camPos(2.2f, 3.f, 8.f);
+glm::vec3 camTarget(0.f, 0.2f, 0.f);
+glm::vec3 camUp(0.f, 1.f, 0.f);
+glm::vec3 floorColor(0.5f, 0.5f, 0.5f);
+float camYaw = 0.f;
+float orbitAngle = 0.f;
+bool normalZ = false;
+bool shiftZ = false;
+bool normalX = false;
+bool shiftX = false;
+bool spinCW = false;
+bool spinCCW = false;
+bool orbitCW = false;
+bool orbitCCW = false;
 
 // 변환 행렬
 glm::mat4 projection(1.0f);
 glm::mat4 rotation(1.0f); // mat4(1.0f)는 좌표를 바꾸지 않는 4x4 단위 행렬이다.
-GLuint transformLocation = -1;	// 행렬을 어느 변수에 전달할지 알려줌 (uniform에 알려줌)
+glm::mat4 lowerMatrix(1.f);
+glm::mat4 middleMatrix(1.f);
+glm::mat4 leftHigh(1.f);
+glm::mat4 rightHigh(1.f);
+glm::mat4 leftGun(1.f);
+glm::mat4 rightGun(1.f);
+glm::mat4 leftPole(1.f);
+glm::mat4 rightPole(1.f);
 
+
+GLint transformLocation = -1;	// 행렬을 어느 변수에 전달할지 알려줌 (uniform에 알려줌)
+GLint colorLocation = -1;
 GLuint shaderProgramID{}; // 연결된 셰이더 프로그램의 번호.
 GLuint vao{};             // 정점을 어떻게 읽을지 기록하는 객체의 번호.
 GLuint vbo{};             // GPU에 정점 데이터를 저장하는 버퍼의 번호.
@@ -83,8 +123,20 @@ void InitVertex();
 void SetupVertexArray(GLuint targetVao, GLuint targetVbo);
 void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data,
 	GLenum usage = GL_DYNAMIC_DRAW);
-void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode = GL_TRIANGLES);
+void DrawVertices(GLuint targetVao, GLsizei count, const glm::mat4& transform, const glm::vec3& color, GLenum mode = GL_TRIANGLES);
 void StartAnime(float elapsedTime);
+glm::vec3 RandomColor();
+void ChangeColors();
+void ResetScene();
+void CameraUpdate(const float& deltaTime);
+glm::mat4 CameraView(const glm::vec3& pos, const glm::vec3& target);
+bool FloorFits(const glm::mat4& viewProjection);
+float ClampCamMove(const glm::vec3& axis, float move);
+void CameraMoveZ(const float& deltaTime);
+void CameraMoveX(const float& deltaTime);
+void CameraRotateY(const float& deltaTime);
+void CameraOrbitY(const float& deltaTime);
+void DrawFloor(const glm::mat4& transform);
 void DrawScene();
 GLuint MakeShaderProgram();
 GLuint CompileShader(GLenum shaderType, const string& filePath);
@@ -103,6 +155,7 @@ int main()
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+	glfwWindowHint(GLFW_SAMPLES, 4); // 경계의 계단 현상을 줄인다.
 
 	GLFWwindow* window = glfwCreateWindow(
 		windowWidth, windowHeight, "Base Code", nullptr, nullptr);
@@ -130,11 +183,13 @@ int main()
 		glfwTerminate();
 		return -1;
 	}
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_MULTISAMPLE);
 
 	int framebufferWidth{}, framebufferHeight{};
 	// 실제 화면 버퍼의 픽셀 크기로 그릴 영역을 설정한다.
 	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-	glViewport(0, 0, framebufferWidth, framebufferHeight);
+	framebufferSizeCallback(window, framebufferWidth, framebufferHeight);
 	shaderProgramID = MakeShaderProgram();
 
 	if (shaderProgramID == 0)
@@ -144,6 +199,8 @@ int main()
 		return -1;
 	}
 
+	transformLocation = glGetUniformLocation(shaderProgramID, "uTransform");
+	colorLocation = glGetUniformLocation(shaderProgramID, "uColor");
 	InitVertex();       // CPU: 정점의 위치와 색을 만든다.
 	InitVertexBuffer(); // GPU: VAO/VBO를 만들고 정점을 업로드한다.
 
@@ -157,6 +214,7 @@ int main()
 		previousTime = currentTime;
 
 		StartAnime(elapsedTime);
+		CameraUpdate(elapsedTime);
 		DrawScene();
 		glfwSwapBuffers(window); // 뒤쪽 버퍼에 그린 결과를 화면에 표시한다.
 	}
@@ -281,7 +339,7 @@ void AddTriangle(const ObjFacePoint& firstPoint, const ObjFacePoint& secondPoint
 	for (const ObjFacePoint& point : trianglePoints)
 	{
 		const ObjVertex& vertex = objVtx[point.vertex_idx];
-		vertices.push_back({ { vertex.x, vertex.y, vertex.z }, glm::vec3(1.f) });
+		vertices.push_back({ { vertex.x, vertex.y, vertex.z }, tank.lowerBodyColor });
 	}
 }
 
@@ -309,21 +367,15 @@ void SetupVertexArray(GLuint targetVao, GLuint targetVbo)
 {
 	// 셰이더 입력 이름과 정점 구조의 각 멤버를 연결한다.
 	const GLint positionAttribute = glGetAttribLocation(shaderProgramID, "aPosition");
-	const GLint colorAttribute = glGetAttribLocation(shaderProgramID, "aColor");
 
 	glBindVertexArray(targetVao);
 	glBindBuffer(GL_ARRAY_BUFFER, targetVbo);
 
 	// sizeof(Vertex): 정점 하나의 크기. offsetof: 해당 멤버의 시작 위치.
 	glVertexAttribPointer(
-		positionAttribute, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+		positionAttribute, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
 		reinterpret_cast<void*>(offsetof(Vertex, pos)));
 	glEnableVertexAttribArray(positionAttribute);
-
-	glVertexAttribPointer(
-		colorAttribute, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-		reinterpret_cast<void*>(offsetof(Vertex, color)));
-	glEnableVertexAttribArray(colorAttribute);
 
 	// 현재 선택만 해제하며 VAO에 저장한 설정은 유지된다.
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -342,75 +394,575 @@ void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data, GLenum usa
 
 // ===== 그리기: 그릴 VAO 선택 / 화면 갱신 =====
 
-void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode)
+void DrawVertices(GLuint targetVao, GLsizei count, const glm::mat4& transform, const glm::vec3& color, GLenum mode)
 {
 	// 삼각형: GL_TRIANGLES, 선분: GL_LINES, 닫힌 윤곽선: GL_LINE_LOOP.
 	// 윤곽선 정점은 도형의 둘레 순서로 넣는다.
+	glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
+	glUniform3fv(colorLocation, 1, glm::value_ptr(color));
 	glBindVertexArray(targetVao);
 	glDrawArrays(mode, 0, count);
 	glBindVertexArray(0);
+}
+
+void DrawFloor(const glm::mat4& transform)
+{
+	glm::mat4 model = transform;
+	model = glm::translate(model, glm::vec3(0.f, -0.05f, 0.f));
+	model = glm::rotate(model, glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f));
+	model = glm::scale(model, glm::vec3(floorHalf, 0.05f, floorHalf));
+
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, floorColor, GL_TRIANGLES);
 }
 
 void DrawScene()
 {
 	// 이전 프레임을 흰색으로 지운다.
 	glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-	glClear(GL_COLOR_BUFFER_BIT);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_CULL_FACE);
 
 	glUseProgram(shaderProgramID); // 이후 그리기에 사용할 셰이더 프로그램 선택.
 
 	// 실습에 맞는 도형 그리기 코드를 여기에 작성한다.
-	tank.draw();
+	// glm::lookat( 카메라 위치,  바라볼 지점, 위쪽 방향 )
+	glm::mat4 view = CameraView(camPos, camTarget);
+
+	glm::mat4 sceneTransform = projection * view;
+	DrawFloor(sceneTransform);
+	tank.draw(sceneTransform);
 }
 
 // ===== 애니메이션: 시간에 따른 데이터 변경 =====
 
 void StartAnime(float elapsedTime)
 {
-	// 애니메이션을 추가할 자리. elapsedTime은 이전 프레임부터 지난 시간(초)이다.
-	// 예: 위치 변화량 = 초당 속도 * elapsedTime.
-	// vertices를 수정했다면 UpdateVertexBuffer(vbo, vertices)를 호출한다.
+	tank.UpdateAxis(elapsedTime);
 
+}
 
+glm::vec3 RandomColor()
+{
+	static mt19937 gen(random_device{}());
+	static uniform_real_distribution<float> color(0.15f, 0.85f);
+	return glm::vec3(color(gen), color(gen), color(gen));
+}
+
+void ChangeColors()
+{
+	tank.lowerBodyColor = RandomColor();
+	tank.middleBodyColor = RandomColor();
+	tank.highBodyColor = RandomColor();
+	tank.gunColor = RandomColor();
+	tank.poleColor = RandomColor();
+	floorColor = RandomColor();
+}
+
+void ResetScene()
+{
+	tank.Inittank();
+	camPos = glm::vec3(2.2f, 3.f, 8.f);
+	camTarget = glm::vec3(0.f, 0.2f, 0.f);
+	camUp = glm::vec3(0.f, 1.f, 0.f);
+	floorColor = glm::vec3(0.5f, 0.5f, 0.5f);
+	camYaw = 0.f;
+	orbitAngle = 0.f;
+	normalZ = false;
+	shiftZ = false;
+	normalX = false;
+	shiftX = false;
+	spinCW = false;
+	spinCCW = false;
+	orbitCW = false;
+	orbitCCW = false;
 }
 
 // ===== 콜백 =====
 
-void keyCallback(GLFWwindow* window, int key, int, int action, int)
+void keyCallback(GLFWwindow* window, int key, int, int action, int mods)
 {
-	// 키를 처음 누른 순간만 처리한다. Q 또는 ESC를 누르면 창을 닫는다.
+	bool zDown = normalZ || shiftZ;
+	bool xDown = normalX || shiftX;
+	bool shift = (mods & GLFW_MOD_SHIFT) != 0;
+
+	if (key == GLFW_KEY_Z)
+	{
+		zDown = action != GLFW_RELEASE;
+	}
+	if (key == GLFW_KEY_X)
+	{
+		xDown = action != GLFW_RELEASE;
+	}
+
+	normalZ = zDown && !shift;
+	shiftZ = zDown && shift;
+	normalX = xDown && !shift;
+	shiftX = xDown && shift;
+
+	if (action != GLFW_PRESS && action != GLFW_REPEAT)
+		return;
+
+	// 방향키는 누르고 있는 동안 반복 처리할 수 있다.
+	switch (key)
+	{
+
+	//glm::clamp()는 값이 정해진 범위를 벗어나지 않게 묶어주는 함수 (현재값, 최솟값, 최댓값)
+	case GLFW_KEY_LEFT:
+		tank.position.x -= offset;
+		tank.position.x = glm::clamp(tank.position.x, -floorHalf + tankHalfX, floorHalf - tankHalfX);
+		return;
+	case GLFW_KEY_RIGHT:
+		tank.position.x += offset;
+		tank.position.x = glm::clamp(tank.position.x, -floorHalf + tankHalfX, floorHalf - tankHalfX);
+		return;
+	case GLFW_KEY_UP:
+		tank.position.z -= offset;
+		tank.position.z = glm::clamp(tank.position.z, -floorHalf + tankHalfZ, floorHalf - tankHalfZ);
+		return;
+	case GLFW_KEY_DOWN:
+		tank.position.z += offset;
+		tank.position.z = glm::clamp(tank.position.z, -floorHalf + tankHalfZ, floorHalf - tankHalfZ);
+		return;
+	}
+
+	// 나머지 명령은 키를 처음 눌렀을 때 한 번만 처리한다.
 	if (action != GLFW_PRESS)
 		return;
-	if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
+
+	switch (key)
+	{
+	case GLFW_KEY_Q:
+	case GLFW_KEY_ESCAPE:
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
-	// 추가 키 입력 처리는 여기에 작성한다.
+		break;
+	case GLFW_KEY_D: // 아래 몸체의 높이 확대/축소
+		tank.lowerOn = !tank.lowerOn;
+		break;
+	case GLFW_KEY_T: // 중앙 몸체의 y축 회전
+		tank.middleOn = !tank.middleOn;
+		break;
+	case GLFW_KEY_L: // 상부 몸체 두 개의 위치 교환
+		tank.upperOn = !tank.upperOn;
+		break;
+	case GLFW_KEY_G: // 포신을 서로 반대 방향으로 y축 회전
+		tank.gunOn = !tank.gunOn;
+		break;
+	case GLFW_KEY_P: // 깃대를 서로 반대 방향으로 x축 회전
+		tank.poleOn = !tank.poleOn;
+		break;
+	case GLFW_KEY_Y: // y/Y: 카메라 제자리 회전 애니메이션/멈춤
+		if (shift)
+		{
+			spinCCW = !spinCCW;
+			spinCW = false;
+		}
+		else
+		{
+			spinCW = !spinCW;
+			spinCCW = false;
+		}
+		break;
+	case GLFW_KEY_R: // r/R: 화면 중심을 기준으로 카메라 공전 애니메이션/멈춤
+		if (shift)
+		{
+			orbitCCW = !orbitCCW;
+			orbitCW = false;
+		}
+		else
+		{
+			orbitCW = !orbitCW;
+			orbitCCW = false;
+		}
+		break;
+	case GLFW_KEY_O: // 객체 색상 변경
+		ChangeColors();
+		break;
+	case GLFW_KEY_C: // 초기화
+		ResetScene();
+		break;
+	}
 }
 
 void framebufferSizeCallback(GLFWwindow*, int width, int height)
 {
 	// 창의 화면 버퍼 크기가 바뀌면 OpenGL이 그릴 영역도 바꾼다.
-	int side = width < height ? width : height; // 조건 ? 참일 때 값 : 거짓일 때 값.
-	glViewport((width - side) / 2, (height - side) / 2, side, side);
+	if (width <= 0 || height <= 0)
+	{
+		return;
+	}
+	glViewport(0, 0, width, height);
+
+	float aspect = static_cast<float>(width) / height;
+	projection = glm::perspective(glm::radians(45.f), aspect, 0.1f, 40.f);
 }
 
+// ========== 카메라 회전 및 이동 ====================
+
+void CameraUpdate(const float& deltaTime)
+{
+	CameraMoveZ(deltaTime);
+	CameraMoveX(deltaTime);
+	CameraRotateY(deltaTime);
+	CameraOrbitY(deltaTime);
+}
+
+glm::mat4 CameraView(const glm::vec3& pos, const glm::vec3& target)
+{
+	glm::mat4 view = glm::lookAt(pos, target, camUp);
+
+	// 카메라의 y축을 기준으로 회전하려면 view의 왼쪽에 곱한다.
+	glm::mat4 spin = glm::rotate(glm::mat4(1.f), glm::radians(-camYaw), glm::vec3(0.f, 1.f, 0.f));
+	return spin * view;
+}
+
+bool FloorFits(const glm::mat4& viewProjection)
+{
+	// 바닥 큐브의 여덟 모서리가 시야 안에 있는지 확인한다.
+	for (int x = -1; x <= 1; x += 2)
+	{
+		for (int z = -1; z <= 1; z += 2)
+		{
+			for (int y = 0; y <= 1; ++y)
+			{
+				glm::vec4 point = viewProjection * glm::vec4(x * floorHalf, -0.1f * y, z * floorHalf, 1.f);
+
+				if (point.w <= 0.f ||
+					point.x < -point.w || point.x > point.w ||
+					point.y < -point.w || point.y > point.w ||
+					point.z < -point.w || point.z > point.w)
+				{
+					return false;
+				}
+			}
+		}
+	}
+
+	return true;
+}
+
+float ClampCamMove(const glm::vec3& axis, float move)
+{
+	glm::mat4 view = CameraView(camPos, camTarget);
+	if (!FloorFits(projection * view))
+	{
+		// 창 크기 변경으로 이미 잘린 경우에는 카메라를 다시 조정할 수 있다.
+		return move;
+	}
+
+	glm::vec3 offset = axis * move;
+	glm::mat4 nextView = CameraView(camPos + offset, camTarget + offset);
+	if (!FloorFits(projection * nextView))
+	{
+		return 0.f;
+	}
+	return move;
+}
+
+void CameraMoveZ(const float& deltaTime)
+{
+	const float speed = 1.f;
+	float move = 0.f;
+	if (normalZ)
+	{
+		move = speed * deltaTime;
+	}
+	else if (shiftZ)
+	{
+		move = -speed * deltaTime;
+	}
+	else
+	{
+		return;
+	}
+	move = ClampCamMove(glm::vec3(0.f, 0.f, 1.f), move);
+	camPos.z += move;
+	camTarget.z += move;
+}
+
+void CameraMoveX(const float& deltaTime)
+{
+	const float speed = 1.f;
+	float move = 0.f;
+
+	if (normalX)
+	{
+		move = speed * deltaTime;
+	}
+	else if (shiftX)
+	{
+		move = -speed * deltaTime;
+	}
+	else
+	{
+		return;
+	}
+	move = ClampCamMove(glm::vec3(1.f, 0.f, 0.f), move);
+	camPos.x += move;
+	camTarget.x += move;
+}
+
+void CameraRotateY(const float& deltaTime)
+{
+	const float speed = 30.f;
+	if (spinCW)
+	{
+		camYaw -= speed * deltaTime;
+	}
+	else if (spinCCW)
+	{
+		camYaw += speed * deltaTime;
+	}
+
+	if (camYaw >= 360.f)
+	{
+		camYaw -= 360.f;
+	}
+	else if (camYaw <= -360.f)
+	{
+		camYaw += 360.f;
+	}
+}
+
+void CameraOrbitY(const float& deltaTime)
+{
+	const float speed = 30.f;
+	float turn = 0.f;
+	if (orbitCW)
+	{
+		turn = -speed * deltaTime;
+	}
+	else if (orbitCCW)
+	{
+		turn = speed * deltaTime;
+	}
+	else
+	{
+		return;
+	}
+
+	orbitAngle += turn;
+	if (orbitAngle >= 360.f)
+	{
+		orbitAngle -= 360.f;
+	}
+	else if (orbitAngle <= -360.f)
+	{
+		orbitAngle += 360.f;
+	}
+
+	// 원점을 지나는 y축 주위로 카메라 위치와 바라보는 지점을 함께 이동한다.
+	glm::mat4 orbit = glm::rotate(glm::mat4(1.f), glm::radians(turn), glm::vec3(0.f, 1.f, 0.f));
+	camPos = glm::vec3(orbit * glm::vec4(camPos, 1.f));
+	camTarget = glm::vec3(orbit * glm::vec4(camTarget, 1.f));
+}
+
+// --------- 변환 함수(탱크 회전/이동 등) ----------------
+
+void Tank::LowerScaleY(float deltaTime)
+{
+	const float speed = 0.1f;
+	if (lowerUp)
+	{
+		lowerHeight += speed * deltaTime;
+	}
+	else
+	{
+		lowerHeight -= speed * deltaTime;
+	}
+
+	if (lowerHeight >= 0.35f)
+	{
+		lowerHeight = 0.35f;
+		lowerUp = false;
+	}
+	else if (lowerHeight <= 0.2f)
+	{
+		lowerHeight = 0.2f;
+		lowerUp = true;
+	}
+}
+
+void Tank::MiddleRotateY(float deltaTime)
+{
+	const float angle = 15.f;
+	if (middleOn)
+	{
+		middleAngle += angle * deltaTime;
+		if (middleAngle >= 360.f)
+		{
+			middleAngle = 0.f;
+		}
+	}
+}
+
+void Tank::HighSwap(float deltaTime)
+{
+	const float speed = 0.2f;
+
+	if (upperFwd)
+	{
+		swapProgress += speed * deltaTime;
+	}
+	else
+	{
+		swapProgress -= speed * deltaTime;
+	}
+
+	if (swapProgress >= 1.f)
+	{
+		swapProgress = 1.f;
+		upperFwd = false;
+	}
+	else if (swapProgress <= 0.f)
+	{
+		swapProgress = 0.f;
+		upperFwd = true;
+	}
+}
+
+void Tank::GunRotateY(float deltaTime)
+{
+	const float angle = 15.f;
+
+	if (gunFwd)
+	{
+		gunAngle += angle * deltaTime;
+		if (gunAngle >= 360.f)
+		{
+			gunAngle = 0.f;
+		}
+	}
+}
+
+void Tank::PoleRotateX(float deltaTime)
+{
+	// 깃대의 x축 회전 값을 갱신한다.
+	const float angle = 15.f;
+
+	if (poleFwd)
+	{
+		poleAngle += angle * deltaTime;
+		if (poleAngle >= 360.f)
+		{
+			poleAngle = 0.f;
+		}
+	}
+}
 
 // --------- 구조체 함수 ----------
 
 void Tank::Inittank()
 {
-
+	*this = Tank{};
 }
 
-void Tank::draw()
+void Tank::draw(const glm::mat4& transform)
 {
-	tank.lowerDraw();
-	tank.middleDraw();
-	tank.highDraw();
-	tank.gunDraw();
-	tank.poleDraw();
+	glm::mat4 tankTransform = glm::translate(transform, position);
+	tank.lowerDraw(tankTransform);
+	tank.middleDraw(tankTransform);
+	tank.highDraw(tankTransform);
+	tank.gunDraw(tankTransform);
+	tank.poleDraw(tankTransform);
 }
 
-void Tank::UpdateAxis()
+void Tank::UpdateAxis(const float& deltaTime)
 {
+	if (lowerOn)
+	{
+		LowerScaleY(deltaTime);
+	}
+	if (middleOn)
+	{
+		MiddleRotateY(deltaTime);
+	}
+	if (upperOn)
+	{
+		HighSwap(deltaTime);
+	}
+	if (gunOn)
+	{
+		GunRotateY(deltaTime);
+	}
+	if (poleOn)
+	{
+		PoleRotateX(deltaTime);
+	}
+}
 
+void Tank::lowerDraw(const glm::mat4& transform)
+{
+	// 탱크 전체의 공통 변환
+	lowerMatrix = transform;
+
+	// 왼쪽 아래 몸체
+	glm::mat4 model = glm::translate(lowerMatrix, glm::vec3(-0.57f, lowerHeight, 0.f));
+	model = glm::scale(model, glm::vec3(0.5f, lowerHeight, 0.4f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, lowerBodyColor);
+
+	// 오른쪽 아래 몸체: 공통 기준에서 다시 시작
+	model = glm::translate(lowerMatrix, glm::vec3(0.57f, lowerHeight, 0.f));
+	model = glm::scale(model, glm::vec3(0.5f, lowerHeight, 0.4f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, lowerBodyColor);
+}
+
+void Tank::middleDraw(const glm::mat4& transform)
+{
+	middleMatrix = glm::translate(lowerMatrix, glm::vec3(0.f, 2.f * lowerHeight + 0.08f, 0.f));
+	middleMatrix = glm::rotate(middleMatrix, glm::radians(middleAngle), glm::vec3(0.f, 1.f, 0.f));
+	glm::mat4 model = glm::scale(middleMatrix, glm::vec3(0.95f, 0.08f, 0.3f));
+
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, middleBodyColor);
+}
+
+void Tank::highDraw(const glm::mat4& transform)
+{
+	//mix()는 시작 위치, 도착 위치, 진행도
+	float leftX = glm::mix(-0.57f, 0.57f, swapProgress);
+	float rightX = glm::mix(0.57f, -0.57f, swapProgress);
+	leftHigh = glm::translate(middleMatrix, glm::vec3(leftX, 0.28f, 0.f));
+	rightHigh = glm::translate(middleMatrix, glm::vec3(rightX, 0.28f, 0.f));
+
+	glm::mat4 model = glm::scale(leftHigh, glm::vec3(0.4f, 0.2f, 0.4f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, highBodyColor);
+
+	model = glm::scale(rightHigh, glm::vec3(0.4f, 0.2f, 0.4f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, highBodyColor);
+}
+
+void Tank::gunDraw(const glm::mat4& transform)
+{
+	leftGun = glm::translate(leftHigh, glm::vec3(0.f, 0.f, 0.4f));
+	rightGun = glm::translate(rightHigh, glm::vec3(0.f, 0.f, 0.4f));
+
+	glm::mat4 model = glm::rotate(leftGun, glm::radians(gunAngle), glm::vec3(0.f, 1.f, 0.f));
+	model = glm::translate(model, glm::vec3(0.f, 0.f, 0.5f));
+	model = glm::rotate(model, glm::radians(90.f), glm::vec3(1.f, 0.f, 0.f));
+	model = glm::scale(model, glm::vec3(0.025f, 0.5f, 0.025f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, gunColor);
+
+
+	model = glm::rotate(rightGun, glm::radians(360.f-gunAngle), glm::vec3(0.f, 1.f, 0.f));
+	model = glm::translate(model, glm::vec3(0.f, 0.f, 0.5f));
+	model = glm::rotate(model, glm::radians(90.f), glm::vec3(1.f, 0.f, 0.f));
+	model = glm::scale(model, glm::vec3(0.025f, 0.5f, 0.025f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, gunColor);
+}
+
+void Tank::poleDraw(const glm::mat4& transform)
+{
+	leftPole = glm::translate(leftHigh, glm::vec3(0.f, 0.2f, 0.f));
+	rightPole = glm::translate(rightHigh, glm::vec3(0.f, 0.2f, 0.f));
+
+	glm::mat4 model = glm::rotate(leftPole, glm::radians(poleAngle), glm::vec3(1.f, 0.f, 0.f));
+	model = glm::translate(model, glm::vec3(0.f, 0.5f, 0.f));
+	model = glm::scale(model, glm::vec3 (0.025f, 0.5f, 0.025f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, poleColor);
+
+	model = glm::rotate(rightPole, glm::radians(-poleAngle), glm::vec3(1.f, 0.f, 0.f));
+	model = glm::translate(model, glm::vec3(0.f, 0.5f, 0.f));
+	model = glm::scale(model, glm::vec3(0.025f, 0.5f, 0.025f));
+	DrawVertices(vao, static_cast<GLsizei>(vertices.size()), model, poleColor);
 }
