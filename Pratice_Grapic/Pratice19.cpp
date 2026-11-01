@@ -440,7 +440,6 @@ void DrawScene()
 void StartAnime(float elapsedTime)
 {
 	tank.UpdateAxis(elapsedTime);
-
 }
 
 glm::vec3 RandomColor()

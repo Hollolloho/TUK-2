@@ -1,61 +1,83 @@
 #include "general.h"
 #include "read_file.h"
+#include "readObj.h"
 
-#include <cstddef>
 #include <exception>
+#include <string>
 #include <vector>
+#include <glm/gtc/type_ptr.hpp>
 
 using namespace std;
 
-// ===== 기본 설정 / 정점 구조 / 전역 데이터 =====
+// ===== 실습에 맞게 변경할 설정 =====
 
 const int windowWidth = 1200;
 const int windowHeight = 800;
-// 새 셰이더를 사용할 때는 아래 두 경로를 바꾼다. 실행 작업 폴더 기준 경로이다.
-const char* vertexShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.vert";
-const char* fragmentShaderPath = "GLSL_Pratice/Pratice_8/Pratice_8.frag";
+const char* vertexShaderPath = "GLSL_Pratice/Base/Base.vert";
+const char* fragmentShaderPath = "GLSL_Pratice/Base/Base.frag";
+const char* cubePath = "model/test/cube.obj";
 
-struct Vertex
+// OBJ 하나를 읽어 여러 객체에서 공유한다.
+struct Mesh
 {
-	glm::vec3 pos{};   // 정점 하나의 위치: x, y.
-	glm::vec3 color{}; // 정점 하나의 색: r, g, b. 각 값은 0 ~ 1.
+	GLuint vao{};
+	GLuint vbo{};
+	GLsizei count{};
+
+	bool LoadObj(const string& path);
+	void Draw(const glm::mat4& transform, const glm::vec3& color) const;
+	void Clear();
 };
 
-vector<Vertex> vertices{}; // CPU에서 만드는 정점 목록.
-// 변환 행렬
-glm::mat4 projection(1.0f);
-glm::mat4 rotation(1.0f); // mat4(1.0f)는 좌표를 바꾸지 않는 4x4 단위 행렬이다.
-GLuint transformLocation = -1;	// 행렬을 어느 변수에 전달할지 알려줌 (uniform에 알려줌)
+// 실습의 객체에 맞게 변수와 함수를 추가하거나 구조체를 새로 만든다.
+struct Object
+{
+	glm::vec3 position{ 0.f, 0.5f, 0.f };
+	glm::vec3 size{ 0.5f, 0.5f, 0.5f };
+	glm::vec3 color{ 0.9f, 0.45f, 0.15f };
+	float angle = 0.f;
 
-//마우스 좌표
-glm::vec2 mousePos{};      
+	glm::mat4 GetTransform(const glm::mat4& scene) const;
+	void Update(float deltaTime);
+	void Draw(const glm::mat4& scene, const Mesh& mesh) const;
+};
 
-GLuint shaderProgramID{}; // 연결된 셰이더 프로그램의 번호.
-GLuint vao{};             // 정점을 어떻게 읽을지 기록하는 객체의 번호.
-GLuint vbo{};             // GPU에 정점 데이터를 저장하는 버퍼의 번호.
+Mesh cube;
+Object object;
+
+glm::vec3 camPos(4.f, 4.f, 8.f);
+glm::vec3 camTarget(0.f, 0.f, 0.f);
+glm::vec3 camUp(0.f, 1.f, 0.f);
+glm::mat4 projection(1.f);
+float aspect = 1.f;
+bool perspective = true;
+glm::vec2 mousePos(0.f);
+
+GLuint shaderProgramID{};
+GLint positionLocation = -1;
+GLint transformLocation = -1;
+GLint colorLocation = -1;
 
 // ===== 함수 선언 =====
 
+void UpdateProjection();
+glm::mat4 SceneTransform();
+glm::mat4 FloorTransform(const glm::mat4& scene);
+void CameraOrbit(float angle);
+void ResetScene();
+void DrawFloor(const glm::mat4& scene);
+void DrawScene();
+void StartAnime(float deltaTime);
 void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods);
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
-void InitVertexBuffer();
-void InitVertex();
-void SetupVertexArray(GLuint targetVao, GLuint targetVbo);
-void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data,
-	GLenum usage = GL_DYNAMIC_DRAW);
-void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode = GL_TRIANGLES);
-glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y);
-void StartAnime(float elapsedTime);
-void DrawScene();
 GLuint MakeShaderProgram();
-GLuint CompileShader(GLenum shaderType, const string& filePath);
+GLuint CompileShader(GLenum shaderType, const string& path);
 
-// ===== 프로그램 시작 / 창 생성 / 메인 루프 =====
+// ===== 창 생성과 메인 루프 =====
 
 int main()
 {
-	// 1. GLFW를 초기화하고 OpenGL 3.3 창을 만든다.
 	if (!glfwInit())
 	{
 		cerr << "GLFW initialization failed\n";
@@ -65,10 +87,9 @@ int main()
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+	glfwWindowHint(GLFW_SAMPLES, 4);
 
-	GLFWwindow* window = glfwCreateWindow(
-		windowWidth, windowHeight, "Base Code", nullptr, nullptr);
-
+	GLFWwindow* window = glfwCreateWindow(windowWidth, windowHeight, "Base Code", nullptr, nullptr);
 	if (!window)
 	{
 		cerr << "Window creation failed\n";
@@ -77,15 +98,12 @@ int main()
 	}
 
 	glfwMakeContextCurrent(window);
-	// 이 창에서 OpenGL 명령을 실행한다. 화면 갱신은 모니터 주기에 맞춘다.
 	glfwSwapInterval(1);
-	// 키 입력, 마우스 클릭, 창 크기 변경 시 실행할 함수를 등록한다.
 	glfwSetKeyCallback(window, keyCallback);
 	glfwSetMouseButtonCallback(window, mouseButtonCallback);
 	glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
 	glewExperimental = GL_TRUE;
-	// 2. 컨텍스트를 만든 뒤 GLEW를 초기화해 OpenGL 함수들을 사용할 수 있게 한다.
 	if (glewInit() != GLEW_OK)
 	{
 		cerr << "GLEW initialization failed\n";
@@ -93,251 +111,365 @@ int main()
 		glfwTerminate();
 		return -1;
 	}
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_MULTISAMPLE);
 
-	int framebufferWidth{}, framebufferHeight{};
-	// 실제 화면 버퍼의 픽셀 크기로 그릴 영역을 설정한다.
-	glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-	glViewport(0, 0, framebufferWidth, framebufferHeight);
+	int width{}, height{};
+	glfwGetFramebufferSize(window, &width, &height);
+	framebufferSizeCallback(window, width, height);
+
 	shaderProgramID = MakeShaderProgram();
-
 	if (shaderProgramID == 0)
 	{
 		glfwDestroyWindow(window);
 		glfwTerminate();
 		return -1;
 	}
-
-	InitVertex();       // CPU: 정점의 위치와 색을 만든다.
-	InitVertexBuffer(); // GPU: VAO/VBO를 만들고 정점을 업로드한다.
-
-	double previousTime = glfwGetTime();
-	// 3. 입력 처리 -> 애니메이션 갱신 -> 그리기 -> 화면 표시를 반복한다.
-	while (!glfwWindowShouldClose(window))
+	positionLocation = glGetAttribLocation(shaderProgramID, "aPosition");
+	transformLocation = glGetUniformLocation(shaderProgramID, "uTransform");
+	colorLocation = glGetUniformLocation(shaderProgramID, "uColor");
+	if (positionLocation == -1 || transformLocation == -1 || colorLocation == -1)
 	{
-		glfwPollEvents(); // 입력 이벤트를 처리하고 등록된 콜백을 실행한다.
-		double currentTime = glfwGetTime();
-		float elapsedTime = static_cast<float>(currentTime - previousTime);
-		previousTime = currentTime;
-
-		StartAnime(elapsedTime);
-		DrawScene();
-		glfwSwapBuffers(window); // 뒤쪽 버퍼에 그린 결과를 화면에 표시한다.
+		cerr << "Shader inputs or uniforms not found\n";
+		glDeleteProgram(shaderProgramID);
+		glfwDestroyWindow(window);
+		glfwTerminate();
+		return -1;
 	}
 
-	// 4. 창을 닫기 전에 사용한 GPU 자원과 GLFW를 정리한다.
-	glDeleteBuffers(1, &vbo);
-	glDeleteVertexArrays(1, &vao);
+	// 다른 OBJ가 필요하면 Mesh를 추가하고 같은 방법으로 LoadObj를 호출한다.
+	if (!cube.LoadObj(cubePath))
+	{
+		glDeleteProgram(shaderProgramID);
+		glfwDestroyWindow(window);
+		glfwTerminate();
+		return -1;
+	}
+
+	double previousTime = glfwGetTime();
+	while (!glfwWindowShouldClose(window))
+	{
+		glfwPollEvents();
+		double currentTime = glfwGetTime();
+		float deltaTime = static_cast<float>(currentTime - previousTime);
+		previousTime = currentTime;
+
+		StartAnime(deltaTime);
+		DrawScene();
+		glfwSwapBuffers(window);
+	}
+
+	// 추가로 불러온 Mesh도 창을 닫기 전에 Clear한다.
+	cube.Clear();
 	glDeleteProgram(shaderProgramID);
 	glfwDestroyWindow(window);
 	glfwTerminate();
 	return 0;
 }
 
+// ===== OBJ 읽기 =====
 
-// ===== 셰이더: 파일 읽기 / 컴파일 / 프로그램 연결 =====
-
-// vertex 또는 fragment 셰이더 파일 하나를 컴파일한다. 실패하면 0을 반환한다.
-GLuint CompileShader(GLenum shaderType, const string& filePath)
+bool Mesh::LoadObj(const string& path)
 {
-	string shaderSource;
+	vector<ObjVertex> positions;
+	vector<ObjTexture> textures;
+	vector<ObjNormal> normals;
+	vector<ObjFace> faces;
+	int faceCount{};
+	string error;
+	if (!Parsing_OBJ(path, positions, textures, normals, faces, faceCount, &error))
+	{
+		cerr << error << '\n';
+		return false;
+	}
+
+	vector<glm::vec3> vertices;
+	for (const ObjFace& face : faces)
+	{
+		// 다각형 면을 삼각형으로 나눈다. 볼록한 면에 사용하는 방식이다.
+		for (size_t i = 1; i + 1 < face.points.size(); ++i)
+		{
+			const ObjFacePoint points[] = { face.points[0], face.points[i], face.points[i + 1] };
+			for (const ObjFacePoint& point : points)
+			{
+				const ObjVertex& vertex = positions[point.vertex_idx];
+				vertices.push_back(glm::vec3(vertex.x, vertex.y, vertex.z));
+			}
+		}
+	}
+	if (vertices.empty())
+	{
+		cerr << "No faces in OBJ: " << path << '\n';
+		return false;
+	}
+
+	Clear();
+	count = static_cast<GLsizei>(vertices.size());
+	glGenVertexArrays(1, &vao);
+	glGenBuffers(1, &vbo);
+	glBindVertexArray(vao);
+	glBindBuffer(GL_ARRAY_BUFFER, vbo);
+	glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(glm::vec3), vertices.data(), GL_STATIC_DRAW);
+	glVertexAttribPointer(static_cast<GLuint>(positionLocation), 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), nullptr);
+	glEnableVertexAttribArray(static_cast<GLuint>(positionLocation));
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindVertexArray(0);
+	return true;
+}
+
+void Mesh::Clear()
+{
+	if (vbo != 0)
+	{
+		glDeleteBuffers(1, &vbo);
+	}
+	if (vao != 0)
+	{
+		glDeleteVertexArrays(1, &vao);
+	}
+	vao = 0;
+	vbo = 0;
+	count = 0;
+}
+
+// ===== 변환행렬 =====
+
+glm::mat4 Object::GetTransform(const glm::mat4& scene) const
+{
+	glm::mat4 model = glm::translate(scene, position);
+	model = glm::rotate(model, glm::radians(angle), glm::vec3(0.f, 1.f, 0.f));
+	model = glm::scale(model, size);
+	return model;
+}
+
+glm::mat4 FloorTransform(const glm::mat4& scene)
+{
+	// cube.obj의 각 축 범위는 -1 ~ 1이다.
+	glm::mat4 model = glm::translate(scene, glm::vec3(0.f, -0.05f, 0.f));
+	model = glm::scale(model, glm::vec3(4.f, 0.05f, 4.f));
+	return model;
+}
+
+glm::mat4 SceneTransform()
+{
+	glm::mat4 view = glm::lookAt(camPos, camTarget, camUp);
+	return projection * view;
+}
+
+void UpdateProjection()
+{
+	if (perspective)
+	{
+		projection = glm::perspective(glm::radians(45.f), aspect, 0.1f, 100.f);
+	}
+	else
+	{
+		projection = glm::ortho(-5.f * aspect, 5.f * aspect, -5.f, 5.f, 0.1f, 100.f);
+	}
+}
+
+void CameraOrbit(float angle)
+{
+	glm::mat4 turn = glm::rotate(glm::mat4(1.f), glm::radians(angle), glm::vec3(0.f, 1.f, 0.f));
+	camPos = camTarget + glm::vec3(turn * glm::vec4(camPos - camTarget, 0.f));
+}
+
+// ===== 업데이트 =====
+
+void Object::Update(float deltaTime)
+{
+	// 예: angle += 30.f * deltaTime;  // 초당 30도 회전
+	(void)deltaTime;
+}
+
+void StartAnime(float deltaTime)
+{
+	object.Update(deltaTime);
+	// 다른 객체의 Update도 여기에 호출한다.
+}
+
+// ===== 그리기 =====
+
+void Mesh::Draw(const glm::mat4& transform, const glm::vec3& color) const
+{
+	glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
+	glUniform3fv(colorLocation, 1, glm::value_ptr(color));
+	glBindVertexArray(vao);
+	glDrawArrays(GL_TRIANGLES, 0, count);
+	glBindVertexArray(0);
+}
+
+void Object::Draw(const glm::mat4& scene, const Mesh& mesh) const
+{
+	glm::mat4 model = GetTransform(scene);
+	mesh.Draw(model, color);
+}
+
+void DrawFloor(const glm::mat4& scene)
+{
+	glm::mat4 model = FloorTransform(scene);
+	cube.Draw(model, glm::vec3(0.45f, 0.48f, 0.45f));
+}
+
+void DrawScene()
+{
+	glClearColor(0.75f, 0.85f, 0.95f, 1.f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	glUseProgram(shaderProgramID);
+
+	glm::mat4 scene = SceneTransform();
+	DrawFloor(scene);
+	object.Draw(scene, cube);
+	// 다른 객체의 Draw도 여기에 호출한다.
+}
+
+// ===== 초기화와 입력 =====
+
+void ResetScene()
+{
+	object = Object{};
+	camPos = glm::vec3(4.f, 4.f, 8.f);
+	camTarget = glm::vec3(0.f, 0.f, 0.f);
+	camUp = glm::vec3(0.f, 1.f, 0.f);
+	perspective = true;
+	UpdateProjection();
+}
+
+void keyCallback(GLFWwindow* window, int key, int, int action, int mods)
+{
+	if (action != GLFW_PRESS && action != GLFW_REPEAT)
+	{
+		return;
+	}
+	if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
+	{
+		glfwSetWindowShouldClose(window, GLFW_TRUE);
+	}
+	else if (key == GLFW_KEY_LEFT || key == GLFW_KEY_RIGHT)
+	{
+		float angle = 3.f;
+		if (key == GLFW_KEY_RIGHT)
+		{
+			angle = -angle;
+		}
+		CameraOrbit(angle);
+	}
+	else if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD ||
+		key == GLFW_KEY_MINUS || key == GLFW_KEY_KP_SUBTRACT)
+	{
+		glm::vec3 direction = camPos - camTarget;
+		float distance = glm::length(direction);
+		float step = 0.5f;
+		if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD)
+		{
+			step = -step;
+		}
+		distance = glm::clamp(distance + step, 2.f, 30.f);
+		camPos = camTarget + glm::normalize(direction) * distance;
+	}
+	else if (key == GLFW_KEY_P && action == GLFW_PRESS)
+	{
+		// p: 원근 투영, Shift+P: 직각 투영
+		perspective = (mods & GLFW_MOD_SHIFT) == 0;
+		UpdateProjection();
+	}
+	else if (key == GLFW_KEY_R && action == GLFW_PRESS)
+	{
+		ResetScene();
+	}
+	// 실습에 필요한 키 입력을 여기에 추가한다.
+}
+
+void framebufferSizeCallback(GLFWwindow*, int width, int height)
+{
+	if (width <= 0 || height <= 0)
+	{
+		return;
+	}
+	glViewport(0, 0, width, height);
+	aspect = static_cast<float>(width) / height;
+	UpdateProjection();
+}
+
+void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
+{
+	if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS)
+	{
+		return;
+	}
+
+	double x{}, y{};
+	int width{}, height{};
+	glfwGetCursorPos(window, &x, &y);
+	glfwGetWindowSize(window, &width, &height);
+	if (width <= 0 || height <= 0)
+	{
+		return;
+	}
+	// 화면상의 -1 ~ 1 좌표이다. 3D 공간 좌표와는 다르다.
+	mousePos.x = static_cast<float>(2.0 * x / width - 1.0);
+	mousePos.y = static_cast<float>(1.0 - 2.0 * y / height);
+}
+
+// ===== 셰이더 읽기와 연결 =====
+
+GLuint CompileShader(GLenum shaderType, const string& path)
+{
+	string source;
 	try
 	{
-		shaderSource = filetobuf(filePath);
+		source = filetobuf(path);
 	}
 	catch (const exception& error)
 	{
 		cerr << error.what() << '\n';
 		return 0;
 	}
-	const char* source = shaderSource.c_str();
-
-	// 파일에서 읽은 소스 코드를 셰이더 객체에 전달하고 컴파일한다.
-	const GLuint shader = glCreateShader(shaderType);
-	glShaderSource(shader, 1, &source, nullptr);
+	const char* text = source.c_str();
+	GLuint shader = glCreateShader(shaderType);
+	glShaderSource(shader, 1, &text, nullptr);
 	glCompileShader(shader);
 
 	GLint success{};
-	// 컴파일 결과를 확인하고 실패한 이유를 콘솔에 출력한다.
 	glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-
 	if (!success)
 	{
-		GLchar errorLog[512]{};
-		glGetShaderInfoLog(shader, 512, nullptr, errorLog);
-		cerr << "Shader compilation failed: " << filePath << '\n'
-			<< errorLog << '\n';
+		GLchar log[512]{};
+		glGetShaderInfoLog(shader, 512, nullptr, log);
+		cerr << "Shader compilation failed: " << path << '\n' << log << '\n';
 		glDeleteShader(shader);
 		return 0;
 	}
-
 	return shader;
 }
 
-
 GLuint MakeShaderProgram()
 {
-	// vertex: 정점 위치 처리. fragment: 각 픽셀의 색 처리.
-	const GLuint vertexShader = CompileShader(
-		GL_VERTEX_SHADER, vertexShaderPath);
-	const GLuint fragmentShader = CompileShader(
-		GL_FRAGMENT_SHADER, fragmentShaderPath);
-
-	if (vertexShader == 0 || fragmentShader == 0)
+	GLuint vertex = CompileShader(GL_VERTEX_SHADER, vertexShaderPath);
+	GLuint fragment = CompileShader(GL_FRAGMENT_SHADER, fragmentShaderPath);
+	if (vertex == 0 || fragment == 0)
 	{
-		glDeleteShader(vertexShader);
-		glDeleteShader(fragmentShader);
+		glDeleteShader(vertex);
+		glDeleteShader(fragment);
 		return 0;
 	}
 
-	const GLuint shaderProgram = glCreateProgram();
-	// 두 셰이더를 하나의 프로그램으로 연결한다.
-	glAttachShader(shaderProgram, vertexShader);
-	glAttachShader(shaderProgram, fragmentShader);
-	glLinkProgram(shaderProgram);
-
-	// 연결 명령을 전달했으므로 개별 셰이더는 삭제를 요청한다.
-	glDeleteShader(vertexShader);
-	glDeleteShader(fragmentShader);
+	GLuint program = glCreateProgram();
+	glAttachShader(program, vertex);
+	glAttachShader(program, fragment);
+	glLinkProgram(program);
+	glDeleteShader(vertex);
+	glDeleteShader(fragment);
 
 	GLint success{};
-	glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
-
+	glGetProgramiv(program, GL_LINK_STATUS, &success);
 	if (!success)
 	{
-		GLchar errorLog[512]{};
-		glGetProgramInfoLog(shaderProgram, 512, nullptr, errorLog);
-		cerr << "Shader program link failed\n" << errorLog << '\n';
-		glDeleteProgram(shaderProgram);
+		GLchar log[512]{};
+		glGetProgramInfoLog(program, 512, nullptr, log);
+		cerr << "Shader program link failed\n" << log << '\n';
+		glDeleteProgram(program);
 		return 0;
 	}
-
-	return shaderProgram;
-}
-
-// ===== 정점 생성: CPU 데이터 =====
-
-void InitVertex()
-{
-	// 실습에 필요한 정점의 위치와 색을 생성하는 자리.
-}
-
-// ===== VAO / VBO: 생성 / 정점 형식 설정 / 데이터 업로드 =====
-
-void InitVertexBuffer()
-{
-	// VAO는 정점 입력 설정을, VBO는 실제 좌표와 색 데이터를 저장한다.
-	glGenVertexArrays(1, &vao);
-	glGenBuffers(1, &vbo);
-	SetupVertexArray(vao, vbo);
-	UpdateVertexBuffer(vbo, vertices, GL_STATIC_DRAW);
-}
-
-void SetupVertexArray(GLuint targetVao, GLuint targetVbo)
-{
-	// 셰이더 입력 이름과 정점 구조의 각 멤버를 연결한다.
-	const GLint positionAttribute = glGetAttribLocation(shaderProgramID, "aPosition");
-	const GLint colorAttribute = glGetAttribLocation(shaderProgramID, "aColor");
-
-	glBindVertexArray(targetVao);
-	glBindBuffer(GL_ARRAY_BUFFER, targetVbo);
-
-	// sizeof(Vertex): 정점 하나의 크기. offsetof: 해당 멤버의 시작 위치.
-	glVertexAttribPointer(
-		positionAttribute, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-		reinterpret_cast<void*>(offsetof(Vertex, pos)));
-	glEnableVertexAttribArray(positionAttribute);
-
-	glVertexAttribPointer(
-		colorAttribute, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-		reinterpret_cast<void*>(offsetof(Vertex, color)));
-	glEnableVertexAttribArray(colorAttribute);
-
-	// 현재 선택만 해제하며 VAO에 저장한 설정은 유지된다.
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-	glBindVertexArray(0);
-}
-
-void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data, GLenum usage)
-{
-	// 선택한 VBO에 벡터의 데이터를 복사한다. 데이터가 바뀌었을 때 다시 호출한다.
-	// STATIC_DRAW: 거의 바뀌지 않는 데이터. DYNAMIC_DRAW: 자주 갱신하는 데이터.
-	// .data(): 첫 정점의 주소. size() * sizeof(Vertex): 복사할 전체 바이트 수.
-	glBindBuffer(GL_ARRAY_BUFFER, targetVbo);
-	glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(Vertex), data.data(), usage);
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-}
-
-// ===== 그리기: 그릴 VAO 선택 / 화면 갱신 =====
-
-void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode)
-{
-	// 삼각형: GL_TRIANGLES, 선분: GL_LINES, 닫힌 윤곽선: GL_LINE_LOOP.
-	// 윤곽선 정점은 도형의 둘레 순서로 넣는다.
-	glBindVertexArray(targetVao);
-	glDrawArrays(mode, 0, count);
-	glBindVertexArray(0);
-}
-
-void DrawScene()
-{
-	// 이전 프레임을 흰색으로 지운다.
-	glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-	glClear(GL_COLOR_BUFFER_BIT);
-
-	glUseProgram(shaderProgramID); // 이후 그리기에 사용할 셰이더 프로그램 선택.
-	// 실습에 맞는 도형 그리기 코드를 여기에 작성한다.
-}
-
-// ===== 애니메이션: 시간에 따른 데이터 변경 =====
-
-void StartAnime(float elapsedTime)
-{
-	// 애니메이션을 추가할 자리. elapsedTime은 이전 프레임부터 지난 시간(초)이다.
-	// 예: 위치 변화량 = 초당 속도 * elapsedTime.
-	// vertices를 수정했다면 UpdateVertexBuffer(vbo, vertices)를 호출한다.
-}
-
-// ===== 콜백 / 마우스 좌표 변환 =====
-
-glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y)
-{
-	int width{}, height{};
-	glfwGetWindowSize(window, &width, &height);
-	if (width <= 0 || height <= 0)
-		return glm::vec2(0.0f);
-
-	// 창의 픽셀 좌표를 OpenGL 좌표(-1 ~ 1)로 바꾼다. y 방향은 반대이다.
-	return {
-		static_cast<float>(2.0 * x / width - 1.0),
-		static_cast<float>(1.0 - 2.0 * y / height)
-	};
-}
-
-void keyCallback(GLFWwindow* window, int key, int, int action, int)
-{
-	// 키를 처음 누른 순간만 처리한다. Q 또는 ESC를 누르면 창을 닫는다.
-	if (action != GLFW_PRESS)
-		return;
-	if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
-		glfwSetWindowShouldClose(window, GLFW_TRUE);
-	// 추가 키 입력 처리는 여기에 작성한다.
-}
-
-void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
-{
-	// 왼쪽 마우스를 누른 순간의 좌표를 가져온다.
-	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
-	{
-		double x{}, y{};
-		glfwGetCursorPos(window, &x, &y);
-		mousePos = ConvertMouse(window, x, y);
-		// mousePos를 사용해 클릭한 도형 등을 검사한다.
-	}
-}
-
-void framebufferSizeCallback(GLFWwindow*, int width, int height)
-{
-	// 창의 화면 버퍼 크기가 바뀌면 OpenGL이 그릴 영역도 바꾼다.
-	int side = width < height ? width : height; // 조건 ? 참일 때 값 : 거짓일 때 값.
-	glViewport((width - side) / 2, (height - side) / 2, side, side);
+	return program;
 }
