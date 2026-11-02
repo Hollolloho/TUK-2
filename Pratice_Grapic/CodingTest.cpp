@@ -38,14 +38,17 @@ struct Mesh
 struct Object
 {
 	glm::vec3 position{ 0.f, 0.f, 0.f };
-	glm::vec3 size{ 0.5f, 0.5f, 0.5f };
+	glm::vec3 size{ 1.f, 1.f, 1.f };
 	glm::vec3 color{ 0.9f, 0.45f, 0.15f };
 	float angle = 0.f;
 
 	glm::mat4 GetTransform(const glm::mat4& scene) const;
 	void Update(float deltaTime);
 	void Draw(const glm::mat4& scene, const Mesh& mesh) const;
+	void GneDraw(const glm::mat4& scene, const Mesh& mesh)const;
 };
+
+
 
 Mesh cube;
 Object object;
@@ -276,9 +279,43 @@ void Mesh::Draw(const glm::mat4& transform, const glm::vec3& color) const
 
 void Object::Draw(const glm::mat4& scene, const Mesh& mesh) const
 {
-	glm::mat4 model = GetTransform(scene);
-	model = glm::scale(model, glm::vec3(0.1f, 0.4f, 0.1f));
-	mesh.Draw(model, color);
+	glm::mat4 model1 = GetTransform(scene);
+	model1 = glm::scale(model1, glm::vec3(0.1f, 0.8f, 0.1f));
+
+	glm::mat4 model2 = GetTransform(scene);
+	model2 = glm::translate(model2, glm::vec3(0.8f, 0.f, 0.f));
+	model2 = glm::scale(model2, glm::vec3(0.1f, 0.8f, 0.1f));
+
+	glm::mat4 model3 = GetTransform(scene);
+	model3 = glm::translate(model3, glm::vec3(0.9f, 0.8f, 0.f));
+	model3 = glm::rotate(model3, glm::radians(90.f), glm::vec3(0.f, 0.f, 1.f));
+	model3 = glm::scale(model3, glm::vec3(0.1f, 0.9f, 0.1f));
+
+	mesh.Draw(model1, color);
+	mesh.Draw(model2, color);
+	mesh.Draw(model3, color);
+
+	object.GneDraw(scene, mesh);
+}
+
+void Object::GneDraw(const glm::mat4& scene, const Mesh& mesh) const
+{
+	glm::mat4 model1 = GetTransform(scene);
+	model1 = glm::translate(model1, glm::vec3(0.3f, 0.3f, 0.f));
+	model1 = glm::scale(model1, glm::vec3(0.01f, 0.5f, 0.01f));
+
+	glm::mat4 model2 = GetTransform(scene);
+	model2 = glm::translate(model2, glm::vec3(0.6f, 0.3f, 0.f));
+	model2 = glm::scale(model2, glm::vec3(0.01f, 0.5f, 0.01f));
+
+	glm::mat4 model3 = GetTransform(scene);
+	model3 = glm::translate(model3, glm::vec3(0.3f, 0.25f, 0.f));
+	model3 = glm::scale(model3, glm::vec3(0.31f, 0.05f, 0.05f));
+
+
+	mesh.Draw(model1, color);
+	mesh.Draw(model2, color);
+	mesh.Draw(model3, color);
 }
 
 void DrawFloor(const glm::mat4& scene)
