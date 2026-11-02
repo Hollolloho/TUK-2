@@ -96,6 +96,9 @@
     <ClCompile Include="Pratice23.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="NewPratice21.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
     <ClCompile Include="CodingTest.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>

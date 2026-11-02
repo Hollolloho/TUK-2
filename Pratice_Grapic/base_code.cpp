@@ -17,15 +17,22 @@ const char* vertexShaderPath = "GLSL_Pratice/Base/Base.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Base/Base.frag";
 const char* cubePath = "model/test/cube.obj";
 
+struct FaceRange
+{
+	GLint first;   // 이 면의 시작 정점
+	GLsizei count; // 이 면의 정점 개수
+};
+
 // OBJ 하나를 읽어 여러 객체에서 공유한다.
 struct Mesh
 {
 	GLuint vao{};
 	GLuint vbo{};
 	GLsizei count{};
+	vector<FaceRange> faceRanges;
 
 	bool LoadObj(const string& path);
-	void Draw(const glm::mat4& transform, const glm::vec3& color) const;
+	void Draw(const glm::mat4& transform, const glm::vec3& color, int skipFace = -1) const;
 	void Clear();
 };
 
@@ -36,6 +43,7 @@ struct Object
 	glm::vec3 size{ 0.5f, 0.5f, 0.5f };
 	glm::vec3 color{ 0.9f, 0.45f, 0.15f };
 	float angle = 0.f;
+	int skipFace = -1; // -1이면 모든 면을 그린다.
 
 	glm::mat4 GetTransform(const glm::mat4& scene) const;
 	void Update(float deltaTime);
@@ -50,8 +58,6 @@ glm::vec3 camTarget(0.f, 0.f, 0.f);
 glm::vec3 camUp(0.f, 1.f, 0.f);
 glm::mat4 projection(1.f);
 float aspect = 1.f;
-bool perspective = true;
-glm::vec2 mousePos(0.f);
 
 GLuint shaderProgramID{};
 GLint positionLocation = -1;
@@ -63,8 +69,6 @@ GLint colorLocation = -1;
 void UpdateProjection();
 glm::mat4 SceneTransform();
 glm::mat4 FloorTransform(const glm::mat4& scene);
-void CameraOrbit(float angle);
-void ResetScene();
 void DrawFloor(const glm::mat4& scene);
 void DrawScene();
 void StartAnime(float deltaTime);
@@ -177,6 +181,7 @@ bool Mesh::LoadObj(const string& path)
 	vector<ObjFace> faces;
 	int faceCount{};
 	string error;
+
 	if (!Parsing_OBJ(path, positions, textures, normals, faces, faceCount, &error))
 	{
 		cerr << error << '\n';
@@ -184,18 +189,22 @@ bool Mesh::LoadObj(const string& path)
 	}
 
 	vector<glm::vec3> vertices;
+	vector<FaceRange> loadedFaces;
 	for (const ObjFace& face : faces)
 	{
+		GLint first = static_cast<GLint>(vertices.size());
 		// 다각형 면을 삼각형으로 나눈다. 볼록한 면에 사용하는 방식이다.
 		for (size_t i = 1; i + 1 < face.points.size(); ++i)
 		{
 			const ObjFacePoint points[] = { face.points[0], face.points[i], face.points[i + 1] };
+
 			for (const ObjFacePoint& point : points)
 			{
 				const ObjVertex& vertex = positions[point.vertex_idx];
 				vertices.push_back(glm::vec3(vertex.x, vertex.y, vertex.z));
 			}
 		}
+		loadedFaces.push_back({ first, static_cast<GLsizei>(vertices.size()) - first });
 	}
 	if (vertices.empty())
 	{
@@ -204,6 +213,7 @@ bool Mesh::LoadObj(const string& path)
 	}
 
 	Clear();
+	faceRanges = loadedFaces;
 	count = static_cast<GLsizei>(vertices.size());
 	glGenVertexArrays(1, &vao);
 	glGenBuffers(1, &vbo);
@@ -230,6 +240,7 @@ void Mesh::Clear()
 	vao = 0;
 	vbo = 0;
 	count = 0;
+	faceRanges.clear();
 }
 
 // ===== 변환행렬 =====
@@ -258,20 +269,7 @@ glm::mat4 SceneTransform()
 
 void UpdateProjection()
 {
-	if (perspective)
-	{
-		projection = glm::perspective(glm::radians(45.f), aspect, 0.1f, 100.f);
-	}
-	else
-	{
-		projection = glm::ortho(-5.f * aspect, 5.f * aspect, -5.f, 5.f, 0.1f, 100.f);
-	}
-}
-
-void CameraOrbit(float angle)
-{
-	glm::mat4 turn = glm::rotate(glm::mat4(1.f), glm::radians(angle), glm::vec3(0.f, 1.f, 0.f));
-	camPos = camTarget + glm::vec3(turn * glm::vec4(camPos - camTarget, 0.f));
+	projection = glm::perspective(glm::radians(45.f), aspect, 0.1f, 100.f);
 }
 
 // ===== 업데이트 =====
@@ -290,19 +288,24 @@ void StartAnime(float deltaTime)
 
 // ===== 그리기 =====
 
-void Mesh::Draw(const glm::mat4& transform, const glm::vec3& color) const
+void Mesh::Draw(const glm::mat4& transform, const glm::vec3& color, int skipFace) const
 {
 	glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(transform));
 	glUniform3fv(colorLocation, 1, glm::value_ptr(color));
 	glBindVertexArray(vao);
-	glDrawArrays(GL_TRIANGLES, 0, count);
+	for (size_t i = 0; i < faceRanges.size(); ++i)
+	{
+		if (static_cast<int>(i) == skipFace)
+			continue;
+		glDrawArrays(GL_TRIANGLES, faceRanges[i].first, faceRanges[i].count);
+	}
 	glBindVertexArray(0);
 }
 
 void Object::Draw(const glm::mat4& scene, const Mesh& mesh) const
 {
 	glm::mat4 model = GetTransform(scene);
-	mesh.Draw(model, color);
+	mesh.Draw(model, color, skipFace);
 }
 
 void DrawFloor(const glm::mat4& scene)
@@ -323,61 +326,34 @@ void DrawScene()
 	// 다른 객체의 Draw도 여기에 호출한다.
 }
 
-// ===== 초기화와 입력 =====
+// ===== 입력과 창 크기 변경 =====
 
-void ResetScene()
+void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods)
 {
-	object = Object{};
-	camPos = glm::vec3(4.f, 4.f, 8.f);
-	camTarget = glm::vec3(0.f, 0.f, 0.f);
-	camUp = glm::vec3(0.f, 1.f, 0.f);
-	perspective = true;
-	UpdateProjection();
-}
-
-void keyCallback(GLFWwindow* window, int key, int, int action, int mods)
-{
-	if (action != GLFW_PRESS && action != GLFW_REPEAT)
-	{
-		return;
-	}
-	if (key == GLFW_KEY_Q || key == GLFW_KEY_ESCAPE)
+	if (key == GLFW_KEY_Q && action == GLFW_PRESS)
 	{
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
 	}
-	else if (key == GLFW_KEY_LEFT || key == GLFW_KEY_RIGHT)
+	else if (action == GLFW_RELEASE)
 	{
-		float angle = 3.f;
-		if (key == GLFW_KEY_RIGHT)
-		{
-			angle = -angle;
-		}
-		CameraOrbit(angle);
+		// 키를 뗐을 때 처리한다.
 	}
-	else if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD ||
-		key == GLFW_KEY_MINUS || key == GLFW_KEY_KP_SUBTRACT)
+}
+
+void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
+{
+	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
 	{
-		glm::vec3 direction = camPos - camTarget;
-		float distance = glm::length(direction);
-		float step = 0.5f;
-		if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD)
-		{
-			step = -step;
-		}
-		distance = glm::clamp(distance + step, 2.f, 30.f);
-		camPos = camTarget + glm::normalize(direction) * distance;
+		// 왼쪽 버튼을 눌렀을 때 처리한다.
 	}
-	else if (key == GLFW_KEY_P && action == GLFW_PRESS)
+	else if (button == GLFW_MOUSE_BUTTON_RIGHT && action == GLFW_PRESS)
 	{
-		// p: 원근 투영, Shift+P: 직각 투영
-		perspective = (mods & GLFW_MOD_SHIFT) == 0;
-		UpdateProjection();
+		// 오른쪽 버튼을 눌렀을 때 처리한다.
 	}
-	else if (key == GLFW_KEY_R && action == GLFW_PRESS)
+	else if (action == GLFW_RELEASE)
 	{
-		ResetScene();
+		// 버튼을 뗐을 때 처리한다.
 	}
-	// 실습에 필요한 키 입력을 여기에 추가한다.
 }
 
 void framebufferSizeCallback(GLFWwindow*, int width, int height)
@@ -389,26 +365,6 @@ void framebufferSizeCallback(GLFWwindow*, int width, int height)
 	glViewport(0, 0, width, height);
 	aspect = static_cast<float>(width) / height;
 	UpdateProjection();
-}
-
-void mouseButtonCallback(GLFWwindow* window, int button, int action, int)
-{
-	if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS)
-	{
-		return;
-	}
-
-	double x{}, y{};
-	int width{}, height{};
-	glfwGetCursorPos(window, &x, &y);
-	glfwGetWindowSize(window, &width, &height);
-	if (width <= 0 || height <= 0)
-	{
-		return;
-	}
-	// 화면상의 -1 ~ 1 좌표이다. 3D 공간 좌표와는 다르다.
-	mousePos.x = static_cast<float>(2.0 * x / width - 1.0);
-	mousePos.y = static_cast<float>(1.0 - 2.0 * y / height);
 }
 
 // ===== 셰이더 읽기와 연결 =====

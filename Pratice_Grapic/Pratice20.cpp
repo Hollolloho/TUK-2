@@ -54,7 +54,10 @@ Mesh cube;
 Conveyor conveyor;
 Box boxes[5];
 const float beltSpeed = 1.f;
-const float pathLength = 10.f;
+const float cornerCut = 0.5f;
+const float straightLength = 5.f - cornerCut;
+const float cornerLength = cornerCut * sqrt(2.f);
+const float pathLength = straightLength * 2.f + cornerLength;
 
 glm::vec3 camPos(8.f, 8.f, 11.f);
 glm::vec3 camTarget(0.f, 0.f, 0.f);
@@ -310,17 +313,24 @@ void Mesh::Draw(const glm::mat4& transform, const glm::vec3& color) const
 	glBindVertexArray(0);
 }
 
-// 거리로 ㄱ자 경로의 위치와 방향을 계산한다.
+// 코너의 짧은 대각선 구간을 거쳐 0도, 45도, 90도 순서로 꺾인다.
 glm::mat4 BeltTransform(const glm::mat4& scene, float distance, float height)
 {
 	glm::mat4 model = scene;
-	if (distance < 5.f)
+	if (distance < straightLength)
 	{
 		model = glm::translate(model, glm::vec3(-2.f, height, 3.f - distance));
 	}
+	else if (distance < straightLength + cornerLength)
+	{
+		float offset = (distance - straightLength) / sqrt(2.f);
+		model = glm::translate(model, glm::vec3(-2.f + offset, height, -2.f + cornerCut - offset));
+		model = glm::rotate(model, glm::radians(-45.f), glm::vec3(0.f, 1.f, 0.f));
+	}
 	else
 	{
-		model = glm::translate(model, glm::vec3(-2.f + distance - 5.f, height, -2.f));
+		float offset = distance - straightLength - cornerLength;
+		model = glm::translate(model, glm::vec3(-2.f + cornerCut + offset, height, -2.f));
 		model = glm::rotate(model, glm::radians(-90.f), glm::vec3(0.f, 1.f, 0.f));
 	}
 	return model;
@@ -384,11 +394,14 @@ void Conveyor::Draw(const glm::mat4& scene, const Mesh&) const
 	DrawCube(scene, glm::vec3(-1.35f, 0.74f, 1.15f), glm::vec3(0.04f, 0.09f, 2.5f), railColor);
 	DrawCube(scene, glm::vec3(1.15f, 0.74f, -1.35f), glm::vec3(2.5f, 0.09f, 0.04f), railColor);
 
-	for (float d = 0.f; d < pathLength; d += 0.5f)
+	const int stripeCount = 20;
+	for (int i = 0; i < stripeCount; ++i)
 	{
-		float p = fmod(d + distance, pathLength);
+		float p = fmod(i * pathLength / stripeCount + distance, pathLength);
 		glm::mat4 stripe = BeltTransform(scene, p, 0.655f);
-		DrawCube(stripe, glm::vec3(0.f), glm::vec3(0.6f, 0.006f, 0.025f), glm::vec3(0.1f));
+		// 대각선 막대의 끝이 안쪽 모서리 밖으로 나오지 않게 한다.
+		float halfWidth = (p >= straightLength && p < straightLength + cornerLength) ? 0.56f : 0.6f;
+		DrawCube(stripe, glm::vec3(0.f), glm::vec3(halfWidth, 0.006f, 0.025f), glm::vec3(0.1f));
 	}
 	for (int i = 0; i < 4; ++i)
 	{
@@ -429,7 +442,7 @@ void ResetScene()
 	};
 	for (int i = 0; i < 5; ++i)
 	{
-		boxes[i].distance = i * 2.f;
+		boxes[i].distance = i * pathLength / 5.f;
 		boxes[i].number = i + 1;
 		boxes[i].color = colors[i];
 	}
