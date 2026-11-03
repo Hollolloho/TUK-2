@@ -37,26 +37,39 @@ struct Mesh
 // 실습의 객체에 맞게 변수와 함수를 추가하거나 구조체를 새로 만든다.
 struct Object
 {
+	float size_cube = 0.2f;
 	glm::vec3 position{ 0.f, 0.f, 0.f };
 	glm::vec3 size{ 1.f, 1.f, 1.f };
+	glm::vec3 cubeSize{size_cube, size_cube, size_cube};
 	glm::vec3 color{ 0.9f, 0.45f, 0.15f };
+	glm::vec3 playerColor{ 0.3f, 0.6f, 0.0f };
 	float angle = 0.f;
+	float swingAngle = 0.f;
+	float maxAngle = 30.f;
+	float minAngle = -30.f;
 
 	glm::mat4 GetTransform(const glm::mat4& scene) const;
 	void Update(float deltaTime);
 	void Draw(const glm::mat4& scene, const Mesh& mesh) const;
 	void GneDraw(const glm::mat4& scene, const Mesh& mesh)const;
+	void PlayerDraw(const glm::mat4& scene, const Mesh& mesh) const;
+	void CubeDraw(const glm::mat4& scene, const Mesh& mesh) const;
 };
 
 
 
 Mesh cube;
 Object object;
+bool pushP = false;
+bool plusAngle = true;
+bool minusAngle = false;
 
 glm::vec3 camPos(2.f, 2.f, 4.f);
 glm::vec3 camTarget(0.f, 0.f, 0.f);
 glm::vec3 camUp(0.f, 1.f, 0.f);
 glm::mat4 projection(1.f);
+glm::mat4 parentMatrix(1.f);
+
 float aspect = 1.f;
 
 GLuint shaderProgramID{};
@@ -253,8 +266,48 @@ void UpdateProjection()
 
 void Object::Update(float deltaTime)
 {
-	// 예: angle += 30.f * deltaTime;  // 초당 30도 회전
-	(void)deltaTime;
+	const float rad = 60.f;
+	const float delta = 10.f;
+
+	if (pushP)
+	{
+		if (plusAngle)
+		{
+			swingAngle += rad * deltaTime;
+			size_cube += delta * deltaTime;
+
+			if (swingAngle <= 10.f)
+			{
+				size_cube -= delta * deltaTime;
+			}
+
+			if (swingAngle >= maxAngle)
+			{
+				swingAngle = maxAngle;
+				plusAngle = false;
+				minusAngle = true;
+			}
+
+		}
+		else if (minusAngle)
+		{
+			swingAngle -= rad * deltaTime;
+			size_cube += delta * deltaTime;	
+
+			if (swingAngle >= -10.f)
+			{
+				size_cube -= delta * deltaTime;
+			}
+
+			if (swingAngle <= minAngle)
+			{
+				swingAngle = minAngle;
+				minusAngle = false;
+				plusAngle = true;
+			}
+		}
+	}
+	
 }
 
 void StartAnime(float deltaTime)
@@ -279,15 +332,17 @@ void Mesh::Draw(const glm::mat4& transform, const glm::vec3& color) const
 
 void Object::Draw(const glm::mat4& scene, const Mesh& mesh) const
 {
-	glm::mat4 model1 = GetTransform(scene);
-	model1 = glm::scale(model1, glm::vec3(0.1f, 0.8f, 0.1f));
+	glm::mat4 base = GetTransform(scene);
 
-	glm::mat4 model2 = GetTransform(scene);
-	model2 = glm::translate(model2, glm::vec3(0.8f, 0.f, 0.f));
+	// 왼쪽 기둥
+	glm::mat4 model1 = glm::scale(base, glm::vec3(0.1f, 0.8f, 0.1f));
+
+	// 오른쪽 기둥
+	glm::mat4 model2 = glm::translate(base, glm::vec3(0.8f, 0.f, 0.f));
 	model2 = glm::scale(model2, glm::vec3(0.1f, 0.8f, 0.1f));
 
-	glm::mat4 model3 = GetTransform(scene);
-	model3 = glm::translate(model3, glm::vec3(0.9f, 0.8f, 0.f));
+	// 위쪽 가로대
+	glm::mat4 model3 = glm::translate(base, glm::vec3(0.9f, 0.8f, 0.f));
 	model3 = glm::rotate(model3, glm::radians(90.f), glm::vec3(0.f, 0.f, 1.f));
 	model3 = glm::scale(model3, glm::vec3(0.1f, 0.9f, 0.1f));
 
@@ -295,27 +350,56 @@ void Object::Draw(const glm::mat4& scene, const Mesh& mesh) const
 	mesh.Draw(model2, color);
 	mesh.Draw(model3, color);
 
-	object.GneDraw(scene, mesh);
+	// 그네의 회전 기준점: 위쪽 가로대 높이
+	glm::mat4 parentMatrix = glm::translate(base, glm::vec3(0.f, 0.8f, 0.f));
+
+	GneDraw(parentMatrix, mesh);
+	PlayerDraw(parentMatrix, mesh);
+	CubeDraw(scene, mesh);
 }
 
-void Object::GneDraw(const glm::mat4& scene, const Mesh& mesh) const
+
+void Object::GneDraw(const glm::mat4& parentMatrix, const Mesh& mesh) const
 {
-	glm::mat4 model1 = GetTransform(scene);
-	model1 = glm::translate(model1, glm::vec3(0.3f, 0.3f, 0.f));
+	// 부모 기준점에서 X축으로 회전
+	glm::mat4 swing = glm::rotate(parentMatrix, glm::radians(swingAngle), glm::vec3(1.f, 0.f, 0.f));
+
+	// 왼쪽 줄
+	glm::mat4 model1 = glm::translate(swing, glm::vec3(0.3f, -0.5f, 0.f));
+
 	model1 = glm::scale(model1, glm::vec3(0.01f, 0.5f, 0.01f));
 
-	glm::mat4 model2 = GetTransform(scene);
-	model2 = glm::translate(model2, glm::vec3(0.6f, 0.3f, 0.f));
+	// 오른쪽 줄
+	glm::mat4 model2 = glm::translate(swing, glm::vec3(0.6f, -0.5f, 0.f));
 	model2 = glm::scale(model2, glm::vec3(0.01f, 0.5f, 0.01f));
 
-	glm::mat4 model3 = GetTransform(scene);
-	model3 = glm::translate(model3, glm::vec3(0.3f, 0.25f, 0.f));
+	// 아래쪽 좌판
+	glm::mat4 model3 = glm::translate(swing, glm::vec3(0.3f, -0.55f, 0.f));
 	model3 = glm::scale(model3, glm::vec3(0.31f, 0.05f, 0.05f));
-
 
 	mesh.Draw(model1, color);
 	mesh.Draw(model2, color);
 	mesh.Draw(model3, color);
+}
+
+
+void Object::PlayerDraw(const glm::mat4& scene, const Mesh& mesh) const
+{
+	glm::mat4 swing = glm::rotate(scene, glm::radians(swingAngle), glm::vec3(1.f, 0.f, 0.f));
+	
+	glm::mat4 model = glm::translate(swing, glm::vec3(0.4f, -0.5f, 0.f));
+	model = glm::scale(model, glm::vec3(0.1f, 0.4f, 0.1f));
+
+	mesh.Draw(model, playerColor);
+}
+
+void Object::CubeDraw(const glm::mat4& scene, const Mesh& mesh) const
+{
+	glm::mat4 model = GetTransform(scene);
+	model = glm::translate(model, glm::vec3(0.35f, 0.f, 0.f));
+	model = glm::scale(model, cubeSize);
+
+	model = glm::scale(model, glm::vec3(size_cube));
 }
 
 void DrawFloor(const glm::mat4& scene)
@@ -363,6 +447,37 @@ void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods
 	if (key == GLFW_KEY_Q && action == GLFW_PRESS)
 	{
 		glfwSetWindowShouldClose(window, GLFW_TRUE);
+	}
+	else if (key == GLFW_KEY_P && action == GLFW_PRESS)
+	{
+		pushP = !pushP;
+	}
+	else if (key == GLFW_KEY_EQUAL && action == GLFW_PRESS)
+	{
+		object.maxAngle += 10.f;
+		object.minAngle -= 10.f;
+		if (object.maxAngle >= 180.f)
+		{
+			object.maxAngle = 180.f;
+		}
+		if (object.minAngle <= -180.f)
+		{
+			object.minAngle = -180.f;
+		}
+	}
+	else if (key == GLFW_KEY_MINUS && action == GLFW_PRESS)
+	{
+		object.maxAngle -= 10.f;
+		object.minAngle += 10.f;
+
+		if (object.maxAngle <= 10.f)
+		{
+			object.maxAngle = 10.f;
+		}
+		if (object.minAngle >= -10.f)
+		{
+			object.minAngle = -10.f;
+		}
 	}
 	else if (action == GLFW_RELEASE)
 	{
