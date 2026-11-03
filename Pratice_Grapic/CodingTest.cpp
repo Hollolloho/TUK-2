@@ -37,10 +37,9 @@ struct Mesh
 // 실습의 객체에 맞게 변수와 함수를 추가하거나 구조체를 새로 만든다.
 struct Object
 {
-	float size_cube = 0.2f;
 	glm::vec3 position{ 0.f, 0.f, 0.f };
 	glm::vec3 size{ 1.f, 1.f, 1.f };
-	glm::vec3 cubeSize{size_cube, size_cube, size_cube};
+	float size_cube = 0.2f;
 	glm::vec3 color{ 0.9f, 0.45f, 0.15f };
 	glm::vec3 playerColor{ 0.3f, 0.6f, 0.0f };
 	float angle = 0.f;
@@ -64,7 +63,7 @@ bool pushP = false;
 bool plusAngle = true;
 bool minusAngle = false;
 
-glm::vec3 camPos(2.f, 2.f, 4.f);
+glm::vec3 camPos(0.f, 3.f, 4.f);
 glm::vec3 camTarget(0.f, 0.f, 0.f);
 glm::vec3 camUp(0.f, 1.f, 0.f);
 glm::mat4 projection(1.f);
@@ -267,19 +266,16 @@ void UpdateProjection()
 void Object::Update(float deltaTime)
 {
 	const float rad = 60.f;
-	const float delta = 10.f;
+	const float min_size = 0.1f;
+	const float max_size = 0.3f;
+
+	float t = glm::clamp(glm::abs(swingAngle / maxAngle), 0.f, 1.f);
 
 	if (pushP)
 	{
 		if (plusAngle)
 		{
 			swingAngle += rad * deltaTime;
-			size_cube += delta * deltaTime;
-
-			if (swingAngle <= 10.f)
-			{
-				size_cube -= delta * deltaTime;
-			}
 
 			if (swingAngle >= maxAngle)
 			{
@@ -287,17 +283,10 @@ void Object::Update(float deltaTime)
 				plusAngle = false;
 				minusAngle = true;
 			}
-
 		}
 		else if (minusAngle)
 		{
 			swingAngle -= rad * deltaTime;
-			size_cube += delta * deltaTime;	
-
-			if (swingAngle >= -10.f)
-			{
-				size_cube -= delta * deltaTime;
-			}
 
 			if (swingAngle <= minAngle)
 			{
@@ -307,7 +296,8 @@ void Object::Update(float deltaTime)
 			}
 		}
 	}
-	
+
+	size_cube = min_size + ((max_size - min_size) * t);
 }
 
 void StartAnime(float deltaTime)
@@ -397,9 +387,9 @@ void Object::CubeDraw(const glm::mat4& scene, const Mesh& mesh) const
 {
 	glm::mat4 model = GetTransform(scene);
 	model = glm::translate(model, glm::vec3(0.35f, 0.f, 0.f));
-	model = glm::scale(model, cubeSize);
-
 	model = glm::scale(model, glm::vec3(size_cube));
+
+	mesh.Draw(model, glm::vec3(1.f, 0.f, 1.f));
 }
 
 void DrawFloor(const glm::mat4& scene)
