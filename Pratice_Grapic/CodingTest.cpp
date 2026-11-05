@@ -2,6 +2,7 @@
 #include "read_file.h"
 
 #include <exception>
+#include <cmath>
 #include <string>
 #include <vector>
 #include <glm/gtc/type_ptr.hpp>
@@ -62,10 +63,13 @@ Object object;
 bool pushP = false;
 bool plusAngle = true;
 bool minusAngle = false;
+bool push_y = false;
+bool push_Y = false;
+float allAngle = -30.f;
 
-glm::vec3 camPos(0.f, 3.f, 4.f);
+glm::vec3 camPos(0.f, 1.f, 5.f);
 glm::vec3 camTarget(0.f, 0.f, 0.f);
-glm::vec3 camUp(0.f, 1.f, 0.f);
+glm::vec3 camUp(0.f, 2.f, 0.f);
 glm::mat4 projection(1.f);
 glm::mat4 parentMatrix(1.f);
 
@@ -84,6 +88,7 @@ glm::mat4 FloorTransform(const glm::mat4& scene);
 void DrawFloor(const glm::mat4& scene);
 void DrawScene();
 void StartAnime(float deltaTime);
+void RotationAll(float deltaTime);
 void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods);
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
@@ -180,26 +185,26 @@ int main()
 
 void Mesh::InitCube()
 {
-	// 각 면은 삼각형 두 개, 정점 6개로 만든다. 좌표 범위는 0 ~ 1이다.
+	// 각 면은 삼각형 두 개, 정점 6개로 만든다. 중심은 (0, 0, 0), 좌표 범위는 -0.5 ~ 0.5이다.
 	const glm::vec3 vertices[] = {
 		// 0: 위 (+Y)
-		{ 1, 1, 0 }, { 0, 1, 0 }, { 0, 1, 1 },
-		{ 1, 1, 0 }, { 0, 1, 1 }, { 1, 1, 1 },
+		{ 0.5f, 0.5f, -0.5f }, { -0.5f, 0.5f, -0.5f }, { -0.5f, 0.5f, 0.5f },
+		{ 0.5f, 0.5f, -0.5f }, { -0.5f, 0.5f, 0.5f }, { 0.5f, 0.5f, 0.5f },
 		// 1: 앞 (+Z)
-		{ 1, 0, 1 }, { 1, 1, 1 }, { 0, 1, 1 },
-		{ 1, 0, 1 }, { 0, 1, 1 }, { 0, 0, 1 },
+		{ 0.5f, -0.5f, 0.5f }, { 0.5f, 0.5f, 0.5f }, { -0.5f, 0.5f, 0.5f },
+		{ 0.5f, -0.5f, 0.5f }, { -0.5f, 0.5f, 0.5f }, { -0.5f, -0.5f, 0.5f },
 		// 2: 왼쪽 (-X)
-		{ 0, 0, 1 }, { 0, 1, 1 }, { 0, 1, 0 },
-		{ 0, 0, 1 }, { 0, 1, 0 }, { 0, 0, 0 },
+		{ -0.5f, -0.5f, 0.5f }, { -0.5f, 0.5f, 0.5f }, { -0.5f, 0.5f, -0.5f },
+		{ -0.5f, -0.5f, 0.5f }, { -0.5f, 0.5f, -0.5f }, { -0.5f, -0.5f, -0.5f },
 		// 3: 아래 (-Y)
-		{ 0, 0, 0 }, { 1, 0, 0 }, { 1, 0, 1 },
-		{ 0, 0, 0 }, { 1, 0, 1 }, { 0, 0, 1 },
+		{ -0.5f, -0.5f, -0.5f }, { 0.5f, -0.5f, -0.5f }, { 0.5f, -0.5f, 0.5f },
+		{ -0.5f, -0.5f, -0.5f }, { 0.5f, -0.5f, 0.5f }, { -0.5f, -0.5f, 0.5f },
 		// 4: 오른쪽 (+X)
-		{ 1, 0, 0 }, { 1, 1, 0 }, { 1, 1, 1 },
-		{ 1, 0, 0 }, { 1, 1, 1 }, { 1, 0, 1 },
+		{ 0.5f, -0.5f, -0.5f }, { 0.5f, 0.5f, -0.5f }, { 0.5f, 0.5f, 0.5f },
+		{ 0.5f, -0.5f, -0.5f }, { 0.5f, 0.5f, 0.5f }, { 0.5f, -0.5f, 0.5f },
 		// 5: 뒤 (-Z)
-		{ 0, 0, 0 }, { 0, 1, 0 }, { 1, 1, 0 },
-		{ 0, 0, 0 }, { 1, 1, 0 }, { 1, 0, 0 }
+		{ -0.5f, -0.5f, -0.5f }, { -0.5f, 0.5f, -0.5f }, { 0.5f, 0.5f, -0.5f },
+		{ -0.5f, -0.5f, -0.5f }, { 0.5f, 0.5f, -0.5f }, { 0.5f, -0.5f, -0.5f }
 	};
 
 	Clear();
@@ -244,15 +249,16 @@ glm::mat4 Object::GetTransform(const glm::mat4& scene) const
 
 glm::mat4 FloorTransform(const glm::mat4& scene)
 {
-	// 바닥의 가운데가 원점이고 윗면이 y = 0이 되도록 놓는다.
-	glm::mat4 model = glm::translate(scene, glm::vec3(-2.f, -0.1f, -2.f));
-	model = glm::scale(model, glm::vec3(4.f, 0.1f, 4.f));
+	// 가로대 중심이 원점이므로 기둥 아래의 바닥 윗면은 y = -0.85이다.
+	glm::mat4 model = glm::translate(scene, glm::vec3(0.f, -0.9f, 0.f));
+	model = glm::scale(model, glm::vec3(1.f, 0.1f, 1.f));
 	return model;
 }
 
 glm::mat4 SceneTransform()
 {
 	glm::mat4 view = glm::lookAt(camPos, camTarget, camUp);
+	view = glm::rotate(view, glm::radians(allAngle), glm::vec3(0.f, 1.f, 0.f));
 	return projection * view;
 }
 
@@ -303,7 +309,21 @@ void Object::Update(float deltaTime)
 void StartAnime(float deltaTime)
 {
 	object.Update(deltaTime);
+	RotationAll(deltaTime);
 	// 다른 객체의 Update도 여기에 호출한다.
+}
+
+void RotationAll(float deltaTime)
+{
+	if (push_y)
+	{
+		allAngle += 60.f * deltaTime;
+	}
+	else if (push_Y)
+	{
+		allAngle -= 60.f * deltaTime;
+	}
+	allAngle = std::fmod(allAngle, 360.f);
 }
 
 // ===== 그리기 =====
@@ -324,27 +344,25 @@ void Object::Draw(const glm::mat4& scene, const Mesh& mesh) const
 {
 	glm::mat4 base = GetTransform(scene);
 
+	// 가로대 중심을 (0, 0, 0)으로 두고 각 부품의 중심 위치를 정한다.
 	// 왼쪽 기둥
-	glm::mat4 model1 = glm::scale(base, glm::vec3(0.1f, 0.8f, 0.1f));
+	glm::mat4 model1 = glm::translate(base, glm::vec3(-0.4f, -0.45f, 0.f));
+	model1 = glm::scale(model1, glm::vec3(0.1f, 0.8f, 0.1f));
 
 	// 오른쪽 기둥
-	glm::mat4 model2 = glm::translate(base, glm::vec3(0.8f, 0.f, 0.f));
+	glm::mat4 model2 = glm::translate(base, glm::vec3(0.4f, -0.45f, 0.f));
 	model2 = glm::scale(model2, glm::vec3(0.1f, 0.8f, 0.1f));
 
 	// 위쪽 가로대
-	glm::mat4 model3 = glm::translate(base, glm::vec3(0.9f, 0.8f, 0.f));
-	model3 = glm::rotate(model3, glm::radians(90.f), glm::vec3(0.f, 0.f, 1.f));
-	model3 = glm::scale(model3, glm::vec3(0.1f, 0.9f, 0.1f));
+	glm::mat4 model3 = glm::scale(base, glm::vec3(0.9f, 0.1f, 0.1f));
 
 	mesh.Draw(model1, color);
 	mesh.Draw(model2, color);
 	mesh.Draw(model3, color);
 
-	// 그네의 회전 기준점: 위쪽 가로대 높이
-	glm::mat4 parentMatrix = glm::translate(base, glm::vec3(0.f, 0.8f, 0.f));
-
-	GneDraw(parentMatrix, mesh);
-	PlayerDraw(parentMatrix, mesh);
+	// 그네와 플레이어도 가로대 중심을 기준으로 회전한다.
+	GneDraw(base, mesh);
+	PlayerDraw(base, mesh);
 	CubeDraw(scene, mesh);
 }
 
@@ -355,16 +373,16 @@ void Object::GneDraw(const glm::mat4& parentMatrix, const Mesh& mesh) const
 	glm::mat4 swing = glm::rotate(parentMatrix, glm::radians(swingAngle), glm::vec3(1.f, 0.f, 0.f));
 
 	// 왼쪽 줄
-	glm::mat4 model1 = glm::translate(swing, glm::vec3(0.3f, -0.5f, 0.f));
+	glm::mat4 model1 = glm::translate(swing, glm::vec3(-0.15f, -0.3f, 0.f));
 
 	model1 = glm::scale(model1, glm::vec3(0.01f, 0.5f, 0.01f));
 
 	// 오른쪽 줄
-	glm::mat4 model2 = glm::translate(swing, glm::vec3(0.6f, -0.5f, 0.f));
+	glm::mat4 model2 = glm::translate(swing, glm::vec3(0.15f, -0.3f, 0.f));
 	model2 = glm::scale(model2, glm::vec3(0.01f, 0.5f, 0.01f));
 
 	// 아래쪽 좌판
-	glm::mat4 model3 = glm::translate(swing, glm::vec3(0.3f, -0.55f, 0.f));
+	glm::mat4 model3 = glm::translate(swing, glm::vec3(0.f, -0.575f, 0.f));
 	model3 = glm::scale(model3, glm::vec3(0.31f, 0.05f, 0.05f));
 
 	mesh.Draw(model1, color);
@@ -376,8 +394,8 @@ void Object::GneDraw(const glm::mat4& parentMatrix, const Mesh& mesh) const
 void Object::PlayerDraw(const glm::mat4& scene, const Mesh& mesh) const
 {
 	glm::mat4 swing = glm::rotate(scene, glm::radians(swingAngle), glm::vec3(1.f, 0.f, 0.f));
-	
-	glm::mat4 model = glm::translate(swing, glm::vec3(0.4f, -0.5f, 0.f));
+
+	glm::mat4 model = glm::translate(swing, glm::vec3(0.f, -0.35f, 0.f));
 	model = glm::scale(model, glm::vec3(0.1f, 0.4f, 0.1f));
 
 	mesh.Draw(model, playerColor);
@@ -386,7 +404,8 @@ void Object::PlayerDraw(const glm::mat4& scene, const Mesh& mesh) const
 void Object::CubeDraw(const glm::mat4& scene, const Mesh& mesh) const
 {
 	glm::mat4 model = GetTransform(scene);
-	model = glm::translate(model, glm::vec3(0.35f, 0.f, 0.f));
+	// XZ 중심은 고정하고 크기가 바뀌어도 아랫면은 바닥에 맞춘다.
+	model = glm::translate(model, glm::vec3(0.f, -0.85f + size_cube * 0.5f, 0.f));
 	model = glm::scale(model, glm::vec3(size_cube));
 
 	mesh.Draw(model, glm::vec3(1.f, 0.f, 1.f));
@@ -394,20 +413,26 @@ void Object::CubeDraw(const glm::mat4& scene, const Mesh& mesh) const
 
 void DrawFloor(const glm::mat4& scene)
 {
-	
+	const int tileCount = 4;
+	const float tileSize = 0.8f; // 한 칸의 실제 가로·세로 길이
+	const float floorSize = tileCount * tileSize; // 바닥 전체 길이
+	// 바닥 왼쪽 끝에서 반 칸 들어온 곳이 첫 칸의 중심이다.
+	const float start = -floorSize / 2.f + tileSize / 2.f;
 	glm::vec3 color;
 
-	for (int x = 0; x < 4; ++x)
+	for (int x = 0; x < tileCount; ++x)
 	{
-		for (int y = 0; y < 4; ++y)
+		for (int z = 0; z < tileCount; ++z)
 		{
+			float posX = start + x * tileSize;
+			float posZ = start + z * tileSize;
 			glm::mat4 model = FloorTransform(scene);
-			model = glm::translate(model, glm::vec3(x * 0.2f, 0.f, y * 0.2f));
-			model = glm::scale(model, glm::vec3(0.2f, 1.f, 0.2f));
+			model = glm::translate(model, glm::vec3(posX, 0.f, posZ));
+			model = glm::scale(model, glm::vec3(tileSize, 1.f, tileSize));
 
-			if ((x + y) % 2 == 0)
+			if ((x + z) % 2 == 0)
 			{
-				 color = glm::vec3(0.3f, 0.3f, 0.3f);
+				color = glm::vec3(0.3f, 0.3f, 0.3f);
 			}
 			else
 			{
@@ -434,44 +459,62 @@ void DrawScene()
 
 void keyCallback(GLFWwindow* window, int key, int scanCode, int action, int mods)
 {
-	if (key == GLFW_KEY_Q && action == GLFW_PRESS)
+	if (action == GLFW_PRESS)
 	{
-		glfwSetWindowShouldClose(window, GLFW_TRUE);
-	}
-	else if (key == GLFW_KEY_P && action == GLFW_PRESS)
-	{
-		pushP = !pushP;
-	}
-	else if (key == GLFW_KEY_EQUAL && action == GLFW_PRESS)
-	{
-		object.maxAngle += 10.f;
-		object.minAngle -= 10.f;
-		if (object.maxAngle >= 180.f)
+		if (key == GLFW_KEY_Q && action == GLFW_PRESS)
 		{
-			object.maxAngle = 180.f;
+			glfwSetWindowShouldClose(window, GLFW_TRUE);
 		}
-		if (object.minAngle <= -180.f)
+		else if (key == GLFW_KEY_P && action == GLFW_PRESS)
 		{
-			object.minAngle = -180.f;
+			pushP = !pushP;
 		}
-	}
-	else if (key == GLFW_KEY_MINUS && action == GLFW_PRESS)
-	{
-		object.maxAngle -= 10.f;
-		object.minAngle += 10.f;
+		else if (key == GLFW_KEY_EQUAL && action == GLFW_PRESS)
+		{
+			object.maxAngle += 10.f;
+			object.minAngle -= 10.f;
+			if (object.maxAngle >= 180.f)
+			{
+				object.maxAngle = 180.f;
+			}
+			if (object.minAngle <= -180.f)
+			{
+				object.minAngle = -180.f;
+			}
+		}
+		else if (key == GLFW_KEY_MINUS && action == GLFW_PRESS)
+		{
+			object.maxAngle -= 10.f;
+			object.minAngle += 10.f;
 
-		if (object.maxAngle <= 10.f)
-		{
-			object.maxAngle = 10.f;
+			if (object.maxAngle <= 10.f)
+			{
+				object.maxAngle = 10.f;
+			}
+			if (object.minAngle >= -10.f)
+			{
+				object.minAngle = -10.f;
+			}
 		}
-		if (object.minAngle >= -10.f)
+		else if (key == GLFW_KEY_Y)
 		{
-			object.minAngle = -10.f;
+			if (mods & GLFW_MOD_SHIFT)
+			{
+				push_Y = !push_Y;
+				push_y = false;
+			}
+			else
+			{
+				push_y = !push_y;
+				push_Y = false;
+			}
 		}
-	}
-	else if (action == GLFW_RELEASE)
-	{
-		// 키를 뗐을 때 처리한다.
+		else if (key == GLFW_KEY_S)
+		{
+			pushP = false;
+			push_y = false;
+			push_Y = false;
+		}
 	}
 }
 
