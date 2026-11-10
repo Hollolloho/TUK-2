@@ -96,10 +96,10 @@
     <ClCompile Include="Pratice23.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
-    <ClCompile Include="CodingTest.cpp">
+    <ClCompile Include="Pratice24.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
-    <ClCompile Include="CodingTest_exam_base.cpp">
+    <ClCompile Include="CodingTest.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="exam_code.cpp">
