@@ -1,7 +1,9 @@
 #include "general.h"
 #include "read_file.h"
 
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <exception>
 #include <vector>
 #include <glm/gtc/matrix_transform.hpp>
@@ -11,6 +13,7 @@ namespace
 {
 const char* vertexShaderPath = "GLSL_Pratice/Pratice_27/Pratice27.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Pratice_27/Pratice27.frag";
+constexpr float rotationSpeed = 60.f; // Degrees per second.
 
 struct Sphere
 {
@@ -19,13 +22,33 @@ struct Sphere
 	glm::vec3 color;
 };
 
+struct LightPalette
+{
+	const std::array<glm::vec3, 3> colors{{
+		{ 1.f, 1.f, 1.f },
+		{ 1.f, 0.55f, 0.22f },
+		{ 0.28f, 0.65f, 1.f },
+	}};
+	std::size_t index = 0;
+};
+
+struct Light
+{
+	glm::vec3 lightPos{ 0.12f, 0.10f, 3.8f };
+	LightPalette palette;
+	glm::vec3 lightColor = palette.colors.front();
+	float orbitAngle = 0.f;
+	int orbitDirection = 0;
+	float size = 0.035f;
+	glm::mat4 model{ 1.f };
+};
+
 const Sphere spheres[] {
 	{ {  0.00f, 0.f, 0.f }, 0.52f, { 1.f, 0.f, 0.f } },
 	{ { -2.08f, 0.f, 0.f }, 0.34f, { 0.f, 1.f, 0.f } },
 	{ { -3.12f, 0.f, 0.f }, 0.24f, { 0.f, 0.f, 1.f } },
 };
-glm::vec3 lightPos{ 0.12f, 0.10f, 3.8f };
-glm::vec3 lightColor{ 1.f, 1.f, 1.f };
+Light light;
 glm::mat4 projection(1.f);
 
 GLuint CompileShader(GLenum type, const char* path)
@@ -120,6 +143,32 @@ std::vector<glm::vec3> InitSphere()
 	return vertices;
 }
 
+void KeyCallback(GLFWwindow* window, int key, int, int action, int mods)
+{
+	if (action != GLFW_PRESS)
+		return;
+
+	if (key == GLFW_KEY_Q)
+		glfwSetWindowShouldClose(window, GLFW_TRUE);
+	else if (key == GLFW_KEY_C)
+	{
+		LightPalette& palette = light.palette;
+		palette.index = (palette.index + 1) % palette.colors.size();
+		light.lightColor = palette.colors[palette.index];
+	}
+	else if (key == GLFW_KEY_R)
+	{
+		if ((mods & GLFW_MOD_SHIFT) != 0)
+		{
+			light.orbitDirection = -1;
+		}
+		else
+		{
+			light.orbitDirection = 1;
+		}
+	}
+}
+
 void FramebufferSizeCallback(GLFWwindow*, int width, int height)
 {
 	glViewport(0, 0, width, height);
@@ -132,29 +181,51 @@ void FramebufferSizeCallback(GLFWwindow*, int width, int height)
 	projection = glm::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight, -6.f, 6.f);
 }
 
+void OrbitLight(float elapsedTime)
+{
+	light.orbitAngle += light.orbitDirection * rotationSpeed * elapsedTime;
+
+	const glm::vec3& center = spheres[0].position;
+	glm::mat4 orbitTransform = glm::translate(glm::mat4(1.f), center);
+	orbitTransform = glm::rotate(orbitTransform, glm::radians(light.orbitAngle), glm::vec3(0.f, 1.f, 0.f));
+	orbitTransform = glm::translate(orbitTransform, -center);
+	light.model = orbitTransform * light.model;
+}
+
+void StartAnime(float elapsedTime)
+{
+	const glm::mat4 lightTranslation = glm::translate(glm::mat4(1.f), light.lightPos);
+	light.model = glm::scale(lightTranslation, glm::vec3(light.size));
+	if (light.orbitDirection != 0)
+		OrbitLight(elapsedTime);
+}
+
 void DrawScene(GLuint program, GLuint sphereVao, GLsizei vertexCount)
 {
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glUseProgram(program);
 	glUniformMatrix4fv(glGetUniformLocation(program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
-	glUniform3fv(glGetUniformLocation(program, "lightPos"), 1, glm::value_ptr(lightPos));
-	glUniform3fv(glGetUniformLocation(program, "lightColor"), 1, glm::value_ptr(lightColor));
+	const glm::vec3 worldLightPos{ light.model[3] };
+	glUniform3fv(glGetUniformLocation(program, "lightPos"), 1, glm::value_ptr(worldLightPos));
+	glUniform3fv(glGetUniformLocation(program, "lightColor"), 1, glm::value_ptr(light.lightColor));
 	const GLint modelLocation = glGetUniformLocation(program, "model");
 	const GLint colorLocation = glGetUniformLocation(program, "objectColor");
 	const GLint markerLocation = glGetUniformLocation(program, "isLightMarker");
 
 	glBindVertexArray(sphereVao);
-	auto drawSphere = [&](const Sphere& sphere, bool isLightMarker) {
-		const glm::mat4 model = glm::scale(glm::translate(glm::mat4(1.f), sphere.position),
-			glm::vec3(sphere.radius));
+	auto drawSphere = [&](const glm::mat4& model, const glm::vec3& color, bool isLightMarker) {
 		glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(model));
-		glUniform3fv(colorLocation, 1, glm::value_ptr(sphere.color));
+		glUniform3fv(colorLocation, 1, glm::value_ptr(color));
 		glUniform1i(markerLocation, isLightMarker);
 		glDrawArrays(GL_TRIANGLES, 0, vertexCount);
 	};
 	for (const Sphere& sphere : spheres)
-		drawSphere(sphere, false);
-	drawSphere({ lightPos, 0.035f, lightColor }, true);
+	{
+		const glm::mat4 model = glm::scale(glm::translate(glm::mat4(1.f), sphere.position),
+			glm::vec3(sphere.radius));
+		drawSphere(model, sphere.color, false);
+	}
+	drawSphere(light.model, light.lightColor, true);
 	glBindVertexArray(0);
 }
 }
@@ -209,15 +280,22 @@ int main()
 	int width{}, height{};
 	glfwGetFramebufferSize(window, &width, &height);
 	FramebufferSizeCallback(window, width, height);
+	glfwSetKeyCallback(window, KeyCallback);
 	glfwSetFramebufferSizeCallback(window, FramebufferSizeCallback);
 	glEnable(GL_DEPTH_TEST);
 	glClearColor(0.f, 0.f, 0.f, 1.f);
 
+	double previousTime = glfwGetTime();
 	while (!glfwWindowShouldClose(window))
 	{
+		glfwPollEvents();
+		const double currentTime = glfwGetTime();
+		const float elapsedTime = static_cast<float>(currentTime - previousTime);
+		previousTime = currentTime;
+
+		StartAnime(elapsedTime);
 		DrawScene(program, vao, static_cast<GLsizei>(vertices.size()));
 		glfwSwapBuffers(window);
-		glfwPollEvents();
 	}
 
 	glDeleteBuffers(1, &vbo);
