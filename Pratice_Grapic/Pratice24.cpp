@@ -13,7 +13,7 @@ using namespace std;
 // ===== 실습에 맞게 변경할 설정 =====
 
 const int windowWidth = 1200;
-const int windowHeight = 675;
+const int windowHeight = 800;
 const char* vertexShaderPath = "GLSL_Pratice/Base/Base.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Base/Base.frag";
 const char* cubePath = "model/test/cube.obj";

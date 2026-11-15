@@ -105,6 +105,9 @@
     <ClCompile Include="exam_code.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="Pratice26.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="GLSL_Pratice">
@@ -148,11 +151,16 @@
     <None Include="GLSL_Pratice\Pratice_10\Pratice_10.vert">
       <Filter>GLSL_Pratice</Filter>
     </None>
-    <None Include="GLSL_Pratice\Pratice_11\Pratice_11.frag" />
     <None Include="GLSL_Pratice\Pratice_13\Pratice_13.frag">
       <Filter>GLSL_Pratice</Filter>
     </None>
     <None Include="GLSL_Pratice\Pratice_13\Pratice_13.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_26\Pratice26.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_26\Pratice26.vert">
       <Filter>GLSL_Pratice</Filter>
     </None>
   </ItemGroup>
