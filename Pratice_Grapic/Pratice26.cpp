@@ -19,25 +19,12 @@ const float rotationSpeed = 60.0f;
 // 새 셰이더를 사용할 때는 아래 두 경로를 바꾼다. 실행 작업 폴더 기준 경로이다.
 const char* vertexShaderPath = "GLSL_Pratice/Pratice_26/Pratice26.vert";
 const char* fragmentShaderPath = "GLSL_Pratice/Pratice_26/Pratice26.frag";
-const glm::vec3 faceColors[6]{
-	{ 0.0f, 1.0f, 1.0f }, // 위: 청록
-	{ 0.0f, 1.0f, 0.0f }, // 앞: 초록
-	{ 0.0f, 0.0f, 1.0f }, // 왼쪽: 파랑
-	{ 1.0f, 0.0f, 1.0f }, // 아래: 자홍
-	{ 1.0f, 1.0f, 0.0f }, // 오른쪽: 노랑
-	{ 1.0f, 0.0f, 0.0f }  // 뒤: 빨강
-};
+const glm::vec3 objectColor{ 0.f, 1.f, 0.f };
 
-const glm::vec3 pyramidFaceColors[5]{
-	{ 0.0f, 0.0f, 1.0f },
-	{ 1.0f, 0.0f, 0.0f },
-	{ 1.0f, 0.0f, 1.0f },
-	{ 0.0f, 1.0f, 0.0f },
-	{ 1.0f, 1.0f, 0.0f }
-};
+bool state[1]{ true };	// 0은 은면제거
 
-bool state[1]{ false };	// 0은 은면제거
 bool drawing[2]{ true, false };	// 0은 rect, 1은 pyramid
+
 // 0번은 1번 2번 face, 1번은 1번 4번, 2번은 2번 5번, 3번은 4번 5번
 bool selectEdge[4]{ false };
 bool startRotateY = false;
@@ -96,13 +83,13 @@ struct FaceRange
 
 struct Light
 {
-	glm::vec3 lightPos{0.f, 0.f, 1.2f};
+	glm::vec3 lightPos{0.f, 0.f, 1.2f}; // 공전 회전 전의 광원 위치
 	glm::vec3 lightColor{1.f, 1.f, 1.f};
 
 	bool enabled = true;
 
-	float orbitAngle = 0.f;
-	int orbitDirection = 0;
+	float orbitAngle = 0.f; // 공전 각도(도)
+	int orbitDirection = 0; // 0은 정지, +1/-1은 공전 방향
 
 	float size = 0.05f;
 };
@@ -161,6 +148,7 @@ void UpdateVertexBuffer(GLuint targetVbo, const vector<Vertex>& data, GLenum usa
 void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode = GL_TRIANGLES);
 glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y);
 void StartAnime(float elapsedTime);
+void OrbitLight(float elapsedTime);
 void DrawScene();
 void DrawRect();
 void DrawPyramid();
@@ -389,59 +377,59 @@ void InitAxis()
 void InitRect()
 {
 	rectVertices = {
-		// 위(+Y): 청록. 정점 3개씩 삼각형 하나이다.
-		{ {  1,  1, -1 }, faceColors[0], { 0.f, 1.f, 0.f } },
-		{ { -1,  1, -1 }, faceColors[1], { 0.f, 1.f, 0.f } },
-		{ { -1,  1,  1 }, faceColors[2], { 0.f, 1.f, 0.f } },
+		// 위(+Y)
+		{ {  1,  1, -1 }, objectColor, { 0.f, 1.f, 0.f } },
+		{ { -1,  1, -1 }, objectColor, { 0.f, 1.f, 0.f } },
+		{ { -1,  1,  1 }, objectColor, { 0.f, 1.f, 0.f } },
 
-		{ {  1,  1, -1 }, faceColors[0], { 0.f, 1.f, 0.f } },
-		{ { -1,  1,  1 }, faceColors[2], { 0.f, 1.f, 0.f } },
-		{ {  1,  1,  1 }, faceColors[3], { 0.f, 1.f, 0.f } },
+		{ {  1,  1, -1 }, objectColor, { 0.f, 1.f, 0.f } },
+		{ { -1,  1,  1 }, objectColor, { 0.f, 1.f, 0.f } },
+		{ {  1,  1,  1 }, objectColor, { 0.f, 1.f, 0.f } },
 
 		// 앞(+Z)
-		{ {  1, -1,  1 }, faceColors[1], { 0.f, 0.f, 1.f } },
-		{ {  1,  1,  1 }, faceColors[2], { 0.f, 0.f, 1.f } },
-		{ { -1,  1,  1 }, faceColors[3], { 0.f, 0.f, 1.f } },
+		{ {  1, -1,  1 }, objectColor, { 0.f, 0.f, 1.f } },
+		{ {  1,  1,  1 }, objectColor, { 0.f, 0.f, 1.f } },
+		{ { -1,  1,  1 }, objectColor, { 0.f, 0.f, 1.f } },
 
-		{ {  1, -1,  1 }, faceColors[1], { 0.f, 0.f, 1.f } },
-		{ { -1,  1,  1 }, faceColors[3], { 0.f, 0.f, 1.f } },
-		{ { -1, -1,  1 }, faceColors[4], { 0.f, 0.f, 1.f } },
+		{ {  1, -1,  1 }, objectColor, { 0.f, 0.f, 1.f } },
+		{ { -1,  1,  1 }, objectColor, { 0.f, 0.f, 1.f } },
+		{ { -1, -1,  1 }, objectColor, { 0.f, 0.f, 1.f } },
 
 		// 왼쪽(-X)
-		{ { -1, -1,  1 }, faceColors[2], { -1.f, 0.f, 0.f } },
-		{ { -1,  1,  1 }, faceColors[3], { -1.f, 0.f, 0.f } },
-		{ { -1,  1, -1 }, faceColors[4], { -1.f, 0.f, 0.f } },
+		{ { -1, -1,  1 }, objectColor, { -1.f, 0.f, 0.f } },
+		{ { -1,  1,  1 }, objectColor, { -1.f, 0.f, 0.f } },
+		{ { -1,  1, -1 }, objectColor, { -1.f, 0.f, 0.f } },
 
-		{ { -1, -1,  1 }, faceColors[2], { -1.f, 0.f, 0.f } },
-		{ { -1,  1, -1 }, faceColors[4], { -1.f, 0.f, 0.f } },
-		{ { -1, -1, -1 }, faceColors[5], { -1.f, 0.f, 0.f } },
+		{ { -1, -1,  1 }, objectColor, { -1.f, 0.f, 0.f } },
+		{ { -1,  1, -1 }, objectColor, { -1.f, 0.f, 0.f } },
+		{ { -1, -1, -1 }, objectColor, { -1.f, 0.f, 0.f } },
 
-		// 아래(-Y): 자홍.
-		{ { -1, -1, -1 }, faceColors[3], { 0.f, -1.f, 0.f } },
-		{ {  1, -1, -1 }, faceColors[4], { 0.f, -1.f, 0.f } },
-		{ {  1, -1,  1 }, faceColors[5], { 0.f, -1.f, 0.f } },
+		// 아래(-Y)
+		{ { -1, -1, -1 }, objectColor, { 0.f, -1.f, 0.f } },
+		{ {  1, -1, -1 }, objectColor, { 0.f, -1.f, 0.f } },
+		{ {  1, -1,  1 }, objectColor, { 0.f, -1.f, 0.f } },
 
-		{ { -1, -1, -1 }, faceColors[3], { 0.f, -1.f, 0.f } },
-		{ {  1, -1,  1 }, faceColors[5], { 0.f, -1.f, 0.f } },
-		{ { -1, -1,  1 }, faceColors[0], { 0.f, -1.f, 0.f } },
+		{ { -1, -1, -1 }, objectColor, { 0.f, -1.f, 0.f } },
+		{ {  1, -1,  1 }, objectColor, { 0.f, -1.f, 0.f } },
+		{ { -1, -1,  1 }, objectColor, { 0.f, -1.f, 0.f } },
 
-		// 오른쪽(+X): 노랑.
-		{ {  1, -1, -1 }, faceColors[4], { 1.f, 0.f, 0.f } },
-		{ {  1,  1, -1 }, faceColors[5], { 1.f, 0.f, 0.f } },
-		{ {  1,  1,  1 }, faceColors[0], { 1.f, 0.f, 0.f } },
+		// 오른쪽(+X)
+		{ {  1, -1, -1 }, objectColor, { 1.f, 0.f, 0.f } },
+		{ {  1,  1, -1 }, objectColor, { 1.f, 0.f, 0.f } },
+		{ {  1,  1,  1 }, objectColor, { 1.f, 0.f, 0.f } },
 
-		{ {  1, -1, -1 }, faceColors[4], { 1.f, 0.f, 0.f } },
-		{ {  1,  1,  1 }, faceColors[0], { 1.f, 0.f, 0.f } },
-		{ {  1, -1,  1 }, faceColors[1], { 1.f, 0.f, 0.f } },
+		{ {  1, -1, -1 }, objectColor, { 1.f, 0.f, 0.f } },
+		{ {  1,  1,  1 }, objectColor, { 1.f, 0.f, 0.f } },
+		{ {  1, -1,  1 }, objectColor, { 1.f, 0.f, 0.f } },
 
-		// 뒤(-Z): 빨강.
-		{ { -1, -1, -1 }, faceColors[5], { 0.f, 0.f, -1.f } },
-		{ { -1,  1, -1 }, faceColors[0], { 0.f, 0.f, -1.f } },
-		{ {  1,  1, -1 }, faceColors[1], { 0.f, 0.f, -1.f } },
+		// 뒤(-Z)
+		{ { -1, -1, -1 }, objectColor, { 0.f, 0.f, -1.f } },
+		{ { -1,  1, -1 }, objectColor, { 0.f, 0.f, -1.f } },
+		{ {  1,  1, -1 }, objectColor, { 0.f, 0.f, -1.f } },
 
-		{ { -1, -1, -1 }, faceColors[5], { 0.f, 0.f, -1.f } },
-		{ {  1,  1, -1 }, faceColors[1], { 0.f, 0.f, -1.f } },
-		{ {  1, -1, -1 }, faceColors[2], { 0.f, 0.f, -1.f } }
+		{ { -1, -1, -1 }, objectColor, { 0.f, 0.f, -1.f } },
+		{ {  1,  1, -1 }, objectColor, { 0.f, 0.f, -1.f } },
+		{ {  1, -1, -1 }, objectColor, { 0.f, 0.f, -1.f } }
 	};
 
 	cubeFaces[0] = { 0, 6 };
@@ -455,34 +443,34 @@ void InitRect()
 void InitPyramid()
 {
 	pyramidVertices = {
-		// 앞(+Z): 파랑.
-		{ {  1, -1,  1 }, pyramidFaceColors[0] },
-		{ {  0,  1,  0 }, pyramidFaceColors[0] },
-		{ { -1, -1,  1 }, pyramidFaceColors[0] },
+		// 앞(+Z)
+		{ {  1, -1,  1 }, objectColor },
+		{ {  0,  1,  0 }, objectColor },
+		{ { -1, -1,  1 }, objectColor },
 
-		// 왼쪽(-X): 빨강.
-		{ { -1, -1,  1 }, pyramidFaceColors[1] },
-		{ {  0,  1,  0 }, pyramidFaceColors[1] },
-		{ { -1, -1, -1 }, pyramidFaceColors[1] },
+		// 왼쪽(-X)
+		{ { -1, -1,  1 }, objectColor },
+		{ {  0,  1,  0 }, objectColor },
+		{ { -1, -1, -1 }, objectColor },
 
-		// 바닥(-Y): 자홍. 삼각형 두 개로 적는다.
-		{ { -1, -1, -1 }, pyramidFaceColors[2] },
-		{ {  1, -1, -1 }, pyramidFaceColors[2] },
-		{ {  1, -1,  1 }, pyramidFaceColors[2] },
+		// 바닥(-Y)
+		{ { -1, -1, -1 }, objectColor },
+		{ {  1, -1, -1 }, objectColor },
+		{ {  1, -1,  1 }, objectColor },
 
-		{ { -1, -1, -1 }, pyramidFaceColors[2] },
-		{ {  1, -1,  1 }, pyramidFaceColors[2] },
-		{ { -1, -1,  1 }, pyramidFaceColors[2] },
+		{ { -1, -1, -1 }, objectColor },
+		{ {  1, -1,  1 }, objectColor },
+		{ { -1, -1,  1 }, objectColor },
 
-		// 오른쪽(+X): 초록.
-		{ {  1, -1, -1 }, pyramidFaceColors[3] },
-		{ {  0,  1,  0 }, pyramidFaceColors[3] },
-		{ {  1, -1,  1 }, pyramidFaceColors[3] },
+		// 오른쪽(+X)
+		{ {  1, -1, -1 }, objectColor },
+		{ {  0,  1,  0 }, objectColor },
+		{ {  1, -1,  1 }, objectColor },
 
-		// 뒤(-Z): 노랑.
-		{ { -1, -1, -1 }, pyramidFaceColors[4] },
-		{ {  0,  1,  0 }, pyramidFaceColors[4] },
-		{ {  1, -1, -1 }, pyramidFaceColors[4] }
+		// 뒤(-Z)
+		{ { -1, -1, -1 }, objectColor },
+		{ {  0,  1,  0 }, objectColor },
+		{ {  1, -1, -1 }, objectColor }
 	};
 
 	pyramidFaces[0] = { 0, 3 };
@@ -490,6 +478,16 @@ void InitPyramid()
 	pyramidFaces[2] = { 6, 6 };
 	pyramidFaces[3] = { 12, 3 };
 	pyramidFaces[4] = { 15, 3 };
+
+	for (const FaceRange& face : pyramidFaces)
+	{
+		const glm::vec3& origin = pyramidVertices[face.first].pos;
+		const glm::vec3 edge1 = pyramidVertices[face.first + 1].pos - origin;
+		const glm::vec3 edge2 = pyramidVertices[face.first + 2].pos - origin;
+		const glm::vec3 normal = glm::normalize(glm::cross(edge1, edge2));
+		for (GLint i = face.first; i < face.first + face.count; ++i)
+			pyramidVertices[i].normal = normal;
+	}
 }
 // ===== VAO / VBO: 생성 / 정점 형식 설정 / 데이터 업로드 =====
 
@@ -515,6 +513,7 @@ void SetupVertexArray(GLuint targetVao, GLuint targetVbo)
 	// 셰이더 입력 이름과 정점 구조의 각 멤버를 연결한다.
 	const GLint positionAttribute = glGetAttribLocation(shaderProgramID, "aPosition");
 	const GLint colorAttribute = glGetAttribLocation(shaderProgramID, "aColor");
+	const GLint normalAttribute = glGetAttribLocation(shaderProgramID, "aNormal");
 
 	glBindVertexArray(targetVao);
 	glBindBuffer(GL_ARRAY_BUFFER, targetVbo);
@@ -529,6 +528,11 @@ void SetupVertexArray(GLuint targetVao, GLuint targetVbo)
 		colorAttribute, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
 		reinterpret_cast<void*>(offsetof(Vertex, color)));
 	glEnableVertexAttribArray(colorAttribute);
+
+	glVertexAttribPointer(
+		normalAttribute, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+		reinterpret_cast<void*>(offsetof(Vertex, normal)));
+	glEnableVertexAttribArray(normalAttribute);
 
 	// 현재 선택만 해제하며 VAO에 저장한 설정은 유지된다.
 
@@ -559,8 +563,7 @@ void DrawVertices(GLuint targetVao, GLsizei count, GLenum mode)
 
 void DrawScene()
 {
-	// 이전 프레임을 흰색으로 지운다.
-	glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	if (state[0])
 	{
@@ -577,8 +580,13 @@ void DrawScene()
 
 	int lightColorLocation = glGetUniformLocation(shaderProgramID, "lightColor");
 	glUniform3f(lightColorLocation, light.lightColor.r, light.lightColor.g, light.lightColor.b);
-	int objectColorLocation = glGetUniformLocation(shaderProgramID, "objectColor");
-	glUniform3f(objectColorLocation, 1.f, 1.f, 1.f);
+	const glm::mat4 orbitTransform = glm::rotate(glm::mat4(1.f), glm::radians(light.orbitAngle),
+		glm::vec3(0.f, 1.f, 0.f));
+	const glm::vec3 worldLightPos = glm::vec3(axisRotation * orbitTransform * glm::vec4(light.lightPos, 1.f));
+	glUniform3fv(glGetUniformLocation(shaderProgramID, "lightPos"), 1, glm::value_ptr(worldLightPos));
+	const glm::mat4 inverseProjection = glm::inverse(projection);
+	glUniformMatrix4fv(glGetUniformLocation(shaderProgramID, "inverseTransform"), 1, GL_FALSE,
+		glm::value_ptr(inverseProjection));
 
 	glm::mat4 axisTransform = projection * axisRotation;
 	transformLocation = glGetUniformLocation(shaderProgramID, "uTransform");
@@ -588,6 +596,13 @@ void DrawScene()
 	if (drawing[0]) { DrawRect(); }
 	else if (drawing[1]) { DrawPyramid(); }
 
+	const glm::mat4 markerTransform = projection * glm::translate(glm::mat4(1.f), worldLightPos)
+		* axisRotation * glm::scale(glm::mat4(1.f), glm::vec3(light.size));
+	const GLint drawLightMarker = glGetUniformLocation(shaderProgramID, "drawLightMarker");
+	glUniform1i(drawLightMarker, GL_TRUE);
+	glUniformMatrix4fv(transformLocation, 1, GL_FALSE, glm::value_ptr(markerTransform));
+	DrawVertices(rectVao, static_cast<GLsizei>(rectVertices.size()));
+	glUniform1i(drawLightMarker, GL_FALSE);
 }
 
 void DrawRect()
@@ -864,6 +879,7 @@ bool GetPyramidFaceHinge(int faceIndex, glm::vec3& hingePosition, glm::vec3& rot
 void StartAnime(float elapsedTime)
 {
 	if (startRotateY) { RotationYShape(elapsedTime); }
+	if (light.orbitDirection != 0) { OrbitLight(elapsedTime); }
 	// 선택한 도형의 애니메이션만 갱신한다. n으로 돌아오면 이어서 진행한다.
 	if (drawing[1])
 	{
@@ -904,7 +920,7 @@ glm::vec2 ConvertMouse(GLFWwindow* window, double x, double y)
 	};
 }
 
-void keyCallback(GLFWwindow* window, int key, int, int action, int)
+void keyCallback(GLFWwindow* window, int key, int, int action, int mods)
 {
 	// 키를 처음 누른 순간만 처리한다. Q를 누르면 창을 닫는다.
 	if (action != GLFW_PRESS)
@@ -918,6 +934,19 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 		drawing[0] = !drawing[0];
 		drawing[1] = !drawing[0];
 	}
+	else if (key == GLFW_KEY_M)
+	{
+		// TODO: 조명 켜기/끄기
+		if (light.enabled)
+		{
+			light.lightColor = glm::vec3(0.f);
+		}
+		else
+		{
+			light.lightColor = glm::vec3(1.f);
+		}
+		light.enabled = !light.enabled;
+	}
 	else if (key == GLFW_KEY_H) { state[0] = !state[0]; }
 	else if (key == GLFW_KEY_Y)
 	{
@@ -925,6 +954,13 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 	}
 	else if (key == GLFW_KEY_R)
 	{
+		if ((mods & GLFW_MOD_SHIFT) == 0)
+		{
+			light.orbitDirection = light.orbitDirection == 0 ? 1 : -light.orbitDirection;
+			return;
+		}
+
+		// Shift+R은 도형 애니메이션을 초기화한다.
 		rotation = axisRotation;
 		startRotateY = false;
 		// S/T의 누적 회전 행렬과 실행 상태를 모두 초기화한다.
@@ -963,6 +999,29 @@ void keyCallback(GLFWwindow* window, int key, int, int action, int)
 		}
 		drawing[0] = true;
 		drawing[1] = false;
+	}
+	else if (key == GLFW_KEY_Z)
+	{
+		if ((mods & GLFW_MOD_SHIFT) != 0)
+		{
+			// TODO: 조명을 객체에서 멀리 이동
+
+			light.lightPos = { light.lightPos.x, light.lightPos.y, light.lightPos.z + 0.1f };
+
+			if (light.lightPos.z >= 1.8f)
+			{
+				light.lightPos.z = 1.8f;
+			}
+		}
+		else
+		{
+			// TODO: 조명을 객체에 가까이 이동
+			light.lightPos = { light.lightPos.x, light.lightPos.y, light.lightPos.z - 0.1f };
+			if (light.lightPos.z <= 0.5f)
+			{
+				light.lightPos.z = 0.5f;
+			}
+		}
 	}
 	else if (drawing[1])
 	{
@@ -1159,6 +1218,11 @@ void framebufferSizeCallback(GLFWwindow*, int width, int height)
 	// 창의 화면 버퍼 크기가 바뀌면 OpenGL이 그릴 영역도 바꾼다.
 	int side = width < height ? width : height; // 조건 ? 참일 때 값 : 거짓일 때 값.
 	glViewport((width - side) / 2, (height - side) / 2, side, side);
+}
+
+void OrbitLight(float elapsedTime)
+{
+	light.orbitAngle += light.orbitDirection * rotationSpeed * elapsedTime;
 }
 
 void RotationYShape(float elapsedTime)

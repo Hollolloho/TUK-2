@@ -7,9 +7,9 @@
 #undef main
 #include <cassert>
 
-void Press(int key)
+void Press(int key, int mods = 0)
 {
-	keyCallback(nullptr, key, 0, GLFW_PRESS, 0);
+	keyCallback(nullptr, key, 0, GLFW_PRESS, mods);
 }
 
 int main()
@@ -60,7 +60,15 @@ int main()
 	Press(GLFW_KEY_9);
 	StartAnime(2.f);
 	assert(xAngle == 0.f && zAngle == 0.f);
+	assert(light.orbitDirection == 0);
 	Press(GLFW_KEY_R);
+	assert(light.orbitDirection == 1 && drawing[1]);
+	Press(GLFW_KEY_R);
+	assert(light.orbitDirection == -1 && drawing[1]);
+	Press(GLFW_KEY_R);
+	assert(light.orbitDirection == 1 && drawing[1]);
+	light.orbitDirection = 0;
+	Press(GLFW_KEY_R, GLFW_MOD_SHIFT);
 	assert(drawing[0] && !drawing[1]);
 	assert(!openPyramid && !openOnePyramid && !tradeFace && !rotateUpFace);
 	for (const auto& transform : savedFaceTransforms)
@@ -96,16 +104,20 @@ int main()
 		return pixels;
 	};
 	const auto cube = capture();
-	// 회전 중이거나 S/T를 다시 눌러 정지했어도 R로 원래 모양을 복원한다.
+	// 회전 중이거나 S/T를 다시 눌러 정지했어도 Shift+R로 원래 모양을 복원한다.
 	for (int key : { GLFW_KEY_S, GLFW_KEY_T, GLFW_KEY_B })
 	{
 		for (bool pressAgain : { false, true })
 		{
 			Press(key);
 			StartAnime(0.5f);
-			assert(capture() != cube);
+			// 깊이 테스트가 켜져 있으면 축소되는 뒷면이 앞면에 가려진다.
+			if (key == GLFW_KEY_B)
+				assert(scaleMat != glm::mat4(1.f));
+			else
+				assert(capture() != cube);
 			if (pressAgain) Press(key);
-			Press(GLFW_KEY_R);
+			Press(GLFW_KEY_R, GLFW_MOD_SHIFT);
 			assert(capture() == cube);
 			StartAnime(0.5f);
 			assert(capture() == cube);
@@ -123,14 +135,64 @@ int main()
 	assert(capture() == pyramid);
 	for (int key : { GLFW_KEY_6, GLFW_KEY_7, GLFW_KEY_8, GLFW_KEY_9 })
 	{
-		Press(GLFW_KEY_R);
+		Press(GLFW_KEY_R, GLFW_MOD_SHIFT);
 		Press(GLFW_KEY_N);
 		Press(key);
 		StartAnime(0.5f);
 		assert(capture() != pyramid);
 	}
-	Press(GLFW_KEY_R);
+	Press(GLFW_KEY_R, GLFW_MOD_SHIFT);
 	assert(capture() == cube);
+
+	auto hasLightMarker = [](const vector<unsigned char>& pixels, glm::vec3 position) {
+		const glm::vec4 marker = projection * axisRotation * glm::vec4(position, 1.f);
+		const int x = static_cast<int>((marker.x + 1.f) * 128.f);
+		const int y = static_cast<int>((marker.y + 1.f) * 128.f);
+		const int offset = (y * 256 + x) * 3;
+		return pixels[offset] > 0 && pixels[offset] == pixels[offset + 1]
+			&& pixels[offset] == pixels[offset + 2];
+	};
+	const glm::vec3 initialLightPos = light.lightPos;
+	assert(hasLightMarker(cube, initialLightPos));
+	for (int press = 0; press < 3; ++press)
+		keyCallback(nullptr, GLFW_KEY_Z, 0, GLFW_PRESS, GLFW_MOD_SHIFT);
+	const auto movedMarker = capture();
+	assert(hasLightMarker(movedMarker, initialLightPos + glm::vec3(0.f, 0.f, 0.3f)));
+	assert(!hasLightMarker(movedMarker, initialLightPos));
+	light.lightPos = initialLightPos;
+	assert(capture() == cube);
+
+	rotation = axisRotation = glm::mat4(1.f);
+	Press(GLFW_KEY_R);
+	StartAnime(0.5f);
+	const glm::vec3 orbitPosition(0.6f, 0.f, 1.0392f); // 반지름 1.2에서 30도 공전
+	assert(hasLightMarker(capture(), orbitPosition));
+	Press(GLFW_KEY_R);
+	StartAnime(0.5f);
+	assert(hasLightMarker(capture(), initialLightPos));
+	light.orbitDirection = 0;
+
+	auto sampleGreen = [] {
+		DrawScene();
+		unsigned char pixel[4]{};
+		glReadPixels(148, 116, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+		assert(glGetError() == GL_NO_ERROR);
+		assert(pixel[0] == 0 && pixel[2] == 0);
+		return pixel[1];
+	};
+	for (int shape = 0; shape < 2; ++shape)
+	{
+		light.orbitAngle = 180.f;
+		const auto ambient = sampleGreen();
+		assert(ambient >= 75 && ambient <= 77);
+		light.orbitAngle = 0.f;
+		assert(sampleGreen() > 200);
+		Press(GLFW_KEY_M);
+		assert(sampleGreen() == ambient);
+		Press(GLFW_KEY_M);
+		Press(GLFW_KEY_N);
+	}
+
 	glDeleteBuffers(1, &axisVbo);
 	glDeleteVertexArrays(1, &axisVao);
 	glDeleteBuffers(1, &rectVbo);
@@ -140,5 +202,5 @@ int main()
 	glDeleteProgram(shaderProgramID);
 	glfwDestroyWindow(window);
 	glfwTerminate();
-	cout << "Practice 26 toggle, pyramid animation and rendering checks passed\n";
+	cout << "Practice 26 toggle, animation, lighting, and light marker checks passed\n";
 }
