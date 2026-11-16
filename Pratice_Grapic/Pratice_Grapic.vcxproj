@@ -197,6 +197,9 @@
     </ClCompile>
     <ClCompile Include="Pratice27.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="Pratice28.cpp">
+      <ExcludedFromBuild>true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="Pratice_13.cpp">
@@ -291,6 +294,8 @@
     <None Include="GLSL_Pratice\Pratice_26\Pratice26.vert" />
     <None Include="GLSL_Pratice\Pratice_27\Pratice27.frag" />
     <None Include="GLSL_Pratice\Pratice_27\Pratice27.vert" />
+    <None Include="GLSL_Pratice\Pratice_28\Pratice28.frag" />
+    <None Include="GLSL_Pratice\Pratice_28\Pratice28.vert" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.frag" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.vert" />
     <None Include="GLSL_Pratice\Pratice_8\Pratice_8.frag" />
