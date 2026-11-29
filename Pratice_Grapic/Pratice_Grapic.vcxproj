@@ -70,6 +70,12 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64' And ('$(Practice)'=='29' Or '$(Practice)'=='30' Or '$(Practice)'=='31')">
+    <SelectedPractice>$(Practice)</SelectedPractice>
+    <TargetName>Pratice$(SelectedPractice)</TargetName>
+    <OutDir>$(ProjectDir)x64\Release\$(TargetName)\</OutDir>
+    <IntDir>$(OutDir)obj\</IntDir>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -160,7 +166,7 @@
     </ClCompile>
     <ClCompile Include="CodingTest.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(SelectedPractice)'!=''">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="Pratice19.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
@@ -200,7 +206,15 @@
     </ClCompile>
     <ClCompile Include="Pratice28.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="Pratice29.cpp">
+      <ExcludedFromBuild Condition="'$(SelectedPractice)'!='29'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="Pratice30.cpp">
+      <ExcludedFromBuild Condition="'$(SelectedPractice)'!='30'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="Pratice31.cpp">
+      <ExcludedFromBuild Condition="'$(SelectedPractice)'!='31'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="Pratice_13.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -296,6 +310,12 @@
     <None Include="GLSL_Pratice\Pratice_27\Pratice27.vert" />
     <None Include="GLSL_Pratice\Pratice_28\Pratice28.frag" />
     <None Include="GLSL_Pratice\Pratice_28\Pratice28.vert" />
+    <None Include="GLSL_Pratice\Pratice_29\Pratice29.frag" />
+    <None Include="GLSL_Pratice\Pratice_29\Pratice29.vert" />
+    <None Include="GLSL_Pratice\Pratice_30\Pratice30.frag" />
+    <None Include="GLSL_Pratice\Pratice_30\Pratice30.vert" />
+    <None Include="GLSL_Pratice\Pratice_31\Pratice31.frag" />
+    <None Include="GLSL_Pratice\Pratice_31\Pratice31.vert" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.frag" />
     <None Include="GLSL_Pratice\Pratice_7\Pratice_7.vert" />
     <None Include="GLSL_Pratice\Pratice_8\Pratice_8.frag" />

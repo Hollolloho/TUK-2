@@ -111,6 +111,15 @@
     <ClCompile Include="Pratice28.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="Pratice29.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice30.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice31.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="GLSL_Pratice">
@@ -176,6 +185,24 @@
       <Filter>GLSL_Pratice</Filter>
     </None>
     <None Include="GLSL_Pratice\Pratice_28\Pratice28.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_29\Pratice29.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_29\Pratice29.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_30\Pratice30.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_30\Pratice30.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_31\Pratice31.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_31\Pratice31.vert">
       <Filter>GLSL_Pratice</Filter>
     </None>
   </ItemGroup>
