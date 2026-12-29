@@ -1,0 +1,97 @@
+{
+  "image": "props-brazier-v2.png",
+  "frames": {
+    "fountain_full": {
+      "rect": [
+        0,
+        0,
+        64,
+        96
+      ],
+      "pivot": [
+        32,
+        80
+      ]
+    },
+    "fountain_empty": {
+      "rect": [
+        64,
+        0,
+        64,
+        96
+      ],
+      "pivot": [
+        32,
+        80
+      ]
+    },
+    "rope_exit": {
+      "rect": [
+        192,
+        0,
+        64,
+        96
+      ],
+      "pivot": [
+        32,
+        80
+      ]
+    },
+    "torch_wall_left_full": {
+      "rect": [
+        128,
+        0,
+        32,
+        48
+      ],
+      "pivot": [
+        26,
+        23
+      ],
+      "wick_anchor": [
+        12,
+        22
+      ]
+    },
+    "torch_wall_right_full": {
+      "rect": [
+        160,
+        0,
+        32,
+        48
+      ],
+      "pivot": [
+        6,
+        23
+      ],
+      "wick_anchor": [
+        20,
+        22
+      ]
+    },
+    "torch_wall_left_empty": {
+      "rect": [
+        128,
+        48,
+        32,
+        48
+      ],
+      "pivot": [
+        26,
+        23
+      ]
+    },
+    "torch_wall_right_empty": {
+      "rect": [
+        160,
+        48,
+        32,
+        48
+      ],
+      "pivot": [
+        6,
+        23
+      ]
+    }
+  }
+}

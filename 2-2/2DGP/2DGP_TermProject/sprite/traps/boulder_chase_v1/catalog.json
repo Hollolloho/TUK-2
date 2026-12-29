@@ -1,0 +1,256 @@
+{
+  "version": 2,
+  "scope": "Reusable dust atlas only; frontal boulder, exit and obstacle sprites removed 2026-11-11.",
+  "coordinates": "top-left pixels; clip_draw is pico2d bottom-left",
+  "gameplay_connected": false,
+  "quarter_view_ready": false,
+  "dust": {
+    "image": "dust.png",
+    "size": [
+      2048,
+      768
+    ],
+    "frame_size": [
+      512,
+      256
+    ],
+    "frame_count": 12,
+    "fps": 16,
+    "loop": false,
+    "pivot": [
+      256,
+      230
+    ],
+    "animation": "single generated puff expanded and faded with SDL; not a fluid simulation",
+    "frames": [
+      {
+        "rect_top_left": [
+          0,
+          0,
+          512,
+          256
+        ],
+        "clip_draw": [
+          0,
+          512,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 0
+      },
+      {
+        "rect_top_left": [
+          512,
+          0,
+          512,
+          256
+        ],
+        "clip_draw": [
+          512,
+          512,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 36
+      },
+      {
+        "rect_top_left": [
+          1024,
+          0,
+          512,
+          256
+        ],
+        "clip_draw": [
+          1024,
+          512,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 58
+      },
+      {
+        "rect_top_left": [
+          1536,
+          0,
+          512,
+          256
+        ],
+        "clip_draw": [
+          1536,
+          512,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 75
+      },
+      {
+        "rect_top_left": [
+          0,
+          256,
+          512,
+          256
+        ],
+        "clip_draw": [
+          0,
+          256,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 86
+      },
+      {
+        "rect_top_left": [
+          512,
+          256,
+          512,
+          256
+        ],
+        "clip_draw": [
+          512,
+          256,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 91
+      },
+      {
+        "rect_top_left": [
+          1024,
+          256,
+          512,
+          256
+        ],
+        "clip_draw": [
+          1024,
+          256,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 91
+      },
+      {
+        "rect_top_left": [
+          1536,
+          256,
+          512,
+          256
+        ],
+        "clip_draw": [
+          1536,
+          256,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 86
+      },
+      {
+        "rect_top_left": [
+          0,
+          512,
+          512,
+          256
+        ],
+        "clip_draw": [
+          0,
+          0,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 75
+      },
+      {
+        "rect_top_left": [
+          512,
+          512,
+          512,
+          256
+        ],
+        "clip_draw": [
+          512,
+          0,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 58
+      },
+      {
+        "rect_top_left": [
+          1024,
+          512,
+          512,
+          256
+        ],
+        "clip_draw": [
+          1024,
+          0,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 36
+      },
+      {
+        "rect_top_left": [
+          1536,
+          512,
+          512,
+          256
+        ],
+        "clip_draw": [
+          1536,
+          0,
+          512,
+          256
+        ],
+        "pivot": [
+          256,
+          230
+        ],
+        "alpha_multiplier": 0
+      }
+    ]
+  }
+}

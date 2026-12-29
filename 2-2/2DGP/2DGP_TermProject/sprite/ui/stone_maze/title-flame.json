@@ -1,0 +1,30 @@
+{
+  "background": "title-background-brazier.png",
+  "show_flame": false,
+  "image": "title-flame.png",
+  "cell": [
+    64,
+    96
+  ],
+  "columns": 4,
+  "frames": 8,
+  "fps": 9,
+  "pivot": [
+    32,
+    80
+  ],
+  "world_pivot": [
+    1162,
+    302
+  ],
+  "light_levels": [
+    0.89,
+    0.92,
+    0.94,
+    0.91,
+    0.88,
+    0.87,
+    0.9,
+    0.91
+  ]
+}
