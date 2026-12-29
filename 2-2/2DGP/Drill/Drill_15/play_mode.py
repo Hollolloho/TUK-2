@@ -50,7 +50,7 @@ def init():
         game_world.add_collision_pairs('boy:zombie', None, zombie)
 
     for ball in balls:
-        game_world.add_collision_pairs('ball:zombies', ball, zombie)
+        game_world.add_collision_pairs('ball:zombies', ball, None)
         game_world.add_collision_pairs('boy:ball', None, ball)
 
 

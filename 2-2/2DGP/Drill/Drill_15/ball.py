@@ -46,8 +46,8 @@ class Ball:
         if group == 'boy:ball':
             game_world.remove_object(self) # 스스로를 제거
             self.use = True
-        elif group == 'zombies:ball':
+        if group == 'ball:zombies':
             if(self.use == False):
                 pass
-            else:    
+            elif(self.use == True):
                 game_world.remove_object(self)

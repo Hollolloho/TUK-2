@@ -62,12 +62,13 @@ class Zombie:
         if group == 'boy:zombie':
             game_framework.quit()
 
-        elif group == 'ball:zombies':
+        if group == 'ball:zombies':
             if(other.use == True):
                 self.width = self.width / 2
                 self.height = self.height / 2
                 self.life -= 1
-                if(self.lift <= 0):
+                if(self.life <= 0):
                     game_world.remove_object(self)
+
             elif(other.use == False):
                 pass
