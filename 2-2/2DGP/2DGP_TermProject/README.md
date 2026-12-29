@@ -2,7 +2,7 @@
 
 ## Windows에서 바로 플레이
 
-**[Windows 64비트용 게임 ZIP 다운로드](https://github.com/Hollolloho/2DGP_TermProject/releases/latest/download/2DGP_TermProject-Windows-x64.zip)** · [최신 릴리스 보기](https://github.com/Hollolloho/2DGP_TermProject/releases/latest)
+**[Windows 64비트용 게임 ZIP 다운로드](https://github.com/Hollolloho/TUK-2/raw/windows-2026-12-08-r2/2DGP_TermProject-Windows-x64.zip)** · [최신 릴리스 보기](https://github.com/Hollolloho/TUK-2/releases/latest)
 
 ZIP을 모두 압축 해제한 뒤 `MazeEscape.exe`를 실행한다. Python은 별도로 설치할 필요가 없다.
 
