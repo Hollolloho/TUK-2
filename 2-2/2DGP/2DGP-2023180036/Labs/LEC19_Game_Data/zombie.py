@@ -208,6 +208,30 @@ class Zombie:
         #         순찰 트리만 보려면 self.build_patrol_tree() 를 호출하면 된다.
         self.build_chase_or_patrol_tree()
 
+    def __getstate__(self):
+        return {
+            'name': self.name,
+            'x': self.x,
+            'y': self.y,
+            'size': self.size,
+            'dir': self.dir,
+            'state': self.state,
+            'frame': self.frame,
+            'ball_count': self.ball_count,
+            'loc_no': self.loc_no,
+            'target': self.blackboard.target,
+            'destination': (self.tx, self.ty),
+        }
+
+    def __setstate__(self, state):
+        state = state.copy()
+        target = state.pop('target')
+        destination = state.pop('destination', target)
+        self.__init__(state['name'], state['x'], state['y'], state['size'], state['loc_no'])
+        self.__dict__.update(state)
+        self.tx, self.ty = destination
+        self.blackboard.target = target
+
     # [5단계] 행동 트리 구성
     #   Sequence 'Wander' (루트)
     #    ├─ SetRandomLocation : 임의의 위치를 골라 블랙보드와 좀비의 목표 위치(tx, ty)에 설정

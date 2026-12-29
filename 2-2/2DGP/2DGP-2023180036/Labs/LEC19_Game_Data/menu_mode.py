@@ -1,9 +1,9 @@
-import os
+import tomllib
+from pathlib import Path
 
 from pico2d import *
 import game_framework
 import game_world
-import common
 import play_mode
 
 from ground import Ground
@@ -31,28 +31,33 @@ def pause():
 def resume():
     pass
 
+# json은 list, dict, tuple, set, str, int, float, bool만 지원
+# 사용자가 정의한 데이터 타입은 저장하지 못함.
+# pickle은 사용자가 정의한 데이터 타입도 저장할 수 있지만, 보안상 위험이 있음.
+# pickle은 파이썬이 제공하는 객체 직렬화 라이브러리, 직렬화 및 역 직렬화가 가능함
 
 # [N] 새 게임: 게임 월드를 새로 만든다.
 def create_new_world():
-    game_world.add_object(Ground(), 0)
+
+    zombie_data_path = Path(__file__).with_name('zombie_data.toml')
+    with zombie_data_path.open('rb') as data_file:
+        zombies = [Zombie(**data) for data in tomllib.load(data_file)['zombies']]
 
     # 운동장에 흩어져 있는 공 30개 (소년/좀비보다 먼저 추가해서 그들 아래에 그려지도록 한다)
     balls = [Ball() for _ in range(30)]
-    game_world.add_objects(balls)
-
-    common.boy = Boy()
-    game_world.add_object(common.boy)
-    game_world.add_collision_pair('boy:ball', common.boy, None)
-
-
-
-    for ball in balls:
-        game_world.add_collision_pair('boy:ball', None, ball)
-        game_world.add_collision_pair('zombie:ball', None, ball)
+    game_world.set_up(Ground(), Boy(), balls, zombies)
 
 
 def load_saved_world():
-    pass
+    try:
+        game_world.load()
+    except FileNotFoundError:
+        print('No saved game. Press N to start a new game.')
+        return False
+    except (OSError, ValueError) as error:
+        print(f'Could not load game: {error}')
+        return False
+    return True
 
 
 def handle_events():
@@ -66,6 +71,10 @@ def handle_events():
             create_new_world()
             game_framework.change_mode(play_mode)
             return  # 모드를 바꿨으므로 남은 이벤트는 처리하지 않는다.
+        elif event.type == SDL_KEYDOWN and event.key == SDLK_l:
+            if load_saved_world():
+                game_framework.change_mode(play_mode)
+                return
 
 
 def update():

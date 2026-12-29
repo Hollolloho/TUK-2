@@ -85,6 +85,23 @@ class Boy:
         )
 
 
+    def __getstate__(self):
+        return {
+            'x': self.x,
+            'y': self.y,
+            'face_dir': self.face_dir,
+            'xdir': self.xdir,
+            'ydir': self.ydir,
+            'state': self.state,
+            'frame': self.frame,
+            'pressed_keys': self.pressed_keys.copy(),
+            'ball_count': self.ball_count,
+        }
+
+    def __setstate__(self, state):
+        self.__init__()
+        self.__dict__.update(state)
+
     def on_enter_IDLE(self):
         self.states['IDLE'].enter(self)
 
