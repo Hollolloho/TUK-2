@@ -1,0 +1,91 @@
+# Visual Studio: per-user settings and caches
+.vs/
+*.suo
+*.user
+*.userosscache
+*.rsuser
+*.sln.docstates
+*.VC.db
+*.VC.db-shm
+*.VC.db-wal
+*.VC.VC.opendb
+ipch/
+
+# C++ build directories (also contain compiler .obj files)
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+Win32/
+ARM/
+ARM64/
+[Bb]uild/
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+CMakeFiles/
+CMakeCache.txt
+cmake-build-*/
+
+# Generated binaries, compiler/linker state and logs
+*.exe
+*.dll
+*.lib
+*.exp
+*.ilk
+*.pdb
+*.idb
+*.ipdb
+*.iobj
+*.pch
+*.tlog
+*.lastbuildstate
+*.res
+*.log
+*.binlog
+*.VC.db*
+*.dmp
+
+# Compiled shader output; shader source stays tracked
+*.cso
+*.spv
+# Keep .vert, .frag, .geom, .tesc, .tese, .comp, .glsl and .hlsl.
+# Keep model/texture assets, including Wavefront .obj outside build folders.
+
+# OpenGL dependencies used by Pratice_Grapic (tracked with the project)
+# Keep vendored binary folders despite the generic build-folder ignores above.
+!Pratice_Grapic/external/glew-2.3.1/bin/
+!Pratice_Grapic/external/glew-2.3.1/bin/Release/
+!Pratice_Grapic/external/glew-2.3.1/bin/Release/x64/
+!Pratice_Grapic/external/glew-2.3.1/lib/Release/
+!Pratice_Grapic/external/glew-2.3.1/lib/Release/x64/
+!Pratice_Grapic/external/glfw/bin/
+!Pratice_Grapic/external/**/*.lib
+!Pratice_Grapic/external/**/*.dll
+!Pratice_Grapic/external/**/*.exe
+
+# Local copies of dependencies already tracked under Pratice_Grapic
+/Warming_Up/external/glew-2.3.1/include/
+/Warming_Up/external/glm/
+
+# Unused freeglut dependencies kept locally
+/Pratice_Grapic/external/freeglut/
+/Warming_Up/external/freeglut/
+
+# Local agent instructions and personal tooling
+.claude/
+.codex/
+.agents/
+skills/
+/AGENTS.md
+/CLAUDE.md
+__pycache__/
+*.pyc
+
+# Temporary editor and OS files
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

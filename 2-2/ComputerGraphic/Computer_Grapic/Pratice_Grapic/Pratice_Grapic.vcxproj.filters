@@ -1,0 +1,217 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="소스 파일">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="헤더 파일">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="리소스 파일">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Pratice_1.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="general.h">
+      <Filter>헤더 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="base_code.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_2.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_3.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_4.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_5.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_6.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_7.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="read_file.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_8.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="pratice_9.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_10.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_11.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_12.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_13.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="readObj.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_14.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_16.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_15.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_17.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice_18.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice19.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice20.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice21.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice22.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice23.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice24.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="CodingTest.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice26.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice27.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice28.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice29.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice30.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Pratice31.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="GLSL_Pratice">
+      <UniqueIdentifier>{59762475-56cb-42bc-81ab-6a106ad0ade3}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="GLSL_Pratice\Base\Base.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Base\Base.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_18\Pratice_18.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_19\Pratice_19.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_7\Pratice_7.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_7\Pratice_7.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_8\Pratice_8.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_8\Pratice_8.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_9\Pratice_9.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_9\Pratice_9.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_10\Pratice_10.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_10\Pratice_10.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_13\Pratice_13.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_13\Pratice_13.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_26\Pratice26.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_26\Pratice26.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_27\Pratice27.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_27\Pratice27.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_28\Pratice28.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_28\Pratice28.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_29\Pratice29.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_29\Pratice29.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_30\Pratice30.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_30\Pratice30.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_31\Pratice31.frag">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+    <None Include="GLSL_Pratice\Pratice_31\Pratice31.vert">
+      <Filter>GLSL_Pratice</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="readObj.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="read_file.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
