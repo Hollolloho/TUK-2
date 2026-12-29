@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{0D4B973D-2C11-436D-881F-B6E37FA706C3}</ProjectGuid>
+    <RootNamespace>AEGIS</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)build\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)build\obj\$(Platform)\$(Configuration)\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <!-- The practice GLFW static library links the DLL C runtime in both builds. -->
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(MSBuildProjectDirectory)\src;$(MSBuildProjectDirectory)\src\framework;$(SolutionDir)external\glew-2.3.1\include;$(SolutionDir)external;$(SolutionDir)external\glfw\include;$(SolutionDir)external\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(SolutionDir)external\glew-2.3.1\lib\Release\x64;$(SolutionDir)external\glfw\lib;$(SolutionDir)external\assimp\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>glew32.lib;glfw3.lib;opengl32.lib;assimp-vc145-mt.lib;bcrypt.lib;windowscodecs.lib;ole32.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\camera\Camera.cpp" />
+    <ClCompile Include="src\combat_map\CombatMap.cpp" />
+    <ClCompile Include="src\combat_map\interlock_layout.cpp" />
+    <ClCompile Include="src\drone\drone.cpp" />
+    <ClCompile Include="src\framework\Game_FrameWork.cpp" />
+    <ClCompile Include="src\main\main.cpp" />
+    <ClCompile Include="src\main\GameMath.cpp" />
+    <ClCompile Include="src\loader\model_loader.cpp" />
+    <ClCompile Include="src\loader\RenderMesh.cpp" />
+    <ClCompile Include="src\loader\Shader.cpp" />
+    <ClCompile Include="src\loader\Texture.cpp" />
+    <ClInclude Include="src\camera\Camera.h" />
+    <ClInclude Include="src\combat_map\CombatMap.h" />
+    <ClInclude Include="src\main\GameMath.h" />
+    <ClInclude Include="src\main\Common.h" />
+    <ClInclude Include="src\drone\drone.h" />
+    <ClInclude Include="src\framework\FrameWork.h" />
+    <ClInclude Include="src\loader\model_loader.h" />
+    <ClInclude Include="src\loader\RenderMesh.h" />
+    <ClInclude Include="src\loader\Shader.h" />
+    <ClInclude Include="src\loader\Texture.h" />
+    <None Include="shaders\combat_map.vert" />
+    <None Include="shaders\combat_map.frag" />
+    <None Include="shaders\drone.frag" />
+    <None Include="shaders\drone.vert" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ItemGroup>
+    <ClInclude Include="src\gameplay\campaign\campaign_environment.h" />
+    <ClCompile Include="src\gameplay\campaign\campaign_environment.cpp" />
+    <ClInclude Include="src\gameplay\campaign\hangar_view.h" />
+    <ClCompile Include="src\gameplay\campaign\hangar_view.cpp" />
+    <ClCompile Include="src\gameplay\campaign\campaign_stage_layout.cpp" />
+    <ClCompile Include="src\gameplay\campaign\campaign_door.cpp" />
+    <ClInclude Include="src\gameplay\campaign\campaign_door.h" />
+    <ClInclude Include="src\gameplay\campaign\campaign_menu.h" />
+    <ClInclude Include="src\gameplay\settings\game_settings.h" />
+    <ClCompile Include="src\gameplay\settings\game_settings.cpp" />
+    <ClInclude Include="src\audio\sound_table.h" />
+    <ClCompile Include="src\audio\sound_table.cpp" />
+    <ClInclude Include="src\audio\audio_system.h" />
+    <ClCompile Include="src\audio\audio_system.cpp" />
+    <ClCompile Include="src\audio\miniaudio_impl.cpp" />
+    <ClCompile Include="src\gameplay\campaign\campaign_menu.cpp" />
+    <ClInclude Include="src\gameplay\campaign\campaign_transition.h" />
+    <ClCompile Include="src\gameplay\campaign\campaign_transition.cpp" />
+    <ClCompile Include="src\gameplay\campaign\game_scene_player.cpp" />
+    <ClCompile Include="src\gameplay\campaign\game_scene_render.cpp" />
+    <ClCompile Include="src\gameplay\campaign\game_scene_ui.cpp" />
+    <ClCompile Include="src\gameplay\campaign\game_scene_audio.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_interaction.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_sounds.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_modes.cpp" />
+    <ClCompile Include="src\gameplay\ui\analysis_session.cpp" />
+    <ClCompile Include="src\gameplay\rendering\atlas_model.cpp" />
+    <ClCompile Include="src\gameplay\boss\boss_encounter.cpp" />
+    <ClCompile Include="src\gameplay\boss\boss_geometry.cpp" />
+    <ClCompile Include="src\gameplay\boss\boss_view.cpp" />
+    <ClCompile Include="src\gameplay\boss\midboss.cpp" />
+    <ClCompile Include="src\gameplay\boss\midboss_view.cpp" />
+    <ClCompile Include="src\gameplay\campaign\campaign_flow.cpp" />
+    <ClCompile Include="src\gameplay\core\core_encounter.cpp" />
+    <ClCompile Include="src\gameplay\core\core_view.cpp" />
+    <ClCompile Include="src\gameplay\turret\turret.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_encounter.cpp" />
+    <ClInclude Include="src\gameplay\combat\combat_encounter.h" />
+    <ClCompile Include="src\gameplay\combat\combat_debug.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_hud.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_input.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_view.cpp" />
+    <ClCompile Include="src\gameplay\combat\combat_scene.cpp" />
+    <ClCompile Include="src\gameplay\combat\enemy_power_on.cpp" />
+    <ClCompile Include="src\gameplay\combat\stage_preview.cpp" />
+    <ClCompile Include="src\gameplay\effects\death_view.cpp" />
+    <ClCompile Include="src\gameplay\effects\muzzle_effect.cpp" />
+    <ClCompile Include="src\gameplay\effects\enemy_shot_effect.cpp" />
+    <ClCompile Include="src\gameplay\effects\turret_fire_effect.cpp" />
+    <ClCompile Include="src\gameplay\effects\boss_fire_effect.cpp" />
+    <ClCompile Include="src\gameplay\effects\target_vignette.cpp" />
+    <ClCompile Include="src\gameplay\effects\destruction_effects.cpp" />
+    <ClCompile Include="src\drone\drone_behavior.cpp" />
+    <ClCompile Include="src\gameplay\turret\fixed_turret.cpp" />
+    <ClCompile Include="src\gameplay\campaign\game_scene.cpp" />
+    <ClCompile Include="src\gameplay\ui\korean_ui.cpp" />
+    <ClCompile Include="src\gameplay\rendering\mesh_renderer.cpp" />
+    <ClCompile Include="src\gameplay\rendering\primitive_view.cpp" />
+    <ClCompile Include="src\loader\model_binary.cpp" />
+    <ClCompile Include="src\gameplay\player\player_camera.cpp" />
+    <ClCompile Include="src\gameplay\player\player_motion.cpp" />
+    <ClCompile Include="src\gameplay\turret\turret_encounter.cpp" />
+    <ClCompile Include="src\gameplay\weapons\weapon_inventory.cpp" />
+    <ClCompile Include="src\gameplay\weapons\weapon_view.cpp" />
+    <ClCompile Include="src\gameplay\weapons\bullet.cpp" />
+    <ClCompile Include="src\gameplay\ui\world_signs.cpp" />
+    <ClInclude Include="src\gameplay\ui\analysis_session.h" />
+    <ClInclude Include="src\gameplay\rendering\atlas_model.h" />
+    <ClInclude Include="src\gameplay\boss\boss_encounter.h" />
+    <ClInclude Include="src\gameplay\boss\boss_geometry.h" />
+    <ClInclude Include="src\gameplay\boss\boss_view.h" />
+    <ClInclude Include="src\gameplay\boss\midboss.h" />
+    <ClInclude Include="src\gameplay\boss\midboss_view.h" />
+    <ClInclude Include="src\gameplay\boss\boss_layout.generated.h" />
+    <ClInclude Include="src\gameplay\campaign\campaign_flow.h" />
+    <ClInclude Include="src\gameplay\campaign\campaign_stage_fsm.h" />
+    <ClInclude Include="src\gameplay\campaign\campaign_layout.generated.h" />
+    <ClInclude Include="src\gameplay\campaign\campaign_stage_layout.h" />
+    <ClInclude Include="src\gameplay\core\core_encounter.h" />
+    <ClInclude Include="src\gameplay\core\core_view.h" />
+    <ClInclude Include="src\gameplay\turret\turret.h" />
+    <ClInclude Include="src\gameplay\combat\combat.h" />
+    <ClInclude Include="src\gameplay\combat\combat_feedback.h" />
+    <ClInclude Include="src\combat_map\combat_map_layout.generated.h" />
+    <ClInclude Include="src\combat_map\interlock_layout.h" />
+    <ClInclude Include="src\gameplay\combat\combat_scene.h" />
+    <ClInclude Include="src\gameplay\combat\enemy_power_on.h" />
+    <ClInclude Include="src\gameplay\combat\stage_preview.h" />
+    <ClInclude Include="src\gameplay\combat\combat_view.h" />
+    <ClInclude Include="src\gameplay\combat\combat_time.h" />
+    <ClInclude Include="src\combat_map\corridor_layout.generated.h" />
+    <ClInclude Include="src\gameplay\weapons\cw01c_layout.generated.h" />
+    <ClInclude Include="src\gameplay\effects\death_view.h" />
+    <ClInclude Include="src\gameplay\effects\muzzle_effect.h" />
+    <ClInclude Include="src\gameplay\effects\enemy_shot_effect.h" />
+    <ClInclude Include="src\gameplay\effects\turret_fire_effect.h" />
+    <ClInclude Include="src\gameplay\effects\boss_fire_effect.h" />
+    <ClInclude Include="src\gameplay\effects\target_vignette.h" />
+    <ClInclude Include="src\gameplay\effects\destruction_effects.h" />
+    <ClInclude Include="src\drone\drone_behavior.h" />
+    <ClInclude Include="src\drone\drone_debris.generated.h" />
+    <ClInclude Include="src\gameplay\turret\fixed_turret.h" />
+    <ClInclude Include="src\gameplay\campaign\game_scene.h" />
+    <ClInclude Include="src\gameplay\ui\korean_ui.h" />
+    <ClInclude Include="src\gameplay\rendering\mesh_renderer.h" />
+    <ClInclude Include="src\gameplay\rendering\primitive_view.h" />
+    <ClInclude Include="src\loader\model_binary.h" />
+    <ClInclude Include="src\gameplay\player\player_camera.h" />
+    <ClInclude Include="src\gameplay\player\player_motion.h" />
+    <ClInclude Include="src\gameplay\player\player_settings.h" />
+    <ClInclude Include="src\gameplay\player\player_view.h" />
+    <ClInclude Include="src\combat_map\terminal_layout.generated.h" />
+    <ClInclude Include="src\gameplay\turret\turret_encounter.h" />
+    <ClInclude Include="src\gameplay\weapons\weapon_inventory.h" />
+    <ClInclude Include="src\gameplay\weapons\weapon_view.h" />
+    <ClInclude Include="src\gameplay\weapons\bullet.h" />
+    <ClInclude Include="src\gameplay\ui\world_signs.h" />
+    <None Include="src\gameplay\boss\boss_triangles.generated.inc" />
+    <None Include="shaders\ui.vert" />
+    <None Include="shaders\ui.frag" />
+    <None Include="shaders\title_menu.frag" />
+    <None Include="shaders\hangar.vert" />
+    <None Include="shaders\hangar.frag" />
+    <None Include="shaders\combat_box.vert" />
+    <None Include="shaders\combat_box.frag" />
+    <None Include="shaders\midboss_laser.vert" />
+    <None Include="shaders\midboss_laser.frag" />
+    <None Include="shaders\death_effect.vert" />
+    <None Include="shaders\muzzle_effect.vert" />
+    <None Include="shaders\death_effect.frag" />
+    <None Include="shaders\muzzle_effect.frag" />
+    <None Include="shaders\enemy_shot.vert" />
+    <None Include="shaders\enemy_shot.frag" />
+    <None Include="shaders\turret_fire_effect.vert" />
+    <None Include="shaders\turret_fire_effect.frag" />
+    <None Include="shaders\boss_fire_effect.vert" />
+    <None Include="shaders\boss_fire_effect.frag" />
+    <None Include="shaders\target_vignette.vert" />
+    <None Include="shaders\target_vignette.frag" />
+    <None Include="shaders\mesh.vert" />
+    <None Include="shaders\mesh.frag" />
+    <None Include="shaders\bullet.vert" />
+    <None Include="shaders\bullet.frag" />
+    <None Include="shaders\weapon.vert" />
+    <None Include="shaders\weapon.frag" />
+    <None Include="shaders\core.vert" />
+    <None Include="shaders\core.frag" />
+    <None Include="shaders\turret_model.vert" />
+    <None Include="shaders\turret_model.frag" />
+    <None Include="runtime_assets.props" />
+  </ItemGroup>
+  <Target Name="CopyRuntimeLibraries" AfterTargets="Build">
+    <Copy SourceFiles="$(SolutionDir)external\glew-2.3.1\bin\Release\x64\glew32.dll;$(SolutionDir)external\assimp\bin\x64\assimp-vc145-mt.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Import Project="runtime_assets.props" />
+</Project>

@@ -1,0 +1,271 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="src\camera\Camera.cpp">
+      <Filter>Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="src\combat_map\CombatMap.cpp">
+      <Filter>CombatMap</Filter>
+    </ClCompile>
+    <ClCompile Include="src\main\main.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
+    <ClCompile Include="src\loader\model_loader.cpp">
+      <Filter>Loader</Filter>
+    </ClCompile>
+    <ClCompile Include="src\framework\Game_FrameWork.cpp">
+      <Filter>FrameWork</Filter>
+    </ClCompile>
+    <ClCompile Include="src\drone\drone.cpp">
+      <Filter>Drone</Filter>
+    </ClCompile>
+    <ClCompile Include="src\loader\Shader.cpp">
+      <Filter>Loader</Filter>
+    </ClCompile>
+    <ClCompile Include="src\loader\Texture.cpp">
+      <Filter>Loader</Filter>
+    </ClCompile>
+    <ClCompile Include="src\loader\RenderMesh.cpp">
+      <Filter>Loader</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="main">
+      <UniqueIdentifier>{c9ec0e87-f19c-453b-863e-d67ea68b1321}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Loader">
+      <UniqueIdentifier>{d8d81031-3907-40bf-8b0a-c5e6edccf454}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="FrameWork">
+      <UniqueIdentifier>{10e43bd9-befe-44ca-8605-f756d89cff39}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Camera">
+      <UniqueIdentifier>{f61aa301-a224-4980-b365-53fa84082028}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="CombatMap">
+      <UniqueIdentifier>{fc9d82bc-c717-4c5e-ae66-feb88840c246}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Drone">
+      <UniqueIdentifier>{e8100638-50b6-49a0-8364-6d9abfb7aae0}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\loader\model_loader.h">
+      <Filter>Loader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\framework\FrameWork.h">
+      <Filter>FrameWork</Filter>
+    </ClInclude>
+    <ClInclude Include="src\camera\Camera.h">
+      <Filter>Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="src\combat_map\CombatMap.h">
+      <Filter>CombatMap</Filter>
+    </ClInclude>
+    <ClCompile Include="src\main\GameMath.cpp"><Filter>main</Filter></ClCompile>
+    <ClInclude Include="src\main\GameMath.h"><Filter>main</Filter></ClInclude>
+    <ClInclude Include="src\main\Common.h">
+      <Filter>main</Filter>
+    </ClInclude>
+    <ClInclude Include="src\drone\drone.h">
+      <Filter>Drone</Filter>
+    </ClInclude>
+    <ClInclude Include="src\loader\Shader.h">
+      <Filter>Loader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\loader\Texture.h">
+      <Filter>Loader</Filter>
+    </ClInclude>
+    <ClInclude Include="src\loader\RenderMesh.h">
+      <Filter>Loader</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="shaders\combat_map.vert">
+      <Filter>CombatMap</Filter>
+    </None>
+    <None Include="shaders\combat_map.frag">
+      <Filter>CombatMap</Filter>
+    </None>
+    <None Include="shaders\drone.frag">
+      <Filter>Drone</Filter>
+    </None>
+    <None Include="shaders\drone.vert">
+      <Filter>Drone</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Gameplay"><UniqueIdentifier>{a54bcab7-c641-4e73-a1eb-05ad2f146381}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Campaign"><UniqueIdentifier>{92133a12-7de9-4e94-8dc6-d810f8291b4d}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Campaign\Scene"><UniqueIdentifier>{cb9e4ee2-e929-537a-8037-18efa78d4c9e}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Campaign\Flow"><UniqueIdentifier>{db081c62-8e4f-53f1-a233-3467dd32b7f7}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Campaign\Environment"><UniqueIdentifier>{d11e446a-8e53-5800-a1f9-6ab7e9dedafd}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Campaign\UI"><UniqueIdentifier>{0991d660-0a13-5e3f-856d-d4e0b8ff7756}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Combat"><UniqueIdentifier>{09c1fdb8-6aba-455b-8434-7a16311dc5e9}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Player"><UniqueIdentifier>{d29a367a-742b-4d3d-b587-55911219ab4a}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Boss"><UniqueIdentifier>{94f1eafe-aa11-4e98-9321-c119b05021ef}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Core"><UniqueIdentifier>{50681ec8-37c2-4c41-9189-7aef99fa7c74}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Turret"><UniqueIdentifier>{448bdd84-1126-4601-a8f4-b95c8bd2d29d}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Weapons"><UniqueIdentifier>{df52be9a-bd78-416c-83eb-872ecb97647b}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\UI"><UniqueIdentifier>{c0249cb4-278e-455a-a9c7-48778f60f59f}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Effects"><UniqueIdentifier>{4ca4efb5-a388-4a82-8261-50a29eddc53b}</UniqueIdentifier></Filter>
+    <Filter Include="Gameplay\Rendering"><UniqueIdentifier>{5356f3f3-e776-45a8-bfc7-a09d57820acf}</UniqueIdentifier></Filter>
+    <Filter Include="Audio"><UniqueIdentifier>{7f3c2a91-5d4e-4b8a-9c61-2e8d0f4a7b35}</UniqueIdentifier></Filter>
+    <Filter Include="Shaders"><UniqueIdentifier>{408611db-c230-4b35-999d-b70063f0e7ce}</UniqueIdentifier></Filter>
+    <Filter Include="Resources"><UniqueIdentifier>{6bb8f126-f468-4d64-9ea1-839128d4dc4f}</UniqueIdentifier></Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\gameplay\campaign\campaign_environment.h"><Filter>Gameplay\Campaign\Environment</Filter></ClInclude>
+    <ClCompile Include="src\gameplay\campaign\campaign_environment.cpp"><Filter>Gameplay\Campaign\Environment</Filter></ClCompile>
+    <ClInclude Include="src\gameplay\campaign\hangar_view.h"><Filter>Gameplay\Campaign\Environment</Filter></ClInclude>
+    <ClCompile Include="src\gameplay\campaign\hangar_view.cpp"><Filter>Gameplay\Campaign\Environment</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\campaign_stage_layout.cpp"><Filter>Gameplay\Campaign\Environment</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\campaign_door.cpp"><Filter>Gameplay\Campaign\Environment</Filter></ClCompile>
+    <ClInclude Include="src\gameplay\campaign\campaign_door.h"><Filter>Gameplay\Campaign\Environment</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\campaign\campaign_menu.h"><Filter>Gameplay\Campaign\UI</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\settings\game_settings.h"><Filter>Gameplay\Campaign\UI</Filter></ClInclude>
+    <ClCompile Include="src\gameplay\settings\game_settings.cpp"><Filter>Gameplay\Campaign\UI</Filter></ClCompile>
+    <ClInclude Include="src\audio\sound_table.h"><Filter>Audio</Filter></ClInclude>
+    <ClCompile Include="src\audio\sound_table.cpp"><Filter>Audio</Filter></ClCompile>
+    <ClInclude Include="src\audio\audio_system.h"><Filter>Audio</Filter></ClInclude>
+    <ClCompile Include="src\audio\audio_system.cpp"><Filter>Audio</Filter></ClCompile>
+    <ClCompile Include="src\audio\miniaudio_impl.cpp"><Filter>Audio</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\campaign_menu.cpp"><Filter>Gameplay\Campaign\UI</Filter></ClCompile>
+    <ClInclude Include="src\gameplay\campaign\campaign_transition.h"><Filter>Gameplay\Campaign\UI</Filter></ClInclude>
+    <ClCompile Include="src\gameplay\campaign\campaign_transition.cpp"><Filter>Gameplay\Campaign\UI</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\game_scene_player.cpp"><Filter>Gameplay\Campaign\Scene</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\game_scene_render.cpp"><Filter>Gameplay\Campaign\Scene</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\game_scene_ui.cpp"><Filter>Gameplay\Campaign\Scene</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\game_scene_audio.cpp"><Filter>Gameplay\Campaign\Scene</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_interaction.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_sounds.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_modes.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\ui\analysis_session.cpp"><Filter>Gameplay\UI</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\rendering\atlas_model.cpp"><Filter>Gameplay\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\boss\boss_encounter.cpp"><Filter>Gameplay\Boss</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\boss\boss_geometry.cpp"><Filter>Gameplay\Boss</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\boss\boss_view.cpp"><Filter>Gameplay\Boss</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\boss\midboss.cpp"><Filter>Gameplay\Boss</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\boss\midboss_view.cpp"><Filter>Gameplay\Boss</Filter></ClCompile>
+    <ClCompile Include="src\combat_map\interlock_layout.cpp"><Filter>CombatMap</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\campaign_flow.cpp"><Filter>Gameplay\Campaign\Flow</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_encounter.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClInclude Include="src\gameplay\combat\combat_encounter.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClCompile Include="src\gameplay\combat\combat_debug.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_hud.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_input.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_view.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\combat_scene.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\enemy_power_on.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\combat\stage_preview.cpp"><Filter>Gameplay\Combat</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\core\core_encounter.cpp"><Filter>Gameplay\Core</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\core\core_view.cpp"><Filter>Gameplay\Core</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\effects\death_view.cpp"><Filter>Gameplay\Effects</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\effects\muzzle_effect.cpp"><Filter>Gameplay\Effects</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\effects\enemy_shot_effect.cpp"><Filter>Gameplay\Effects</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\effects\turret_fire_effect.cpp"><Filter>Gameplay\Effects</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\effects\boss_fire_effect.cpp"><Filter>Gameplay\Effects</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\effects\target_vignette.cpp"><Filter>Gameplay\Effects</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\effects\destruction_effects.cpp"><Filter>Gameplay\Effects</Filter></ClCompile>
+    <ClCompile Include="src\drone\drone_behavior.cpp"><Filter>Drone</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\turret\fixed_turret.cpp"><Filter>Gameplay\Turret</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\campaign\game_scene.cpp"><Filter>Gameplay\Campaign\Scene</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\ui\korean_ui.cpp"><Filter>Gameplay\UI</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\rendering\mesh_renderer.cpp"><Filter>Gameplay\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\rendering\primitive_view.cpp"><Filter>Gameplay\Rendering</Filter></ClCompile>
+    <ClCompile Include="src\loader\model_binary.cpp"><Filter>Loader</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\player\player_camera.cpp"><Filter>Gameplay\Player</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\player\player_motion.cpp"><Filter>Gameplay\Player</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\turret\turret.cpp"><Filter>Gameplay\Turret</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\turret\turret_encounter.cpp"><Filter>Gameplay\Turret</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\weapons\weapon_inventory.cpp"><Filter>Gameplay\Weapons</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\weapons\weapon_view.cpp"><Filter>Gameplay\Weapons</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\weapons\bullet.cpp"><Filter>Gameplay\Weapons</Filter></ClCompile>
+    <ClCompile Include="src\gameplay\ui\world_signs.cpp"><Filter>Gameplay\UI</Filter></ClCompile>
+    <ClInclude Include="src\gameplay\ui\analysis_session.h"><Filter>Gameplay\UI</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\rendering\atlas_model.h"><Filter>Gameplay\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\boss\boss_encounter.h"><Filter>Gameplay\Boss</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\boss\boss_geometry.h"><Filter>Gameplay\Boss</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\boss\boss_view.h"><Filter>Gameplay\Boss</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\boss\midboss.h"><Filter>Gameplay\Boss</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\boss\midboss_view.h"><Filter>Gameplay\Boss</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\boss\boss_layout.generated.h"><Filter>Gameplay\Boss</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\campaign\campaign_flow.h"><Filter>Gameplay\Campaign\Flow</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\campaign\campaign_stage_fsm.h"><Filter>Gameplay\Campaign\Flow</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\campaign\campaign_layout.generated.h"><Filter>Gameplay\Campaign\Environment</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\campaign\campaign_stage_layout.h"><Filter>Gameplay\Campaign\Environment</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\combat\combat.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\combat\combat_feedback.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClInclude Include="src\combat_map\combat_map_layout.generated.h"><Filter>CombatMap</Filter></ClInclude>
+    <ClInclude Include="src\combat_map\interlock_layout.h"><Filter>CombatMap</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\combat\combat_scene.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\combat\enemy_power_on.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\combat\stage_preview.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\combat\combat_view.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\combat\combat_time.h"><Filter>Gameplay\Combat</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\core\core_encounter.h"><Filter>Gameplay\Core</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\core\core_view.h"><Filter>Gameplay\Core</Filter></ClInclude>
+    <ClInclude Include="src\combat_map\corridor_layout.generated.h"><Filter>CombatMap</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\weapons\cw01c_layout.generated.h"><Filter>Gameplay\Weapons</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\effects\death_view.h"><Filter>Gameplay\Effects</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\effects\muzzle_effect.h"><Filter>Gameplay\Effects</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\effects\enemy_shot_effect.h"><Filter>Gameplay\Effects</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\effects\turret_fire_effect.h"><Filter>Gameplay\Effects</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\effects\boss_fire_effect.h"><Filter>Gameplay\Effects</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\effects\target_vignette.h"><Filter>Gameplay\Effects</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\effects\destruction_effects.h"><Filter>Gameplay\Effects</Filter></ClInclude>
+    <ClInclude Include="src\drone\drone_behavior.h"><Filter>Drone</Filter></ClInclude>
+    <ClInclude Include="src\drone\drone_debris.generated.h"><Filter>Drone</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\turret\fixed_turret.h"><Filter>Gameplay\Turret</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\campaign\game_scene.h"><Filter>Gameplay\Campaign\Scene</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\ui\korean_ui.h"><Filter>Gameplay\UI</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\rendering\mesh_renderer.h"><Filter>Gameplay\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\rendering\primitive_view.h"><Filter>Gameplay\Rendering</Filter></ClInclude>
+    <ClInclude Include="src\loader\model_binary.h"><Filter>Loader</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\player\player_camera.h"><Filter>Gameplay\Player</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\player\player_motion.h"><Filter>Gameplay\Player</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\player\player_settings.h"><Filter>Gameplay\Player</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\player\player_view.h"><Filter>Gameplay\Player</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\turret\turret.h"><Filter>Gameplay\Turret</Filter></ClInclude>
+    <ClInclude Include="src\combat_map\terminal_layout.generated.h"><Filter>CombatMap</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\turret\turret_encounter.h"><Filter>Gameplay\Turret</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\weapons\weapon_inventory.h"><Filter>Gameplay\Weapons</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\weapons\weapon_view.h"><Filter>Gameplay\Weapons</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\weapons\bullet.h"><Filter>Gameplay\Weapons</Filter></ClInclude>
+    <ClInclude Include="src\gameplay\ui\world_signs.h"><Filter>Gameplay\UI</Filter></ClInclude>
+    <None Include="src\gameplay\boss\boss_triangles.generated.inc"><Filter>Gameplay\Boss</Filter></None>
+    <None Include="shaders\ui.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\ui.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\title_menu.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\hangar.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\hangar.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\combat_box.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\combat_box.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\midboss_laser.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\midboss_laser.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\death_effect.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\muzzle_effect.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\death_effect.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\muzzle_effect.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\enemy_shot.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\enemy_shot.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\turret_fire_effect.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\turret_fire_effect.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\boss_fire_effect.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\boss_fire_effect.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\target_vignette.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\target_vignette.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\core.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\core.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\mesh.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\mesh.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\turret_model.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\turret_model.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\bullet.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\bullet.frag"><Filter>Shaders</Filter></None>
+    <None Include="shaders\weapon.vert"><Filter>Shaders</Filter></None>
+    <None Include="shaders\weapon.frag"><Filter>Shaders</Filter></None>
+    <None Include="runtime_assets.props"><Filter>Resources</Filter></None>
+  </ItemGroup>
+</Project>
